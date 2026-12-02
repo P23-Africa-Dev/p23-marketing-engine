@@ -23,7 +23,7 @@ export function CrmFilterBar({
   onClear,
 }: CrmFilterBarProps) {
   return (
-    <div className="flex flex-wrap items-center gap-3">
+    <div className="bg-white rounded-[14px] border border-gray-100 p-3 flex flex-wrap items-center gap-2">
       <SearchableSelect
         value={String(selectedPipelineId ?? "")}
         onChange={(value) => onPipelineChange(value ? Number(value) : null)}
@@ -34,7 +34,7 @@ export function CrmFilterBar({
             label: pipeline.name,
           })),
         ]}
-        className="se-control border rounded-full px-4 py-2.5 text-[12px] font-medium min-w-32 transition-colors"
+        className="border border-gray-200 rounded-[10px] px-3 py-2 text-[12px] bg-white min-w-32"
       />
       <SearchableSelect
         value={selectedLabel}
@@ -43,12 +43,12 @@ export function CrmFilterBar({
           { value: "all", label: "All Labels" },
           ...labels.map((label) => ({ value: label.slug, label: label.name })),
         ]}
-        className="se-control border rounded-full px-4 py-2.5 text-[12px] font-medium min-w-28 transition-colors"
+        className="border border-gray-200 rounded-[10px] px-3 py-2 text-[12px] bg-white min-w-28"
       />
       <button
         type="button"
         onClick={onClear}
-        className="se-control px-4 py-2.5 border rounded-full text-[12px] font-medium transition-colors"
+        className="px-3 py-2 border border-red-200 text-red-500 rounded-[10px] text-[12px]"
       >
         Clear
       </button>

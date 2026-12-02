@@ -361,7 +361,7 @@ export default function AllLeadsPage() {
         </div>
 
         {salesEngineScope && (
-          <div className="flex items-center justify-between rounded-2xl border border-[#09232d]/15 bg-[#09232d]/[0.03] px-4 py-2.5 text-xs text-[#09232d] shadow-xs">
+          <div className="se-surface flex items-center justify-between rounded-2xl border border-[#09232d]/15 bg-[#09232d]/[0.03] px-4 py-2.5 text-xs text-[#09232d] shadow-xs">
             <div className="flex items-center gap-2.5">
               <span className="flex size-2 rounded-full bg-emerald-500 animate-pulse" />
               <span className="font-semibold text-slate-900">Filtered by: Sales Engine</span>

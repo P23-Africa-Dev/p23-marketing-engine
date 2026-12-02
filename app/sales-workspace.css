@@ -20,6 +20,20 @@
   padding-inline: clamp(16px, 3.82vw, 68px);
   padding-bottom: 48px;
 }
+.se-workspace.se-workspace {
+  position: relative;
+  isolation: isolate;
+  background: linear-gradient(0deg, #041014 56%, #17586a 123%);
+}
+.se-workspace::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: url("/sales-engine-design/workspace-texture.png") left top / 1024px 1024px;
+  opacity: .025;
+}
 .se-stat-card, .se-dark-surface, .se-chart {
   border: 1px solid rgb(71 120 147 / 20%);
   border-radius: 20px;

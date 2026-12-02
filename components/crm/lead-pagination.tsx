@@ -41,7 +41,7 @@ export function LeadPagination({
             type="button"
             onClick={() => onPageChange(Math.max(1, currentPage - 1))}
             disabled={disabled || currentPage <= 1}
-            className="se-control h-8 w-8 rounded-lg border border-gray-200 flex items-center justify-center disabled:opacity-40"
+            className="h-8 w-8 rounded-lg border border-gray-200 flex items-center justify-center disabled:opacity-40"
             aria-label="Previous page"
           >
             <ChevronLeft size={15} />
@@ -54,7 +54,7 @@ export function LeadPagination({
               disabled={disabled}
               className={`h-8 min-w-8 px-2 rounded-lg border text-[12px] font-semibold ${
                 pageNumber === currentPage
-                  ? "border-[#2ae9c9] bg-[#2ae9c9] text-[#022228]"
+                  ? "border-[#0B1215] bg-[#0B1215] text-white"
                   : "border-gray-200 text-gray-500"
               }`}
               aria-current={pageNumber === currentPage ? "page" : undefined}
@@ -66,7 +66,7 @@ export function LeadPagination({
             type="button"
             onClick={() => onPageChange(Math.min(lastPage, currentPage + 1))}
             disabled={disabled || currentPage >= lastPage}
-            className="se-control h-8 w-8 rounded-lg border border-gray-200 flex items-center justify-center disabled:opacity-40"
+            className="h-8 w-8 rounded-lg border border-gray-200 flex items-center justify-center disabled:opacity-40"
             aria-label="Next page"
           >
             <ChevronRight size={15} />

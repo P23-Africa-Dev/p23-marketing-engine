@@ -560,21 +560,21 @@ function TrendChart({ changePercent, direction, points }: { changePercent?: numb
     ? points.reduce((best, point, index, all) => (point.value > all[best].value ? index : best), 0)
     : 4;
   return (
-    <section className="se-chart relative flex h-[126px] min-w-[420px] flex-1 flex-col overflow-hidden rounded-[20px] !px-5 !pt-3.5 !pb-2.5 max-lg:min-w-0">
-      <div className="grid text-[12px] font-medium leading-none text-[#f8f8f8]" style={{ gridTemplateColumns: `repeat(${labels.length}, minmax(0, 1fr))` }}>
+    <section className="relative h-[126px] min-w-[420px] flex-1 overflow-visible px-1 pt-1 max-lg:min-w-0">
+      <div className="grid text-[13px] font-medium text-[#09232d]/50" style={{ gridTemplateColumns: `repeat(${labels.length}, minmax(0, 1fr))` }}>
         {labels.map((day, index) => (
           <span key={`${day}-${index}`} className="text-center">
             {day}
           </span>
         ))}
       </div>
-      <div className="relative mt-2 flex-1 w-full min-h-0">
-        <div className="absolute inset-0 grid pointer-events-none" style={{ gridTemplateColumns: `repeat(${labels.length}, minmax(0, 1fr))` }} aria-hidden="true">
+      <div className="relative mt-4 h-[92px]">
+        <div className="absolute inset-x-5 top-0 bottom-2 grid" style={{ gridTemplateColumns: `repeat(${labels.length}, minmax(0, 1fr))` }}>
           {labels.map((day, index) => (
-            <div key={`${day}-${index}`} className="relative h-full">
+            <div key={`${day}-${index}`} className="relative">
               <span
-                className={`absolute left-1/2 top-0 bottom-1.5 -translate-x-1/2 border-l border-dashed ${
-                  index === peakIndex ? "border-[#c974f4]" : "border-[#6b9bb0]"
+                className={`absolute left-1/2 top-0 h-full border-l border-dashed ${
+                  index === peakIndex ? "border-[#fd6046]" : "border-[#6b9bb0]"
                 }`}
               />
             </div>
@@ -605,8 +605,8 @@ function TrendChart({ changePercent, direction, points }: { changePercent?: numb
           />
           <path d="M318 83 H382" stroke="#2ae9c9" strokeDasharray="6 6" strokeLinecap="round" />
         </svg>
-        <div className="absolute right-2 top-1 flex h-5 items-center gap-1 rounded-[12px] border border-[#e4e4e9] bg-white px-2.5 shadow-[0_12px_17px_rgba(11,36,46,0.15)] whitespace-nowrap pointer-events-none">
-          <span className="text-[11px] font-medium text-[#022228]">{changePercent == null ? "—" : `${changePercent > 0 ? "+" : ""}${changePercent}%`}</span>
+        <div className="absolute right-4 top-[18px] flex h-5 items-center gap-1 rounded-[12px] border border-[#e4e4e9] bg-white px-2.5 shadow-[0_12px_17px_rgba(11,36,46,0.15)]">
+          <span className="text-[11px] font-medium text-[#fd6046]">{changePercent == null ? "—" : `${changePercent > 0 ? "+" : ""}${changePercent}%`}</span>
           <span className="text-[10px] text-[#09232d]/70">{direction === "down" ? "Decrease this week" : direction === "up" ? "Increase this week" : "No change this week"}</span>
         </div>
       </div>
@@ -2649,7 +2649,7 @@ function OutreachPanel({ onOpenSettings }: { onOpenSettings: () => void }) {
         to view all outreach
       </p>
       {items.length > 0 ? (
-        <div className="no-scrollbar mx-auto flex h-[440px] w-full max-w-[285px] flex-col gap-4 overflow-y-auto overflow-x-hidden max-xl:h-[360px]">
+        <div className="mx-auto flex h-[440px] w-full max-w-[285px] flex-col gap-4 overflow-y-auto overflow-x-hidden pr-1 max-xl:h-[360px] [scrollbar-width:thin] [scrollbar-color:rgba(255,255,255,0.28)_transparent] [&::-webkit-scrollbar]:h-0 [&::-webkit-scrollbar]:w-[3px] [&::-webkit-scrollbar-button]:hidden [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-white/25 hover:[&::-webkit-scrollbar-thumb]:bg-white/40">
           {items.map((item, index) => {
             const cardTheme = OUTREACH_CARD_PALETTE[index % OUTREACH_CARD_PALETTE.length];
             return (
@@ -3171,7 +3171,7 @@ function SocialSignalRow({
         <div className="flex min-w-0 max-w-[125px] items-center gap-1.5">
           {isIndividual ? (
             <User
-              size={16}
+              size={20}
               className={`shrink-0 transition-colors ${
                 isActive ? "text-white" : "text-[#616263]"
               }`}
@@ -3184,7 +3184,7 @@ function SocialSignalRow({
             />
           )}
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[8.5px] font-semibold leading-[11px]">{signal.company}</p>
+            <p className="truncate text-[9px] font-semibold leading-[11px]">{signal.company}</p>
             {signal.location && (
               <p className="truncate text-[7.5px] leading-[10px] opacity-80">{signal.location}</p>
             )}
@@ -3195,14 +3195,14 @@ function SocialSignalRow({
         <div className="flex flex-col items-start gap-1">
           <span
             className="inline-flex whitespace-nowrap rounded-full px-1.5 py-0.5 text-[7px] font-semibold text-white"
-            style={{ backgroundColor: getIntentColor(primarySignalTypeLabel(signal)) }}
+            style={{ backgroundColor: signal.intentColor || getIntentColor(primarySignalTypeLabel(signal)) }}
           >
             {primarySignalTypeLabel(signal)}
           </span>
         </div>
       </td>
       <td className="px-1.5 py-2.5 align-middle">
-        <ScoreGauge score={signal.score} dark={isActive} compact />
+        <ScoreGauge score={signal.score} dark={isActive} />
       </td>
       <td className="rounded-r-[20px] px-2.5 py-2.5 align-middle">
         <div className="flex items-center justify-center gap-1.5">
@@ -3223,7 +3223,7 @@ function SocialSignalRow({
             }`}
           >
             <MessageCircle
-              size={14}
+              size={15}
               className={`transition-colors ${
                 isActive ? "text-white" : "text-[#616263]"
               }`}
@@ -4836,8 +4836,8 @@ export function SalesEngineView({ activeTab = "smart-lead" }: { activeTab?: Sale
               actionLabel="Review leads &rarr;"
             />
             <TrendChart changePercent={trend?.change_percent} direction={trend?.direction} points={trend?.points} />
-            <div className="se-smart-actions flex flex-col gap-3 pt-2 col-span-full">
-              <div className="flex flex-wrap items-center gap-4">
+            <div className="flex flex-col gap-2 pt-1 max-xl:col-span-2 max-lg:col-span-1 max-lg:pt-0">
+              <div className="flex flex-wrap items-center gap-3">
                 <Link
                   href="/crm?source=sales_engine"
                   className="se-control flex h-11 items-center gap-2.5 rounded-[14px] border border-[#d1d1d1] bg-white px-4 text-sm font-medium text-[#222222] shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-colors hover:border-[#bfbfbf] hover:bg-[#f8f8f8]"
