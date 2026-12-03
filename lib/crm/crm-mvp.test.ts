@@ -7,6 +7,14 @@ import {
 } from "./stages";
 import { runClientImportPreflight } from "./import-preflight";
 import { queryKeys } from "@/lib/query-keys";
+import {
+  dummyCheckLeadDuplicate,
+  dummyCompleteReminder,
+  dummyCreateLeadActivityEvent,
+  dummyGetAutomationDashboard,
+  dummyStartLeadRecovery,
+  resetCrmDummyStore,
+} from "./dummy-store";
 
 describe("CRM MVP canonical stages & sources", () => {
   it("defines exactly 6 fixed MVP stages", () => {
@@ -60,5 +68,48 @@ describe("Unified CRM query keys", () => {
       "analytics",
       { preset: "30d" },
     ]);
+  });
+});
+
+describe("CRM MVP dummy fallback store", () => {
+  it("supports end-to-end mutations and clean reset", () => {
+    resetCrmDummyStore();
+
+    // Duplicate check matches seeded hot lead
+    const dup = dummyCheckLeadDuplicate({ email: "adaeze@lagosfintech.io" });
+    expect(dup.exists).toBe(true);
+    expect(dup.match_field).toBe("email");
+
+    // Scheduling a follow-up clears inactive lead & adds reminder
+    const before = dummyGetAutomationDashboard();
+    const inactiveId = before.inactive_leads[0].lead_id;
+    dummyCreateLeadActivityEvent(inactiveId, {
+      type: "follow_up",
+      summary: "Re-engagement call",
+      due_at: new Date(Date.now() + 3600_000).toISOString(),
+    });
+    const afterActivity = dummyGetAutomationDashboard();
+    expect(afterActivity.inactive_leads.some((l) => l.lead_id === inactiveId)).toBe(false);
+    expect(afterActivity.reminders.length).toBe(before.reminders.length + 1);
+
+    // Completing reminder & starting recovery mutate dashboard state
+    const firstRem = afterActivity.reminders[0];
+    dummyCompleteReminder(firstRem.id);
+    const eligibleRecovery = afterActivity.recovery_queue.find(
+      (r) => r.recovery_status === "eligible",
+    )!;
+    dummyStartLeadRecovery(eligibleRecovery.lead_id);
+
+    const afterActions = dummyGetAutomationDashboard();
+    expect(afterActions.reminders.some((r) => r.id === firstRem.id)).toBe(false);
+    expect(
+      afterActions.recovery_queue.find((r) => r.lead_id === eligibleRecovery.lead_id)
+        ?.recovery_status,
+    ).toBe("in_progress");
+
+    // Reset restores clean seed state
+    resetCrmDummyStore();
+    const resetDash = dummyGetAutomationDashboard();
+    expect(resetDash.reminders.length).toBe(before.reminders.length);
   });
 });
