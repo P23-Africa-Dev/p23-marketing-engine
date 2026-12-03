@@ -43,7 +43,7 @@ export function useCreateLeadActivityEvent(leadId: number | string, actorName = 
 
   return useMutation({
     mutationFn: (payload: CreateActivityPayload) =>
-      createLeadActivityEvent(leadId, payload, token),
+      createLeadActivityEvent(leadId, payload, token, actorName),
     onMutate: async (payload) => {
       const timelineKey = queryKeys.crm.timeline(leadId);
       await queryClient.cancelQueries({ queryKey: timelineKey });
