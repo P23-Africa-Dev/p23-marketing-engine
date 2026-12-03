@@ -12,8 +12,7 @@ import { useAuthStore } from "@/store/auth";
 import type { IcpConfig, IcpProfile } from "@/components/sales-engine/icp-builder-modal";
 
 export const SALES_ENGINE_API_BASE_URL =
-  process.env.NEXT_PUBLIC_SALES_ENGINE_API_URL ??
-  "https://api.salesengine.thefactory23.com/api/v1";
+  process.env.NEXT_PUBLIC_API_BASE_URL;
 
 export class SalesEngineApiError extends Error {
   status: number;
