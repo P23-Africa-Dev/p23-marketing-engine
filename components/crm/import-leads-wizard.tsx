@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { ModalShell } from "@/components/crm/crm-toolbar-modals";
 import { downloadCsvFile, parseCsvContent, toCsvContent } from "@/lib/crm/csv";
+import { runClientImportPreflight } from "@/lib/crm/import-preflight";
 import { parseProfileUrls } from "@/lib/crm/lead-fields";
 import type {
     ApiLeadPriority,
@@ -284,6 +285,10 @@ export function ImportLeadsWizard({
 
     const nameMapped = Object.values(mapping).includes("name");
     const tooManyRows = rawRows.length > MAX_IMPORT_ROWS;
+    const preflight = useMemo(
+        () => (nameMapped && mappedRows.length > 0 ? runClientImportPreflight(mappedRows) : null),
+        [nameMapped, mappedRows],
+    );
 
     const runPreview = async () => {
         if (!pipelineId) {
@@ -531,6 +536,22 @@ export function ImportLeadsWizard({
                             <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] text-amber-700 flex items-center gap-2">
                                 <AlertTriangle size={13} />
                                 Map a column to <span className="font-semibold">Name</span> before continuing.
+                            </div>
+                        )}
+
+                        {preflight && (preflight.invalidRowCount > 0 || preflight.intraFileDuplicateCount > 0) && (
+                            <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-[12px] text-amber-800 space-y-1">
+                                <div className="flex items-center gap-2 font-semibold">
+                                    <AlertTriangle size={13} />
+                                    Pre-flight check: {preflight.invalidRowCount} format issue(s), {preflight.intraFileDuplicateCount} intra-file duplicate(s)
+                                </div>
+                                {preflight.sampleIssues.length > 0 && (
+                                    <ul className="list-disc pl-5 text-[11px] text-amber-700">
+                                        {preflight.sampleIssues.map((issue, idx) => (
+                                            <li key={idx}>{issue}</li>
+                                        ))}
+                                    </ul>
+                                )}
                             </div>
                         )}
 
