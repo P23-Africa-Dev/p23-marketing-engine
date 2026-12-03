@@ -1,6 +1,7 @@
 import { authHandlers } from "./auth";
 import { memberHandlers } from "./members";
 import { crmHandlers } from "./crm";
+import { crmMvpHandlers } from "./crm-mvp";
 import { analyticsHandlers } from "./analytics";
 import { enquiryHandlers } from "./enquiries";
 import { smartLeadsHandlers } from "./smart-leads";
@@ -12,6 +13,7 @@ import { emailAutomationHandlers } from "./email-automation";
 export const handlers = [
   ...authHandlers,
   ...memberHandlers,
+  ...crmMvpHandlers,
   ...crmHandlers,
   ...analyticsHandlers,
   ...enquiryHandlers,
