@@ -29,6 +29,7 @@ import LogoutModal from "@/components/ui/logout-modal";
 import { resolveAvatarSrc } from "@/lib/avatar";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { useP23Theme } from "@/components/providers/theme-provider";
+import { isFeatureEnabled, type FeatureFlagKey } from "@/lib/config/feature-flags";
 import { CommandPaletteModal } from "./command-palette";
 
 type NavItem = {
@@ -37,17 +38,18 @@ type NavItem = {
   icon: string;
   adminOnly?: boolean;
   hasChevron?: boolean;
+  featureFlag?: FeatureFlagKey;
 };
 
 const primaryNavItems: NavItem[] = [
-  { name: "Dashboard", href: "/dashboard", icon: "/dashboard-design/469fa.svg" },
-  { name: "Smart Leads", href: "/smart-leads", icon: "/dashboard-design/8ea52.svg", hasChevron: true },
-  { name: "Social Listening", href: "/social-listening", icon: "/dashboard-design/d3b09.svg" },
-  { name: "CRM", href: "/crm", icon: "/dashboard-design/f4304.svg", hasChevron: true },
-  { name: "Customers", href: "/customers", icon: "/dashboard-design/934c3.svg" },
-  { name: "Campaigns", href: "/campaigns", icon: "/dashboard-design/8ea52.svg", hasChevron: true },
-  { name: "Analytics", href: "/analytics", icon: "/dashboard-design/26ef3.svg", adminOnly: true },
-  { name: "Reports", href: "/reports", icon: "/dashboard-design/26ef3.svg" },
+  { name: "Dashboard", href: "/dashboard", icon: "/dashboard-design/469fa.svg", featureFlag: "dashboard" },
+  { name: "Smart Leads", href: "/smart-leads", icon: "/dashboard-design/8ea52.svg", featureFlag: "smartLeads" },
+  { name: "Social Listening", href: "/social-listening", icon: "/dashboard-design/d3b09.svg", featureFlag: "socialListening" },
+  { name: "CRM", href: "/crm", icon: "/dashboard-design/f4304.svg", featureFlag: "crm" },
+  { name: "Customers", href: "/customers", icon: "/dashboard-design/934c3.svg", featureFlag: "customers" },
+  { name: "Campaigns", href: "/campaigns", icon: "/dashboard-design/8ea52.svg", hasChevron: true, featureFlag: "campaigns" },
+  { name: "Analytics", href: "/analytics", icon: "/dashboard-design/26ef3.svg", adminOnly: true, featureFlag: "analytics" },
+  { name: "Reports", href: "/reports", icon: "/dashboard-design/26ef3.svg", featureFlag: "reports" },
 ];
 
 const RECENT_NOTIFICATIONS = [
@@ -75,7 +77,9 @@ export function Navbar() {
   const { theme } = useP23Theme();
 
   const visibleNavItems = primaryNavItems.filter(
-    (item) => !item.adminOnly || isAdminOrOwner
+    (item) =>
+      (!item.featureFlag || isFeatureEnabled(item.featureFlag)) &&
+      (!item.adminOnly || isAdminOrOwner)
   );
 
   // Global ⌘K / Ctrl+K shortcut for Command Palette
@@ -405,43 +409,57 @@ export function Navbar() {
                   </div>
 
                   <div className="p-1.5">
-                    <Link
-                      href="/demo/enquiry"
-                      onClick={() => setProfileOpen(false)}
-                      className="w-full flex items-center gap-3 px-3 py-2 rounded-xl opacity-85 hover:opacity-100 hover:bg-current/5 transition-colors text-xs font-medium"
-                    >
-                      <FileSpreadsheet size={14} className="text-emerald-400" />
-                      Website Enquiry Demo
-                    </Link>
-                    <Link
-                      href="/sales-engine/outreach"
-                      onClick={() => setProfileOpen(false)}
-                      className="w-full flex items-center gap-3 px-3 py-2 rounded-xl opacity-85 hover:opacity-100 hover:bg-current/5 transition-colors text-xs font-medium"
-                    >
-                      <Sparkles size={14} className="text-purple-400" />
-                      Outreach Workspace
-                    </Link>
+                    {isFeatureEnabled("websiteEnquiryDemo") && (
+                      <Link
+                        href="/demo/enquiry"
+                        onClick={() => setProfileOpen(false)}
+                        className="w-full flex items-center gap-3 px-3 py-2 rounded-xl opacity-85 hover:opacity-100 hover:bg-current/5 transition-colors text-xs font-medium"
+                      >
+                        <FileSpreadsheet size={14} className="text-emerald-400" />
+                        Website Enquiry Demo
+                      </Link>
+                    )}
+                    {isFeatureEnabled("outreachWorkspace") && (
+                      <Link
+                        href="/sales-engine/outreach"
+                        onClick={() => setProfileOpen(false)}
+                        className="w-full flex items-center gap-3 px-3 py-2 rounded-xl opacity-85 hover:opacity-100 hover:bg-current/5 transition-colors text-xs font-medium"
+                      >
+                        <Sparkles size={14} className="text-purple-400" />
+                        Outreach Workspace
+                      </Link>
+                    )}
                     {isAdminOrOwner && (
                       <>
-                        <Link
-                          href="/analytics"
-                          onClick={() => setProfileOpen(false)}
-                          className="w-full flex items-center gap-3 px-3 py-2 rounded-xl opacity-85 hover:opacity-100 hover:bg-current/5 transition-colors text-xs font-medium"
-                        >
-                          <BarChart3 size={14} />
-                          Analytics Review
-                        </Link>
-                        <Link
-                          href="/users"
-                          onClick={() => setProfileOpen(false)}
-                          className="w-full flex items-center gap-3 px-3 py-2 rounded-xl opacity-85 hover:opacity-100 hover:bg-current/5 transition-colors text-xs font-medium"
-                        >
-                          <Users size={14} />
-                          User Management
-                        </Link>
+                        {isFeatureEnabled("analytics") && (
+                          <Link
+                            href="/analytics"
+                            onClick={() => setProfileOpen(false)}
+                            className="w-full flex items-center gap-3 px-3 py-2 rounded-xl opacity-85 hover:opacity-100 hover:bg-current/5 transition-colors text-xs font-medium"
+                          >
+                            <BarChart3 size={14} />
+                            Analytics Review
+                          </Link>
+                        )}
+                        {isFeatureEnabled("userManagement") && (
+                          <Link
+                            href="/users"
+                            onClick={() => setProfileOpen(false)}
+                            className="w-full flex items-center gap-3 px-3 py-2 rounded-xl opacity-85 hover:opacity-100 hover:bg-current/5 transition-colors text-xs font-medium"
+                          >
+                            <Users size={14} />
+                            User Management
+                          </Link>
+                        )}
                       </>
                     )}
-                    <div className="my-1 border-t border-current/10" />
+                    {(isFeatureEnabled("websiteEnquiryDemo") ||
+                      isFeatureEnabled("outreachWorkspace") ||
+                      (isAdminOrOwner &&
+                        (isFeatureEnabled("analytics") ||
+                          isFeatureEnabled("userManagement")))) && (
+                      <div className="my-1 border-t border-current/10" />
+                    )}
                     <Link
                       href="/settings"
                       onClick={() => setProfileOpen(false)}
@@ -567,7 +585,7 @@ export function Navbar() {
                 </div>
 
                 <div className="mt-auto pt-4 border-t border-current/10 space-y-2">
-                  {isAdminOrOwner && (
+                  {isAdminOrOwner && isFeatureEnabled("userManagement") && (
                     <Link
                       href="/users"
                       onClick={() => setIsMobileMenuOpen(false)}
