@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { X, ChevronDown, Search, Check } from "lucide-react";
+import { X, ChevronDown, Search, Check, AlertTriangle, ExternalLink } from "lucide-react";
+import { checkLeadDuplicate } from "@/lib/api/crm-mvp";
+import type { DuplicateCheckResponse } from "@/lib/api/contracts/crm-lead";
 import { toast } from "sonner";
 import { SectionDivider } from "@/components/ui/form-elements/section-divider";
 import { FormRow } from "@/components/ui/form-elements/form-row";
@@ -472,6 +474,34 @@ export function AddLeadModal({
     }
   };
 
+  const primaryEmail = contacts[0]?.email ?? "";
+  const primaryPhone = contacts[0]?.phone ?? "";
+  const [duplicateCheck, setDuplicateCheck] = useState<DuplicateCheckResponse | null>(null);
+
+  useEffect(() => {
+    if (lead) return;
+    const trimmedEmail = primaryEmail.trim();
+    const trimmedPhone = primaryPhone.trim();
+    if (trimmedEmail.length < 5 && trimmedPhone.replace(/\D+/g, "").length < 7) {
+      setDuplicateCheck(null);
+      return;
+    }
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      void checkLeadDuplicate({ email: trimmedEmail, phone: trimmedPhone })
+        .then((res) => {
+          if (!cancelled) setDuplicateCheck(res);
+        })
+        .catch(() => {
+          if (!cancelled) setDuplicateCheck(null);
+        });
+    }, 400);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [lead, primaryEmail, primaryPhone]);
+
   const isPending = createMutation.isPending || updateMutation.isPending;
 
   return (
@@ -524,6 +554,34 @@ export function AddLeadModal({
           onSubmit={handleSubmit}
           className="flex-1 min-h-0 overflow-y-auto px-7 pb-6"
         >
+          {!lead && duplicateCheck?.exists && duplicateCheck.lead && (
+            <div
+              role="alert"
+              className="mb-4 rounded-2xl border border-amber-300 bg-amber-50 p-3.5 text-amber-950"
+            >
+              <div className="flex items-start gap-2.5">
+                <AlertTriangle size={16} className="text-amber-600 shrink-0 mt-0.5" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-[12px] font-bold">
+                    Possible duplicate found ({duplicateCheck.match_field})
+                  </p>
+                  <p className="text-[11px] text-amber-800 mt-0.5">
+                    <strong>{duplicateCheck.lead.name}</strong>
+                    {duplicateCheck.lead.company_name ? ` · ${duplicateCheck.lead.company_name}` : ""} already exists in CRM.
+                  </p>
+                  <a
+                    href={`/crm/leads?leadId=${duplicateCheck.lead.id}`}
+                    onClick={() => onClose()}
+                    className="mt-2 inline-flex items-center gap-1 rounded-full bg-amber-900 px-3 py-1 text-[11px] font-semibold text-white hover:bg-amber-950 cursor-pointer"
+                  >
+                    Open Existing Profile
+                    <ExternalLink size={11} />
+                  </a>
+                </div>
+              </div>
+            </div>
+          )}
+
           <LeadContactsSlider
             contacts={contacts}
             activeIndex={activeContactIndex}

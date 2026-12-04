@@ -24,6 +24,50 @@ export const channelSchema = z.enum([
 ]);
 export type Channel = z.infer<typeof channelSchema>;
 
+export const leadStageSchema = z.enum([
+  "new",
+  "contacted",
+  "qualified",
+  "proposal_sent",
+  "converted",
+  "lost",
+]);
+export type LeadStage = z.infer<typeof leadStageSchema>;
+
+export const leadSourceSchema = z.enum([
+  "website",
+  "social_media",
+  "referral",
+  "manual",
+  "bulk_import",
+]);
+export type LeadSource = z.infer<typeof leadSourceSchema>;
+
+export const recoveryStatusSchema = z.enum([
+  "eligible",
+  "in_progress",
+  "recovered",
+  "exhausted",
+]);
+export type RecoveryStatus = z.infer<typeof recoveryStatusSchema>;
+
+export const duplicateCheckResponseSchema = z.object({
+  exists: z.boolean(),
+  match_field: z.enum(["email", "phone", "both"]).nullable().default(null),
+  lead: z
+    .object({
+      id: z.number(),
+      name: z.string(),
+      email: z.string().nullable().default(null),
+      phone: z.string().nullable().default(null),
+      company_name: z.string().nullable().default(null),
+      status: z.string().default("new"),
+    })
+    .nullable()
+    .default(null),
+});
+export type DuplicateCheckResponse = z.infer<typeof duplicateCheckResponseSchema>;
+
 export const interestItemSchema = z.object({
   id: z.number(),
   name: z.string(),
@@ -66,6 +110,12 @@ export const crmLeadSchema = z.object({
   interests: z.array(interestItemSchema).default([]),
   score: z.number().nullable().default(null),
   pipeline_id: z.number().default(1),
+  last_activity_at: z.string().nullable().optional(),
+  stage_entered_at: z.string().nullable().optional(),
+  is_hot: z.boolean().default(false),
+  hot_trigger_reason: z.string().nullable().optional(),
+  is_inactive: z.boolean().default(false),
+  recovery_status: recoveryStatusSchema.nullable().optional(),
   created_at: z.string(),
   updated_at: z.string().optional(),
 });

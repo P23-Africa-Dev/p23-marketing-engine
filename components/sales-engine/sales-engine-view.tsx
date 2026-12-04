@@ -4988,6 +4988,27 @@ export function SalesEngineView({ activeTab = "smart-lead" }: { activeTab?: Sale
                 </div>
               )}
             </div>
+
+            <div className="grid grid-cols-[269px_269px_minmax(0,1fr)] items-start gap-[25px] max-xl:grid-cols-2 max-lg:grid-cols-1">
+              <MetricCard
+                title="Lead Metrics"
+                value={formatMetric(leadsInCrm)}
+                percent={formatChange(metrics?.leads_in_crm_change_percent)}
+                active
+                unit="Leads"
+                href="/crm?source=sales_engine"
+                actionLabel="View in CRM &rarr;"
+              />
+              <MetricCard
+                title="Pending Review"
+                value={formatMetric(leadsPendingReview)}
+                percent={formatChange(metrics?.leads_pending_review_change_percent)}
+                unit="Drafts"
+                href={activeProfile?.id ? `/sales-engine/pending-review?icp_id=${activeProfile.id}` : "/sales-engine/pending-review"}
+                actionLabel="Review leads &rarr;"
+              />
+              <TrendChart changePercent={trend?.change_percent} direction={trend?.direction} points={trend?.points} />
+            </div>
           </div>
         )}
 

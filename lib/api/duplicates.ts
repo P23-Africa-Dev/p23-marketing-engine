@@ -4,6 +4,25 @@ import { getAuthTokenFromDocument } from "@/lib/auth/session";
 import type { DuplicateReview } from "./contracts/duplicate";
 import type { CrmLead } from "./contracts/crm-lead";
 import type { ApiEnvelope } from "./contracts/envelope";
+import {
+  dummyDismissDuplicateReview,
+  dummyFetchDuplicateReviews,
+  dummyKeepBothDuplicateReview,
+  dummyMergeDuplicateReview,
+  markCrmFallbackActive,
+} from "@/lib/crm/dummy-store";
+
+function shouldFallback(error: unknown): boolean {
+  if (error instanceof SalesEngineApiError) {
+    return (
+      error.status === 0 ||
+      error.status === 404 ||
+      error.status === 405 ||
+      error.status === 501
+    );
+  }
+  return error instanceof TypeError;
+}
 
 async function duplicateApiRequest<T>(
   path: string,
@@ -12,6 +31,10 @@ async function duplicateApiRequest<T>(
     body?: unknown;
   } = {}
 ): Promise<T> {
+  if (!SALES_ENGINE_API_BASE_URL) {
+    throw new SalesEngineApiError("API base URL not configured", 0);
+  }
+
   const token = getSalesEngineToken() || getAuthTokenFromDocument();
   const url = `${SALES_ENGINE_API_BASE_URL}${path}`;
 
@@ -38,25 +61,58 @@ async function duplicateApiRequest<T>(
   return payload.data;
 }
 
+async function withDuplicateFallback<T>(
+  liveCall: () => Promise<T>,
+  dummyCall: () => T,
+): Promise<T> {
+  if (!SALES_ENGINE_API_BASE_URL) {
+    markCrmFallbackActive();
+    return dummyCall();
+  }
+  try {
+    return await liveCall();
+  } catch (error) {
+    if (shouldFallback(error)) {
+      markCrmFallbackActive();
+      return dummyCall();
+    }
+    throw error;
+  }
+}
+
 export async function fetchDuplicateReviews(): Promise<DuplicateReview[]> {
-  return duplicateApiRequest<DuplicateReview[]>("/admin/crm/duplicates");
+  return withDuplicateFallback(
+    () => duplicateApiRequest<DuplicateReview[]>("/admin/crm/duplicates"),
+    () => dummyFetchDuplicateReviews(),
+  );
 }
 
 export async function mergeDuplicateReview(id: number): Promise<CrmLead> {
-  return duplicateApiRequest<CrmLead>(`/admin/crm/duplicates/${id}/merge`, {
-    method: "POST",
-  });
+  return withDuplicateFallback(
+    () =>
+      duplicateApiRequest<CrmLead>(`/admin/crm/duplicates/${id}/merge`, {
+        method: "POST",
+      }),
+    () => dummyMergeDuplicateReview(id),
+  );
 }
 
 export async function keepBothDuplicateReview(id: number): Promise<CrmLead> {
-  return duplicateApiRequest<CrmLead>(`/admin/crm/duplicates/${id}/keep-both`, {
-    method: "POST",
-  });
+  return withDuplicateFallback(
+    () =>
+      duplicateApiRequest<CrmLead>(`/admin/crm/duplicates/${id}/keep-both`, {
+        method: "POST",
+      }),
+    () => dummyKeepBothDuplicateReview(id),
+  );
 }
 
 export async function dismissDuplicateReview(id: number): Promise<void> {
-  await duplicateApiRequest<void>(`/admin/crm/duplicates/${id}`, {
-    method: "DELETE",
-  });
+  await withDuplicateFallback(
+    () =>
+      duplicateApiRequest<void>(`/admin/crm/duplicates/${id}`, {
+        method: "DELETE",
+      }),
+    () => dummyDismissDuplicateReview(id),
+  );
 }
-

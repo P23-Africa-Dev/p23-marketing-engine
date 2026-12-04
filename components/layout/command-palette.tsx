@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useLeads } from "@/hooks/use-crm";
+import { isFeatureEnabled, type FeatureFlagKey } from "@/lib/config/feature-flags";
 
 type QuickRouteItem = {
   id: string;
@@ -27,6 +28,7 @@ type QuickRouteItem = {
   href: string;
   category: "Navigation" | "Demo Tools";
   icon: React.ReactNode;
+  featureFlag?: FeatureFlagKey;
 };
 
 const QUICK_ROUTES: QuickRouteItem[] = [
@@ -37,6 +39,7 @@ const QUICK_ROUTES: QuickRouteItem[] = [
     href: "/dashboard",
     category: "Navigation",
     icon: <LayoutDashboard size={16} />,
+    featureFlag: "dashboard",
   },
   {
     id: "nav-smart-leads",
@@ -45,6 +48,7 @@ const QUICK_ROUTES: QuickRouteItem[] = [
     href: "/smart-leads",
     category: "Navigation",
     icon: <Sparkles size={16} />,
+    featureFlag: "smartLeads",
   },
   {
     id: "nav-social-listening",
@@ -53,6 +57,7 @@ const QUICK_ROUTES: QuickRouteItem[] = [
     href: "/social-listening",
     category: "Navigation",
     icon: <Radio size={16} />,
+    featureFlag: "socialListening",
   },
   {
     id: "nav-sales-engine",
@@ -69,6 +74,7 @@ const QUICK_ROUTES: QuickRouteItem[] = [
     href: "/crm",
     category: "Navigation",
     icon: <Building2 size={16} />,
+    featureFlag: "crm",
   },
   {
     id: "nav-customers",
@@ -77,6 +83,7 @@ const QUICK_ROUTES: QuickRouteItem[] = [
     href: "/customers",
     category: "Navigation",
     icon: <Users size={16} />,
+    featureFlag: "customers",
   },
   {
     id: "nav-campaigns",
@@ -85,6 +92,7 @@ const QUICK_ROUTES: QuickRouteItem[] = [
     href: "/campaigns",
     category: "Navigation",
     icon: <Sparkles size={16} />,
+    featureFlag: "campaigns",
   },
   {
     id: "nav-email-automation",
@@ -93,6 +101,7 @@ const QUICK_ROUTES: QuickRouteItem[] = [
     href: "/email-automation",
     category: "Navigation",
     icon: <Mail size={16} />,
+    featureFlag: "campaigns",
   },
   {
     id: "nav-analytics",
@@ -101,6 +110,7 @@ const QUICK_ROUTES: QuickRouteItem[] = [
     href: "/analytics",
     category: "Navigation",
     icon: <BarChart3 size={16} />,
+    featureFlag: "analytics",
   },
   {
     id: "nav-reports",
@@ -109,6 +119,7 @@ const QUICK_ROUTES: QuickRouteItem[] = [
     href: "/reports",
     category: "Navigation",
     icon: <FileSpreadsheet size={16} />,
+    featureFlag: "reports",
   },
   {
     id: "nav-users",
@@ -117,6 +128,7 @@ const QUICK_ROUTES: QuickRouteItem[] = [
     href: "/users",
     category: "Navigation",
     icon: <Users size={16} />,
+    featureFlag: "userManagement",
   },
   {
     id: "nav-duplicates",
@@ -133,6 +145,7 @@ const QUICK_ROUTES: QuickRouteItem[] = [
     href: "/demo/enquiry",
     category: "Demo Tools",
     icon: <FileSpreadsheet size={16} />,
+    featureFlag: "websiteEnquiryDemo",
   },
   {
     id: "nav-settings",
@@ -180,9 +193,12 @@ export function CommandPaletteModal({
   }, [isOpen, onClose]);
 
   const filteredRoutes = useMemo(() => {
+    const enabledRoutes = QUICK_ROUTES.filter(
+      (r) => !r.featureFlag || isFeatureEnabled(r.featureFlag)
+    );
     const q = query.trim().toLowerCase();
-    if (!q) return QUICK_ROUTES;
-    return QUICK_ROUTES.filter(
+    if (!q) return enabledRoutes;
+    return enabledRoutes.filter(
       (r) =>
         r.title.toLowerCase().includes(q) ||
         r.subtitle.toLowerCase().includes(q)

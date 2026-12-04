@@ -107,6 +107,12 @@ export type LeadApiItem = {
     channel?: string | null;
     capture_method?: string | null;
     score?: number | null;
+    last_activity_at?: string | null;
+    stage_entered_at?: string | null;
+    is_hot?: boolean;
+    hot_trigger_reason?: string | null;
+    is_inactive?: boolean;
+    recovery_status?: "eligible" | "in_progress" | "recovered" | "exhausted" | null;
     created_at?: string;
     updated_at?: string;
 };
