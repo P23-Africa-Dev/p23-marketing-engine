@@ -10,9 +10,12 @@ import {
 } from "@/lib/sales-engine/session";
 import { useAuthStore } from "@/store/auth";
 import type { IcpConfig, IcpProfile } from "@/components/sales-engine/icp-builder-modal";
+import { resolveSalesEngineApiUrl } from "@/lib/api/sales-engine-url";
 
-export const SALES_ENGINE_API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL;
+export const SALES_ENGINE_API_BASE_URL = resolveSalesEngineApiUrl(
+  process.env.NEXT_PUBLIC_SALES_ENGINE_API_URL,
+  process.env.NEXT_PUBLIC_API_BASE_URL,
+);
 
 export class SalesEngineApiError extends Error {
   status: number;
