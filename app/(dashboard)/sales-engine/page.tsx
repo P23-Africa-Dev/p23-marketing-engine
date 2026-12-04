@@ -1,5 +1,5 @@
-import { ExecutiveDashboardView } from "@/components/dashboard/executive/executive-dashboard-view";
+import { OutreachDashboard } from "@/components/dashboard/outreach-dashboard";
 
 export default function SalesEnginePage() {
-  return <ExecutiveDashboardView />;
+  return <OutreachDashboard />;
 }

@@ -55,6 +55,14 @@ const QUICK_ROUTES: QuickRouteItem[] = [
     icon: <Radio size={16} />,
   },
   {
+    id: "nav-sales-engine",
+    title: "Sales Engine",
+    subtitle: "Prospects, outreach activity & delivery performance",
+    href: "/sales-engine",
+    category: "Navigation",
+    icon: <Mail size={16} />,
+  },
+  {
     id: "nav-crm",
     title: "CRM Leads & Pipeline",
     subtitle: "Manage leads, opportunities, stages & contacts",

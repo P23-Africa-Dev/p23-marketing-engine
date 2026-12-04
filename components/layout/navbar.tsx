@@ -43,6 +43,7 @@ const primaryNavItems: NavItem[] = [
   { name: "Dashboard", href: "/dashboard", icon: "/dashboard-design/469fa.svg" },
   { name: "Smart Leads", href: "/smart-leads", icon: "/dashboard-design/8ea52.svg", hasChevron: true },
   { name: "Social Listening", href: "/social-listening", icon: "/dashboard-design/d3b09.svg" },
+  { name: "Sales Engine", href: "/sales-engine", icon: "/dashboard-design/469fa.svg" },
   { name: "CRM", href: "/crm", icon: "/dashboard-design/f4304.svg", hasChevron: true },
   { name: "Customers", href: "/customers", icon: "/dashboard-design/934c3.svg" },
   { name: "Campaigns", href: "/campaigns", icon: "/dashboard-design/8ea52.svg", hasChevron: true },
@@ -199,7 +200,7 @@ export function Navbar() {
           {visibleNavItems.map((item) => {
             const isActive =
               item.href === "/dashboard"
-                ? pathname === "/dashboard" || pathname === "/sales-engine"
+                ? pathname === "/dashboard"
                 : item.href === "/crm"
                 ? pathname.startsWith("/crm") || pathname.startsWith("/duplicates")
                 : item.href === "/campaigns"

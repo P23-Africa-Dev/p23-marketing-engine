@@ -21,49 +21,48 @@ export function SocialSignalRowSkeleton({
       style={{ opacity: Math.max(opacity, 0.45) }}
     >
       {selectionMode && (
-        <td className="rounded-l-[20px] px-2 py-3">
+        <td className="w-9 rounded-l-[20px] px-2 py-2.5">
           <Shimmer className="ml-2 size-3.5 rounded-sm" />
         </td>
       )}
-      <td className={`px-4 py-3 ${selectionMode ? "" : "rounded-l-[20px]"}`}>
-        <div className="flex min-w-[230px] gap-3">
+      <td className={`px-3 py-2.5 ${selectionMode ? "" : "rounded-l-[20px]"}`}>
+        <div className="flex min-w-0 items-start gap-2.5">
           <Shimmer className="size-[22px] shrink-0 rounded-full" />
-          <div className="flex-1 space-y-1.5">
+          <div className="min-w-0 flex-1 space-y-1.5">
             <Shimmer className="h-2 w-full" />
             <Shimmer className="h-2 w-[85%]" />
             <Shimmer className="h-2 w-[60%]" />
           </div>
         </div>
       </td>
-      <td className="px-3 py-3 align-middle">
+      <td className="whitespace-nowrap px-2 py-2.5 align-middle">
+        <Shimmer className="h-2 w-[42px]" />
+        <Shimmer className="mt-1.5 h-2 w-[32px]" />
+      </td>
+      <td className="px-2 py-2.5 align-middle">
         <Shimmer className="h-2 w-[48px]" />
-        <Shimmer className="mt-2 h-2 w-[36px]" />
       </td>
-      <td className="px-3 py-3 align-middle">
-        <Shimmer className="h-2 w-[56px]" />
-      </td>
-      <td className="px-3 py-3 align-middle">
-        <div className="flex min-w-[150px] items-center gap-2">
-          <Shimmer className="size-5 shrink-0 rounded-md" />
-          <div className="flex-1 space-y-1.5">
-            <Shimmer className="h-2 w-[80px]" />
-            <Shimmer className="h-2 w-[56px]" />
+      <td className="px-2 py-2.5 align-middle">
+        <div className="flex min-w-0 max-w-[125px] items-center gap-1.5">
+          <Shimmer className="size-4 shrink-0 rounded-md" />
+          <div className="min-w-0 flex-1 space-y-1">
+            <Shimmer className="h-2 w-[60px]" />
+            <Shimmer className="h-2 w-[45px]" />
           </div>
         </div>
       </td>
-      <td className="px-3 py-3 align-middle">
-        <Shimmer className="h-5 w-[72px] rounded-full" />
-        <Shimmer className="mt-2 h-2 w-[64px]" />
+      <td className="whitespace-nowrap px-2 py-2.5 align-middle">
+        <Shimmer className="h-4.5 w-[64px] rounded-full" />
       </td>
-      <td className="px-3 py-3 align-middle">
-        <div className="mx-auto grid size-[43px] place-items-center">
-          <Shimmer className="size-[43px] rounded-full" />
+      <td className="px-1.5 py-2.5 align-middle">
+        <div className="mx-auto grid size-[30px] place-items-center">
+          <Shimmer className="size-[30px] rounded-full" />
         </div>
       </td>
-      <td className="rounded-r-[20px] px-4 py-3 align-middle">
-        <div className="flex items-center justify-center gap-4">
-          <Shimmer className="size-[15px] rounded-full" />
-          <Shimmer className="size-4 rounded-full" />
+      <td className="rounded-r-[20px] px-2.5 py-2.5 align-middle">
+        <div className="flex items-center justify-center gap-1.5">
+          <Shimmer className="size-5 rounded-full" />
+          <Shimmer className="size-5 rounded-full" />
         </div>
       </td>
     </tr>

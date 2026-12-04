@@ -1,5 +1,6 @@
 "use client";
 
+import { SafeItem, SafeSection } from "@/components/ui/safe-boundary";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
 import { PAGE_SIZE, ProspectPagination } from "@/components/ui/prospect-pagination";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -45,8 +46,6 @@ import {
   composeSearchGeoCaption,
   entityModeLabel,
   isInsufficientIcpSearchBrief,
-  withEntityModeCue,
-  withProspectCountCue,
   type GenerateEntityMode,
   type GenerateProspectCount,
 } from "@/lib/sales-engine/icp-search-brief";
@@ -57,6 +56,7 @@ import {
   isForegroundChatWaiting,
   isMissingActiveIcp,
   mapApiMessagesToUi,
+  mergeServerHistoryWithLocal,
   SALES_ENGINE_CHAT_KEYS,
   useChatHistory,
   useClearChatHistory,
@@ -90,9 +90,15 @@ import { leadScoreBreakdown } from "@/lib/icp-advisory-leads";
 import {
   formatLeadContactLine,
   formatLeadRoleLine,
+  isLeadContactPending,
+  isLeadPartialMatch,
+  withCompanyContactFallback,
+  leadContactSourceChip,
   leadEntityBadge,
+  leadFitTooltip,
   primaryProfileUrl,
   primaryWebsiteUrl,
+  type ContactSourceChip,
 } from "@/lib/enriched-lead-card";
 import {
   cancelDiscoveryRun,
@@ -176,6 +182,8 @@ type ChatMessage = {
   /** True when the outbound send for this user prompt failed and can be retried. */
   failed?: boolean;
   feedback?: "up" | "down";
+  /** Client-only until the server echoes it back; survives history refreshes (see mergeServerHistoryWithLocal). */
+  localOnly?: boolean;
 };
 
 type OutreachPreviewState = {
@@ -213,6 +221,24 @@ function leadLocationCaption(lead: ChatLead): string | null {
   if (lead.location_status === "outside_territory") return "Outside territory";
   if (lead.location_status === "unknown") return "Location not confirmed.";
   return null;
+}
+
+function ContactSourceBadge({ chip }: { chip: ContactSourceChip | null }) {
+  if (!chip) return null;
+  const className =
+    "inline-flex w-fit items-center rounded-full bg-[#eef6f2] px-1 py-px text-[6.5px] font-semibold text-[#087652]";
+  if (chip.href) {
+    return (
+      <a href={chip.href} target="_blank" rel="noopener noreferrer" className={`${className} hover:underline`} title={chip.title}>
+        {chip.label}
+      </a>
+    );
+  }
+  return (
+    <span className={className} title={chip.title}>
+      {chip.label}
+    </span>
+  );
 }
 
 function formatPostedDate(iso: string | null | undefined): string {
@@ -336,11 +362,11 @@ const INTENT_MODE_CONFIG: Record<
 
 const weekDays = ["Mon", "Tues", "Weds", "Thurs", "Fri", "Sat"];
 const SOURCE_SETTING_OPTIONS = [
-  { key: "linkedin_public", label: "LinkedIn public index" },
-  { key: "x_mentions", label: "X/Twitter mentions" },
-  { key: "reddit", label: "Reddit communities" },
-  { key: "meta_pages", label: "Meta business pages" },
-  { key: "meta_graph_pages", label: "Meta pages (direct monitoring)" },
+  { key: "linkedin_public", label: "LinkedIn" },
+  { key: "x_mentions", label: "X (Twitter)" },
+  { key: "reddit", label: "Reddit" },
+  { key: "meta_pages", label: "Facebook & Instagram pages" },
+  { key: "meta_graph_pages", label: "Specific Facebook pages you choose" },
 ] as const;
 
 const INTENT_SETTING_OPTIONS = [
@@ -361,15 +387,17 @@ const sourceFilterOptions: SelectOption[] = [
   { value: "LinkedIn Post", label: "LinkedIn Post" },
   { value: "X/Twitter Post", label: "X/Twitter Post" },
   { value: "Reddit Post", label: "Reddit Post" },
-  { value: "Google Search", label: "Google Search" },
   { value: "Meta Page Post", label: "Meta Page Post" },
+  { value: "YouTube", label: "YouTube" },
 ];
 
 const legacySignalTypeFilterOptions: SelectOption[] = [
   { value: "all", label: "All Signal Type" },
   { value: "Recommendation", label: "Recommendation" },
   { value: "Switching", label: "Switching" },
+  { value: "Pain Point", label: "Pain Point" },
   { value: "Price", label: "Price" },
+  { value: "Hiring / Expansion", label: "Hiring / Expansion" },
   { value: "Investment Opportunity", label: "Investment Opportunity" },
   { value: "Funding Event", label: "Funding Event" },
   { value: "Market Signal", label: "Market Signal" },
@@ -380,9 +408,10 @@ const legacySignalTypeFilterOptions: SelectOption[] = [
 
 const intentFilterOptions: SelectOption[] = [
   { value: "all", label: "All Intent" },
+  { value: "Awareness", label: "Awareness" },
   { value: "Consideration", label: "Consideration" },
   { value: "Vendor Evaluation", label: "Vendor Evaluation" },
-  { value: "Research", label: "Research" },
+  { value: "Decision", label: "Decision" },
 ];
 
 const initialMessages: ChatMessage[] = [
@@ -560,21 +589,21 @@ function TrendChart({ changePercent, direction, points }: { changePercent?: numb
     ? points.reduce((best, point, index, all) => (point.value > all[best].value ? index : best), 0)
     : 4;
   return (
-    <section className="relative h-[126px] min-w-[420px] flex-1 overflow-visible px-1 pt-1 max-lg:min-w-0">
-      <div className="grid text-[13px] font-medium text-[#09232d]/50" style={{ gridTemplateColumns: `repeat(${labels.length}, minmax(0, 1fr))` }}>
+    <section className="se-chart relative flex h-[126px] min-w-[420px] flex-1 flex-col overflow-hidden rounded-[20px] !px-5 !pt-3.5 !pb-2.5 max-lg:min-w-0">
+      <div className="grid text-[12px] font-medium leading-none text-[#f8f8f8]" style={{ gridTemplateColumns: `repeat(${labels.length}, minmax(0, 1fr))` }}>
         {labels.map((day, index) => (
           <span key={`${day}-${index}`} className="text-center">
             {day}
           </span>
         ))}
       </div>
-      <div className="relative mt-4 h-[92px]">
-        <div className="absolute inset-x-5 top-0 bottom-2 grid" style={{ gridTemplateColumns: `repeat(${labels.length}, minmax(0, 1fr))` }}>
+      <div className="relative mt-2 flex-1 w-full min-h-0">
+        <div className="absolute inset-0 grid pointer-events-none" style={{ gridTemplateColumns: `repeat(${labels.length}, minmax(0, 1fr))` }} aria-hidden="true">
           {labels.map((day, index) => (
-            <div key={`${day}-${index}`} className="relative">
+            <div key={`${day}-${index}`} className="relative h-full">
               <span
-                className={`absolute left-1/2 top-0 h-full border-l border-dashed ${
-                  index === peakIndex ? "border-[#fd6046]" : "border-[#6b9bb0]"
+                className={`absolute left-1/2 top-0 bottom-1.5 -translate-x-1/2 border-l border-dashed ${
+                  index === peakIndex ? "border-[#c974f4]" : "border-[#6b9bb0]"
                 }`}
               />
             </div>
@@ -605,8 +634,8 @@ function TrendChart({ changePercent, direction, points }: { changePercent?: numb
           />
           <path d="M318 83 H382" stroke="#2ae9c9" strokeDasharray="6 6" strokeLinecap="round" />
         </svg>
-        <div className="absolute right-4 top-[18px] flex h-5 items-center gap-1 rounded-[12px] border border-[#e4e4e9] bg-white px-2.5 shadow-[0_12px_17px_rgba(11,36,46,0.15)]">
-          <span className="text-[11px] font-medium text-[#fd6046]">{changePercent == null ? "—" : `${changePercent > 0 ? "+" : ""}${changePercent}%`}</span>
+        <div className="absolute right-2 top-1 flex h-5 items-center gap-1 rounded-[12px] border border-[#e4e4e9] bg-white px-2.5 shadow-[0_12px_17px_rgba(11,36,46,0.15)] whitespace-nowrap pointer-events-none">
+          <span className="text-[11px] font-medium text-[#022228]">{changePercent == null ? "—" : `${changePercent > 0 ? "+" : ""}${changePercent}%`}</span>
           <span className="text-[10px] text-[#09232d]/70">{direction === "down" ? "Decrease this week" : direction === "up" ? "Increase this week" : "No change this week"}</span>
         </div>
       </div>
@@ -712,7 +741,7 @@ function LeadInlineResults({
   const unsavedIds = leads
     .filter((lead) => !lead.native_crm_saved && !lead.native_crm_lead_id)
     .map((lead) => lead.id);
-  const visibleLeads = leads.slice(0, displayCount);
+  const visibleLeads = leads.slice(0, displayCount).map(withCompanyContactFallback);
   const hasMore = displayCount < leads.length;
   const remaining = Math.max(leads.length - displayCount, 0);
 
@@ -934,13 +963,15 @@ function LeadInlineResults({
 
       {viewMode === "list" ? (
         <div className="flex flex-col gap-1.5">
-          {visibleLeads.map((lead) => {
+          {visibleLeads.map((lead) => (<SafeItem key={lead.id ?? lead.name} name="lead">{() => {
             const isSynced = lead.native_crm_saved || Boolean(lead.native_crm_lead_id);
             const fieldsUpdated = lead.crm_fields_updated ?? [];
             const { overall } = leadScoreBreakdown(lead);
             const roleLine = formatLeadRoleLine(lead);
             const contactLine = formatLeadContactLine(lead);
             const entityBadge = leadEntityBadge(lead);
+            const locationCaption = leadLocationCaption(lead);
+            const showLocation = locationCaption != null && locationCaption !== roleLine;
 
             return (
               <div
@@ -955,14 +986,18 @@ function LeadInlineResults({
                     </span>
                     <span
                       className="rounded-full bg-[#16b37d]/10 px-1.5 py-0.5 text-[7px] font-bold text-[#087652]"
-                      title={
-                        lead.icp_relevance_reason
-                          ? `Score: ${overall}%. ${lead.icp_relevance_reason}`
-                          : "Overall priority score"
-                      }
+                      title={leadFitTooltip(lead, overall)}
                     >
-                      Overall {overall}%
+                      ICP fit {overall}%
                     </span>
+                    {isLeadPartialMatch(lead) && (
+                      <span
+                        className="rounded-full bg-[#fff4e5] px-1.5 py-0.5 text-[7px] font-semibold text-[#b45309]"
+                        title="Matches some, but not all, of your ICP criteria"
+                      >
+                        Partial match
+                      </span>
+                    )}
                     {lead.low_confidence && (
                       <span className="text-[7px] font-medium text-[#b45309]">Lower confidence</span>
                     )}
@@ -980,13 +1015,13 @@ function LeadInlineResults({
                           {roleLine}
                         </span>
                       )}
-                      {!roleLine && contactLine && (
+                      {contactLine && (
                         <span className="truncate max-w-[300px] font-medium text-[#09232d]/70">
                           {contactLine}
                         </span>
                       )}
-                      {leadLocationCaption(lead) && (
-                        <span className="text-[#09232d]/50">· {leadLocationCaption(lead)}</span>
+                      {showLocation && (
+                        <span className="text-[#09232d]/50">· {locationCaption}</span>
                       )}
                       {lead.email && (
                         <a
@@ -998,6 +1033,7 @@ function LeadInlineResults({
                           <span className="truncate max-w-[150px]">{lead.email}</span>
                         </a>
                       )}
+                      {lead.email && <ContactSourceBadge chip={leadContactSourceChip(lead, "email")} />}
                       {lead.phone && (
                         <a
                           href={`tel:${lead.phone}`}
@@ -1008,7 +1044,8 @@ function LeadInlineResults({
                           <span>{lead.phone}</span>
                         </a>
                       )}
-                      {!lead.email && !lead.phone && lead.contact_status === "not_attempted" && (
+                      {lead.phone && <ContactSourceBadge chip={leadContactSourceChip(lead, "phone")} />}
+                      {!lead.email && !lead.phone && isLeadContactPending(lead) && (
                         <span className="font-medium text-[#09232d]/45">Looking up…</span>
                       )}
                       {!lead.email && !lead.phone && lead.contact_status === "not_found" && (
@@ -1017,11 +1054,7 @@ function LeadInlineResults({
                       {lead.contact_enrichment_tier && lead.contact_enrichment_tier !== "seed" && (
                         <span
                           className="inline-flex w-fit rounded-full bg-[#eef6f2] px-1 py-0.2 text-[6.5px] font-semibold text-[#087652]"
-                          title={
-                            lead.contact_enrichment_provider
-                              ? `Contact via ${lead.contact_enrichment_provider}`
-                              : "Contact enrichment source"
-                          }
+                          title="How we found these contact details"
                         >
                           {lead.contact_enrichment_tier === "tier1"
                             ? "Web"
@@ -1045,17 +1078,19 @@ function LeadInlineResults({
                 </div>
               </div>
             );
-          })}
+          }}</SafeItem>))}
         </div>
       ) : (
         <div className="grid gap-2 sm:grid-cols-3">
-          {visibleLeads.map((lead) => {
+          {visibleLeads.map((lead) => (<SafeItem key={lead.id ?? lead.name} name="lead">{() => {
             const isSynced = lead.native_crm_saved || Boolean(lead.native_crm_lead_id);
             const fieldsUpdated = lead.crm_fields_updated ?? [];
             const { overall } = leadScoreBreakdown(lead);
             const roleLine = formatLeadRoleLine(lead);
             const contactLine = formatLeadContactLine(lead);
             const entityBadge = leadEntityBadge(lead);
+            const locationCaption = leadLocationCaption(lead);
+            const showLocation = locationCaption != null && locationCaption !== roleLine;
 
             return (
               <div
@@ -1071,14 +1106,18 @@ function LeadInlineResults({
                       </span>
                       <span
                         className="rounded-full bg-[#16b37d]/10 px-1.5 py-0.5 text-[7px] font-bold text-[#087652]"
-                        title={
-                          lead.icp_relevance_reason
-                            ? `Score: ${overall}%. ${lead.icp_relevance_reason}`
-                            : "Overall priority score"
-                        }
+                        title={leadFitTooltip(lead, overall)}
                       >
-                        Overall {overall}%
+                        ICP fit {overall}%
                       </span>
+                      {isLeadPartialMatch(lead) && (
+                        <span
+                          className="rounded-full bg-[#fff4e5] px-1.5 py-0.5 text-[7px] font-semibold text-[#b45309]"
+                          title="Matches some, but not all, of your ICP criteria"
+                        >
+                          Partial match
+                        </span>
+                      )}
                     </div>
                   </div>
                   {roleLine && (
@@ -1087,8 +1126,8 @@ function LeadInlineResults({
                   {contactLine && (
                     <p className="mt-0.5 line-clamp-1 text-[8px] font-medium text-[#09232d]/65">{contactLine}</p>
                   )}
-                  {leadLocationCaption(lead) && (
-                    <p className="mt-0.5 text-[8px] text-[#09232d]/55">{leadLocationCaption(lead)}</p>
+                  {showLocation && (
+                    <p className="mt-0.5 text-[8px] text-[#09232d]/55">{locationCaption}</p>
                   )}
                   {(lead.email || lead.phone) && (
                     <div className="mt-1 flex flex-col gap-0.5">
@@ -1102,6 +1141,7 @@ function LeadInlineResults({
                           <span className="truncate">{lead.email}</span>
                         </a>
                       )}
+                      {lead.email && <ContactSourceBadge chip={leadContactSourceChip(lead, "email")} />}
                       {lead.phone && (
                         <a
                           href={`tel:${lead.phone}`}
@@ -1112,14 +1152,11 @@ function LeadInlineResults({
                           <span className="truncate">{lead.phone}</span>
                         </a>
                       )}
+                      {lead.phone && <ContactSourceBadge chip={leadContactSourceChip(lead, "phone")} />}
                       {lead.contact_enrichment_tier && lead.contact_enrichment_tier !== "seed" && (
                         <span
                           className="mt-0.5 inline-flex w-fit rounded-full bg-[#eef6f2] px-1.5 py-0.5 text-[7px] font-semibold text-[#087652]"
-                          title={
-                            lead.contact_enrichment_provider
-                              ? `Contact via ${lead.contact_enrichment_provider}`
-                              : "Contact enrichment source"
-                          }
+                          title="How we found these contact details"
                         >
                           {lead.contact_enrichment_tier === "tier1"
                             ? "Contact from web"
@@ -1130,10 +1167,13 @@ function LeadInlineResults({
                       )}
                     </div>
                   )}
-                  {lead.contact_ready === false && (
+                  {!lead.email && !lead.phone && isLeadContactPending(lead) && (
+                    <p className="mt-1 text-[7px] font-medium text-[#09232d]/45">Looking up…</p>
+                  )}
+                  {!isLeadContactPending(lead) && lead.contact_ready === false && (
                     <p className="mt-1 text-[7px] font-medium text-[#616263]">No direct contact yet</p>
                   )}
-                  {lead.contact_ready !== false && !lead.email && !lead.phone && (
+                  {!isLeadContactPending(lead) && lead.contact_ready !== false && !lead.email && !lead.phone && (
                     <p className="mt-1 text-[7px] font-medium text-[#616263]">
                       Profile found. Email or phone still missing
                     </p>
@@ -1158,7 +1198,7 @@ function LeadInlineResults({
                 </div>
               </div>
             );
-          })}
+          }}</SafeItem>))}
         </div>
       )}
       {hasMore && (
@@ -1514,6 +1554,7 @@ function ChatWorkspace({
   const timersRef = useRef<number[]>([]);
   const nextMessageIdRef = useRef(2);
   const pendingUserMessageIdRef = useRef<number | null>(null);
+  const messagesIcpRef = useRef<string | undefined>(undefined);
   function nextMessageId() {
     return nextMessageIdRef.current++;
   }
@@ -1533,17 +1574,30 @@ function ChatWorkspace({
   useEffect(() => {
     if (!activeIcpId || isHistoryLoading) return;
 
-    /* eslint-disable react-hooks/set-state-in-effect -- hydrate chat from query result */
+    // Local-only messages (confirm card, just-sent prompts) belong to the ICP they were typed under.
+    const sameIcp = messagesIcpRef.current === activeIcpId;
+    messagesIcpRef.current = activeIcpId;
+
     if (!chatHistory || chatHistory.messages.length === 0) {
-      setMessages(initialMessages);
-      nextMessageIdRef.current = 2;
+      setMessages((current) => {
+        const local = sameIcp ? mergeServerHistoryWithLocal<ChatMessage>([], current) : [];
+        return local.length > 0 ? [...initialMessages, ...local] : initialMessages;
+      });
+      nextMessageIdRef.current = Math.max(sameIcp ? nextMessageIdRef.current : 0, 2);
 
       return;
     }
 
-    setMessages(mapApiMessagesToUi(chatHistory.messages));
-    nextMessageIdRef.current = chatHistory.messages.length + 2;
-    /* eslint-enable react-hooks/set-state-in-effect */
+    const serverMessages: ChatMessage[] = mapApiMessagesToUi(chatHistory.messages);
+    setMessages((current) =>
+      sameIcp ? mergeServerHistoryWithLocal(serverMessages, current) : serverMessages
+    );
+    const maxServerId = serverMessages.reduce((max, message) => Math.max(max, message.id), 0);
+    nextMessageIdRef.current = Math.max(
+      sameIcp ? nextMessageIdRef.current : 0,
+      maxServerId + 1,
+      chatHistory.messages.length + 2
+    );
   }, [activeIcpId, chatHistory, isHistoryLoading]);
 
   const hasPendingDiscovery = useMemo(
@@ -1692,7 +1746,11 @@ function ChatWorkspace({
     inputRef.current?.focus();
   }
 
-  function handleSend(prompt: string, intent: ChatIntent = selectedIntent) {
+  function handleSend(
+    prompt: string,
+    intent: ChatIntent = selectedIntent,
+    leadGenOptions?: { entityMode?: GenerateEntityMode; count?: number }
+  ) {
     const trimmed = prompt.trim();
     if (!trimmed || isThinking) return;
 
@@ -1700,7 +1758,7 @@ function ChatWorkspace({
     if (USAGE_QUESTION_PATTERN.test(trimmed)) {
       setMessages((current) => [
         ...current,
-        { id: nextMessageId(), role: "user", body: trimmed, intent },
+        { id: nextMessageId(), role: "user", body: trimmed, intent, localOnly: true },
       ]);
       setDraft("");
       setIsSyntheticThinking(true);
@@ -1713,6 +1771,7 @@ function ChatWorkspace({
             id: nextMessageId(),
             role: "assistant",
             body: `You've used ${searchUsage.used} of ${searchUsage.limit} searches this billing cycle. ${remaining} remaining.`,
+            localOnly: true,
           },
         ]);
       }, 900);
@@ -1735,8 +1794,9 @@ function ChatWorkspace({
           body: trimmed,
           intent: "generate_leads",
           ...(targetCount != null ? { targetCount } : {}),
+          localOnly: true,
         },
-        { id: nextMessageId(), role: "assistant", body: "", kind: "confirm-icp" },
+        { id: nextMessageId(), role: "assistant", body: "", kind: "confirm-icp", localOnly: true },
       ]);
       setDraft("");
       setPendingGenerateRequest({ prompt: trimmed });
@@ -1757,23 +1817,45 @@ function ChatWorkspace({
           searchCaption: trimmed,
           entityMode: "both",
           ...(targetCount != null ? { targetCount } : {}),
+          localOnly: true,
         },
       ]);
       setDraft("");
       setSelectedIntent("freeform");
       void queryClient.invalidateQueries({ queryKey: ["sales-engine", "usage"] });
-      sendMessage.mutate({ body: apiBody, intent: "generate_leads" });
+      sendMessage.mutate({
+        body: apiBody,
+        intent: "generate_leads",
+        entityMode: "both",
+        ...(targetCount != null ? { count: targetCount } : {}),
+      });
       return;
     }
 
+    // generate_leads returned above, so only "Generate more" reaches here with lead-gen options.
+    const isLeadGenIntent = intent === "generate_more_leads";
+    const entityMode = isLeadGenIntent ? leadGenOptions?.entityMode : undefined;
+    const count = isLeadGenIntent ? leadGenOptions?.count : undefined;
     const userMessageId = nextMessageId();
     pendingUserMessageIdRef.current = userMessageId;
     setMessages((current) => [
       ...current,
-      { id: userMessageId, role: "user", body: trimmed, intent },
+      {
+        id: userMessageId,
+        role: "user",
+        body: trimmed,
+        intent,
+        ...(entityMode ? { entityMode } : {}),
+        localOnly: true,
+      },
     ]);
     setDraft("");
-    sendMessage.mutate({ body: trimmed, intent });
+    sendMessage.mutate({
+      body: trimmed,
+      intent,
+      ...(entityMode ? { entityMode } : {}),
+      ...(count != null ? { count } : {}),
+    });
   }
 
   function handleRetryFailedPrompt(message: ChatMessage) {
@@ -1787,7 +1869,13 @@ function ChatWorkspace({
       intent === "generate_leads"
         ? resolveGenerateLeadsPrompt(message.body).apiBody
         : message.body;
-    sendMessage.mutate({ body, intent });
+    const isLeadGenIntent = intent === "generate_leads" || intent === "generate_more_leads";
+    sendMessage.mutate({
+      body,
+      intent,
+      ...(isLeadGenIntent && message.entityMode ? { entityMode: message.entityMode } : {}),
+      ...(isLeadGenIntent && message.targetCount != null ? { count: message.targetCount } : {}),
+    });
   }
 
   function confirmGenerateLeads() {
@@ -1799,8 +1887,11 @@ function ChatWorkspace({
     }
 
     const { apiBody, targetCount } = resolveGenerateLeadsPrompt(pendingGenerateRequest.prompt);
-    const countedBody = withProspectCountCue(apiBody, generateProspectCount);
-    const modeAwareBody = withEntityModeCue(countedBody, generateEntityMode);
+    // Typed counts the card can't represent (e.g. "find 30") win unless the user picked another option.
+    const requestedCount =
+      targetCount != null && targetCount !== 25 && targetCount !== 40 && generateProspectCount === 12
+        ? targetCount
+        : generateProspectCount;
     const searchBrief = composeIcpSearchBrief({
       customPrompt: activeIcp.config.customPrompt,
       description: activeIcp.description || activeIcp.config.description,
@@ -1827,6 +1918,7 @@ function ChatWorkspace({
             ...message,
             entityMode: generateEntityMode,
             searchCaption: searchBrief,
+            targetCount: requestedCount,
           };
         }
         if (message.kind === "confirm-icp") {
@@ -1846,7 +1938,12 @@ function ChatWorkspace({
     setSelectedIntent("freeform");
     void queryClient.invalidateQueries({ queryKey: ["sales-engine", "usage"] });
 
-    sendMessage.mutate({ body: modeAwareBody, intent: "generate_leads" });
+    sendMessage.mutate({
+      body: apiBody,
+      intent: "generate_leads",
+      entityMode: generateEntityMode,
+      count: requestedCount,
+    });
   }
 
   function scrollTranscriptToBottom() {
@@ -1992,12 +2089,12 @@ function ChatWorkspace({
 
       <div
         ref={transcriptRef}
-        className={`no-scrollbar mx-auto mt-5 min-h-0 w-full flex-1 overflow-y-auto scroll-smooth px-6 pb-4 text-[#09232d] max-sm:px-4 ${
+        className={`mx-auto mt-5 min-h-0 w-full flex-1 overflow-y-auto scroll-smooth px-6 pb-4 text-[#09232d] max-sm:px-4 ${
           expanded ? "max-w-[1100px]" : "max-w-[824px]"
         }`}
       >
         <div className="space-y-4">
-          {messages.map((message, index) => {
+          {messages.map((message, index) => (<SafeItem key={message.id ?? index} name="chat message">{() => {
             const pendingRunId =
               typeof message.meta?.discovery_run_id === "number"
                 ? message.meta.discovery_run_id
@@ -2204,11 +2301,10 @@ function ChatWorkspace({
                     <button
                       type="button"
                       onClick={() => {
-                        const moreBody = withEntityModeCue(
-                          "Generate more prospects for the same ICP",
-                          generateEntityMode
-                        );
-                        handleSend(moreBody, "generate_more_leads");
+                        handleSend("Generate more prospects for the same ICP", "generate_more_leads", {
+                          entityMode: generateEntityMode,
+                          count: generateProspectCount,
+                        });
                       }}
                       className="rounded-full border border-[#c8f0ff] bg-[#e4faff] px-3 py-1.5 text-[10px] font-semibold text-[#09232d] transition hover:bg-[#d6f5ff]"
                     >
@@ -2259,7 +2355,7 @@ function ChatWorkspace({
               )}
             </div>
             );
-          })}
+          }}</SafeItem>))}
           {isThinking && sendMessage.processingState && (
             sendMessage.processingState.intent === "quick_research" ? (
               <ResearchProcessingPanel
@@ -2650,7 +2746,7 @@ function OutreachPanel({ onOpenSettings }: { onOpenSettings: () => void }) {
       </p>
       {items.length > 0 ? (
         <div className="mx-auto flex h-[440px] w-full max-w-[285px] flex-col gap-4 overflow-y-auto overflow-x-hidden pr-1 max-xl:h-[360px] [scrollbar-width:thin] [scrollbar-color:rgba(255,255,255,0.28)_transparent] [&::-webkit-scrollbar]:h-0 [&::-webkit-scrollbar]:w-[3px] [&::-webkit-scrollbar-button]:hidden [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-white/25 hover:[&::-webkit-scrollbar-thumb]:bg-white/40">
-          {items.map((item, index) => {
+          {items.map((item, index) => (<SafeItem key={item.id ?? index} name="outreach item">{() => {
             const cardTheme = OUTREACH_CARD_PALETTE[index % OUTREACH_CARD_PALETTE.length];
             return (
               <OutreachCard
@@ -2668,7 +2764,7 @@ function OutreachPanel({ onOpenSettings }: { onOpenSettings: () => void }) {
                 isDeleting={deleteOutreach.isPending && deleteOutreach.variables === item.id}
               />
             );
-          })}
+          }}</SafeItem>))}
         </div>
       ) : (
         <div className="flex h-[420px] flex-col items-center justify-center max-xl:h-[340px]">
@@ -3079,7 +3175,7 @@ function SocialSignalRow({
   onSetReminder?: (signal: SocialSignal) => void;
 }) {
   const isIndividual =
-    signal.entityType === "individual" || signal.company.toLowerCase() === "individual";
+    signal.entityType === "individual" || (signal.company ?? "").toLowerCase() === "individual";
   const fresh = isFreshSignal(signal.posted_at);
   const inCrm = Boolean(signal.native_crm_saved);
 
@@ -3171,7 +3267,7 @@ function SocialSignalRow({
         <div className="flex min-w-0 max-w-[125px] items-center gap-1.5">
           {isIndividual ? (
             <User
-              size={20}
+              size={16}
               className={`shrink-0 transition-colors ${
                 isActive ? "text-white" : "text-[#616263]"
               }`}
@@ -3184,7 +3280,7 @@ function SocialSignalRow({
             />
           )}
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[9px] font-semibold leading-[11px]">{signal.company}</p>
+            <p className="truncate text-[8.5px] font-semibold leading-[11px]">{signal.company}</p>
             {signal.location && (
               <p className="truncate text-[7.5px] leading-[10px] opacity-80">{signal.location}</p>
             )}
@@ -3195,14 +3291,22 @@ function SocialSignalRow({
         <div className="flex flex-col items-start gap-1">
           <span
             className="inline-flex whitespace-nowrap rounded-full px-1.5 py-0.5 text-[7px] font-semibold text-white"
-            style={{ backgroundColor: signal.intentColor || getIntentColor(primarySignalTypeLabel(signal)) }}
+            style={{ backgroundColor: getIntentColor(primarySignalTypeLabel(signal)) }}
           >
             {primarySignalTypeLabel(signal)}
           </span>
         </div>
       </td>
       <td className="px-1.5 py-2.5 align-middle">
-        <ScoreGauge score={signal.score} dark={isActive} />
+        <ScoreGauge score={signal.score} dark={isActive} compact />
+        {signal.opportunityTier === "possible" && (
+          <span
+            className="mt-1 block text-center text-[8px] font-medium text-[#9a6b00]"
+            title="A real opening that scored below your minimum. Worth a look."
+          >
+            Possible opening
+          </span>
+        )}
       </td>
       <td className="rounded-r-[20px] px-2.5 py-2.5 align-middle">
         <div className="flex items-center justify-center gap-1.5">
@@ -3223,7 +3327,7 @@ function SocialSignalRow({
             }`}
           >
             <MessageCircle
-              size={15}
+              size={14}
               className={`transition-colors ${
                 isActive ? "text-white" : "text-[#616263]"
               }`}
@@ -3388,8 +3492,8 @@ function SocialSignalsTable({
           </thead>
           <tbody>
             {paginatedList.map((signal) => (
+              <SafeItem key={signal.id} name="signal">{() => (
               <SocialSignalRow
-                key={signal.id}
                 signal={signal}
                 isActive={signal.id === activeSignalId}
                 selected={selectedIds.includes(signal.id)}
@@ -3401,6 +3505,7 @@ function SocialSignalsTable({
                 onAddToCrm={onAddToCrm}
                 onSetReminder={onSetReminder}
               />
+              )}</SafeItem>
             ))}
             {showSkeleton && (
               <SocialSignalsTableSkeleton rows={skeletonRows} selectionMode={selectionMode} />
@@ -3554,7 +3659,7 @@ function SocialOpportunityDetail({
   outreachSent?: boolean;
 }) {
   const isIndividual =
-    signal.entityType === "individual" || signal.company.toLowerCase() === "individual";
+    signal.entityType === "individual" || (signal.company ?? "").toLowerCase() === "individual";
   const [hasCopiedMessage, setHasCopiedMessage] = useState(false);
   const [expandedSignalId, setExpandedSignalId] = useState<number | null>(null);
   const showFullSignal = expandedSignalId === signal.id;
@@ -3632,7 +3737,7 @@ function SocialOpportunityDetail({
         </p>
       </div>
 
-      <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto pr-0.5">
+      <div className="min-h-0 flex-1 overflow-y-auto pr-0.5">
         <div className="grid grid-cols-2 border-b border-[#e9e9e9] px-5 py-3 text-[#616263]">
           <div className="flex items-center gap-2 border-r border-[#e9e9e9] pr-4">
             <Image
@@ -3944,7 +4049,7 @@ function ListeningSettingsModal({
   const [metaPageIdsText, setMetaPageIdsText] = useState("");
   const [cadenceDays, setCadenceDays] = useState<14 | 30>(14);
   const [minScore, setMinScore] = useState(70);
-  const [freshnessWindowDays, setFreshnessWindowDays] = useState<FreshnessWindowDays>(180);
+  const [freshnessWindowDays, setFreshnessWindowDays] = useState<FreshnessWindowDays>(30);
   const [intentFilters, setIntentFilters] = useState<string[]>([]);
   const [crmDestination, setCrmDestination] = useState<SocialListeningSettings["crm_destination"]>("qualified_pipeline");
   const [outreachChannel, setOutreachChannel] = useState<SocialListeningSettings["outreach_channel_default"]>("email");
@@ -3957,7 +4062,7 @@ function ListeningSettingsModal({
     setMetaPageIdsText((settings.meta_page_ids ?? []).join("\n"));
     setCadenceDays(settings.cadence_days ?? 14);
     setMinScore(settings.min_score ?? 70);
-    setFreshnessWindowDays((settings.freshness_window_days ?? 180) as FreshnessWindowDays);
+    setFreshnessWindowDays(Math.min(settings.freshness_window_days ?? 30, 30) as FreshnessWindowDays);
     setIntentFilters(settings.intent_filters ?? []);
     setCrmDestination(settings.crm_destination ?? "qualified_pipeline");
     setOutreachChannel(settings.outreach_channel_default ?? "email");
@@ -4037,7 +4142,7 @@ function ListeningSettingsModal({
               </button>
             </div>
 
-            <div className="no-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5">
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5">
               {isLoading ? (
                 <div className="flex items-center justify-center py-10 text-[13px] text-white/60">
                   <Loader2 size={18} className="mr-2 animate-spin" />
@@ -4048,28 +4153,37 @@ function ListeningSettingsModal({
               <section className="rounded-[18px] border border-white/10 bg-white/[0.04] p-4">
                 <p className="text-[13px] font-semibold">Sources monitored</p>
                 <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                  {SOURCE_SETTING_OPTIONS.map((sourceOption) => (
-                    <label
-                      key={sourceOption.key}
-                      className="flex items-center gap-2 rounded-[12px] bg-white/[0.05] px-3 py-2 text-[12px] text-white/75"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={enabledSources.includes(sourceOption.key)}
-                        onChange={() => toggleSource(sourceOption.key)}
-                        className="accent-[#8dec66]"
-                      />
-                      {sourceOption.label}
-                    </label>
-                  ))}
+                  {SOURCE_SETTING_OPTIONS.filter(
+                    (sourceOption) =>
+                      settings?.source_availability?.find((item) => item.key === sourceOption.key)?.offered !== false
+                  ).map((sourceOption) => {
+                    const availability = settings?.source_availability?.find((item) => item.key === sourceOption.key);
+                    const temporarilyDown =
+                      enabledSources.includes(sourceOption.key) && availability?.available === false;
+                    return (
+                      <label
+                        key={sourceOption.key}
+                        className="flex items-center gap-2 rounded-[12px] bg-white/[0.05] px-3 py-2 text-[12px] text-white/75"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={enabledSources.includes(sourceOption.key)}
+                          onChange={() => toggleSource(sourceOption.key)}
+                          className="accent-[#8dec66]"
+                        />
+                        <span className="min-w-0 flex-1">{sourceOption.label}</span>
+                        {temporarilyDown && (
+                          <span
+                            className="shrink-0 rounded-full bg-white/10 px-2 py-0.5 text-[10px] text-white/55"
+                            title="We'll keep scanning your other sources and pick this one up again automatically."
+                          >
+                            Temporarily unavailable
+                          </span>
+                        )}
+                      </label>
+                    );
+                  })}
                 </div>
-                {(settings?.source_health ?? []).length > 0 && (
-                  <ul className="mt-3 space-y-1 text-[11px] text-white/70">
-                    {settings?.source_health?.map((item) => (
-                      <li key={item.key}>{item.label}: {item.status}{item.reason ? ` · ${item.reason}` : ""}</li>
-                    ))}
-                  </ul>
-                )}
                 {enabledSources.includes("meta_graph_pages") && (
                   <div className="mt-4">
                     <label
@@ -4079,7 +4193,7 @@ function ListeningSettingsModal({
                       Meta Pages to monitor
                     </label>
                     <p className="mt-1 text-[11px] leading-[15px] text-white/45">
-                      Page ID or @username, one per line. Direct Graph API monitoring of these pages.
+                      Page name, @username or ID — one per line. We&apos;ll watch these pages for new posts.
                     </p>
                     <textarea
                       id="meta-page-ids"
@@ -4145,8 +4259,6 @@ function ListeningSettingsModal({
                     { label: "Last 7 days", value: 7 as const },
                     { label: "Last 14 days", value: 14 as const },
                     { label: "Last 30 days", value: 30 as const },
-                    { label: "Last 3 months", value: 90 as const },
-                    { label: "Last 6 months", value: 180 as const },
                   ].map((option) => (
                     <label
                       key={option.value}
@@ -4345,7 +4457,13 @@ function SocialListeningTab({
       label: type.label,
     }));
     if (discrete.length === 0) return legacySignalTypeFilterOptions;
-    return [{ value: "all", label: "All Signal Type" }, ...discrete];
+    // Most signals come from the general opportunity search and carry no
+    // discrete type key, so their labels must stay filterable alongside packs.
+    const discreteLabels = new Set(discrete.map((option) => option.label.toLowerCase()));
+    const general = legacySignalTypeFilterOptions.filter(
+      (option) => option.value !== "all" && !discreteLabels.has(option.label.toLowerCase())
+    );
+    return [{ value: "all", label: "All Signal Type" }, ...general, ...discrete];
   }, [discreteSignalTypes]);
 
   const visibleSelectedIds = useMemo(
@@ -4397,7 +4515,7 @@ function SocialListeningTab({
         signalType !== "all"
           ? signalTypeOptions.find((option) => option.value === signalType)?.label ?? signalType
           : null,
-      freshnessWindowDays: listenSettings?.freshness_window_days ?? 180,
+      freshnessWindowDays: listenSettings?.freshness_window_days ?? 30,
     }
   );
 
@@ -4642,6 +4760,7 @@ function SocialListeningTab({
               Select an active ICP profile first. Open ICP Builder to create or activate one.
             </div>
           ) : (
+            <SafeSection name="signals" label="your signals" className="flex-1">
             <SocialSignalsTable
               signals={signals}
               activeSignalId={effectiveActiveSignalId}
@@ -4676,9 +4795,11 @@ function SocialListeningTab({
               scanPanel={scanPanel}
               lastRunSummary={<ScanRunSummaryPanel run={latestRun} />}
             />
+            </SafeSection>
           )}
         </div>
         {activeSignal ? (
+          <SafeSection key={activeSignal.id} name="signal-detail" label="signal details">
           <SocialOpportunityDetail
             signal={activeSignal}
             isCreatingOutreach={createOutreach.isPending && pendingOutreachSignal?.id === activeSignal.id}
@@ -4689,6 +4810,7 @@ function SocialListeningTab({
             onSyncToCrm={() => setPendingCrmSignal(activeSignal)}
             outreachSent={sentOutreachSignalIds.has(activeSignal.id)}
           />
+          </SafeSection>
         ) : isScanning ? (
           <SocialOpportunityDetailSkeleton />
         ) : (
@@ -4810,10 +4932,12 @@ export function SalesEngineView({ activeTab = "smart-lead" }: { activeTab?: Sale
     <div className="se-workspace min-h-[calc(100vh-80px)] overflow-x-hidden bg-[#f8f8f8] px-6 py-8 text-[#09232d] max-sm:px-4">
       <div className="mx-auto flex w-full max-w-[1340px] flex-col gap-7">
         {activeTab === "social-listening" && !chatExpanded ? (
+          <SafeSection name="social-listening" label="social listening">
           <SocialListeningTab
             onOpenIcpBuilder={handleOpenIcpBuilder}
             onOpenOutreachSettings={() => setIsOutreachSettingsOpen(true)}
           />
+          </SafeSection>
         ) : (
           <>
         {!chatExpanded && (
@@ -4835,23 +4959,15 @@ export function SalesEngineView({ activeTab = "smart-lead" }: { activeTab?: Sale
               href={activeProfile?.id ? `/sales-engine/pending-review?icp_id=${activeProfile.id}` : "/sales-engine/pending-review"}
               actionLabel="Review leads &rarr;"
             />
-            <TrendChart changePercent={trend?.change_percent} direction={trend?.direction} points={trend?.points} />
-            <div className="flex flex-col gap-2 pt-1 max-xl:col-span-2 max-lg:col-span-1 max-lg:pt-0">
-              <div className="flex flex-wrap items-center gap-3">
+            <SafeSection name="trend" label="the trend" compact><TrendChart changePercent={trend?.change_percent} direction={trend?.direction} points={trend?.points} /></SafeSection>
+            <div className="se-smart-actions flex flex-col gap-3 pt-2 col-span-full">
+              <div className="flex flex-wrap items-center gap-4">
                 <Link
                   href="/crm?source=sales_engine"
                   className="se-control flex h-11 items-center gap-2.5 rounded-[14px] border border-[#d1d1d1] bg-white px-4 text-sm font-medium text-[#222222] shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-colors hover:border-[#bfbfbf] hover:bg-[#f8f8f8]"
                 >
                   <PipelineGaugeIcon className="h-5 w-5 text-[#8a8a8a]" />
                   View CRM Pipeline
-                </Link>
-                <Link
-                  href="/email-automation?source=smart-leads"
-                  data-testid="smart-lead-view-email-automation-btn"
-                  className="se-control flex h-11 items-center gap-2.5 rounded-[14px] border border-[#d1d1d1] bg-white px-4 text-sm font-medium text-[#222222] shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-colors hover:border-[#bfbfbf] hover:bg-[#f8f8f8]"
-                >
-                  <Mail className="h-4 w-4 text-[#0d9488]" />
-                  View Email Automation
                 </Link>
                 <button
                   type="button"
@@ -4882,14 +4998,16 @@ export function SalesEngineView({ activeTab = "smart-lead" }: { activeTab?: Sale
               : "grid grid-cols-[minmax(0,949px)_368px] gap-[25px] max-xl:grid-cols-1"
           }
         >
+          <SafeSection name="chat" label="your chat">
           <ChatWorkspace
             expanded={chatExpanded}
             onToggleExpanded={() => setChatExpanded((current) => !current)}
             onOpenIcpBuilder={handleOpenIcpBuilder}
             onOpenOutreachSettings={() => setIsOutreachSettingsOpen(true)}
           />
+          </SafeSection>
           {!chatExpanded && (
-            <OutreachPanel onOpenSettings={() => setIsOutreachSettingsOpen(true)} />
+            <SafeSection name="outreach" label="outreach"><OutreachPanel onOpenSettings={() => setIsOutreachSettingsOpen(true)} /></SafeSection>
           )}
         </div>
           </>
