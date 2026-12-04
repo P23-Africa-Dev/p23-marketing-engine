@@ -10,9 +10,12 @@ import {
 } from "@/lib/sales-engine/session";
 import { useAuthStore } from "@/store/auth";
 import type { IcpConfig, IcpProfile } from "@/components/sales-engine/icp-builder-modal";
+import { resolveSalesEngineApiUrl } from "@/lib/api/sales-engine-url";
 
-export const SALES_ENGINE_API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL;
+export const SALES_ENGINE_API_BASE_URL = resolveSalesEngineApiUrl(
+  process.env.NEXT_PUBLIC_SALES_ENGINE_API_URL,
+  process.env.NEXT_PUBLIC_API_BASE_URL,
+);
 
 export class SalesEngineApiError extends Error {
   status: number;
@@ -536,9 +539,12 @@ export function suggestIcpSearchBrief(payload: {
   description?: string;
   industries?: string[];
   territories?: string[];
+  /** Where the target companies are based (optional). */
+  companyLocations?: string[];
   decisionMakers?: string[];
   companySizes?: string[];
   minMatchScore?: number;
+  exclusions?: string[];
 }): Promise<IcpSearchBriefSuggestResult> {
   return withSessionRetry(async () => {
     const data = await seRequest<IcpSearchBriefSuggestResult>({
@@ -568,6 +574,37 @@ export function suggestIcpSearchBrief(payload: {
 
 export type ChatIntent = "freeform" | "quick_research" | "generate_leads" | "generate_more_leads" | "create_outreach";
 
+/** Entity mix for lead generation; sent as a structured field (not a prompt cue). */
+export type ChatEntityMode = "both" | "companies" | "people";
+
+export type LeadFitStatus = "verified" | "partial" | "unknown" | "contradicted";
+
+export type LeadFitBreakdownItem = {
+  dimension: string;
+  status: LeadFitStatus | string;
+  evidence?: string | null;
+};
+
+export type LeadContactSource = {
+  value?: string | null;
+  type?: "direct" | "generic" | "company_line" | "hq_line" | string | null;
+  method?: string | null;
+  source_url?: string | null;
+  confidence?: "on_page" | "snippet" | "pattern" | "provider" | string | null;
+};
+
+/** Optional per-lead metadata from newer backends; every field may be absent. */
+export type ChatLeadMeta = {
+  fit_breakdown?: LeadFitBreakdownItem[] | null;
+  partial_match?: boolean | null;
+  contact_sources?: {
+    email?: LeadContactSource | null;
+    phone?: LeadContactSource | null;
+  } | null;
+  contact_status?: string | null;
+  [key: string]: unknown;
+};
+
 export type ChatLead = {
   id: number;
   name: string;
@@ -585,7 +622,7 @@ export type ChatLead = {
   linkedin_url?: string | null;
   profile_urls?: string[] | null;
   contact_ready?: boolean;
-  contact_status?: "not_attempted" | "found" | "not_found" | string | null;
+  contact_status?: "not_attempted" | "found" | "not_found" | "searching" | string | null;
   contact_enrichment_tier?: string | null;
   contact_enrichment_provider?: string | null;
   next_action?: string | null;
@@ -606,6 +643,14 @@ export type ChatLead = {
   query_match?: boolean;
   icp_relevance_reason?: string | null;
   location_status?: "unknown" | "confirmed" | "resolved" | "outside_territory" | string | null;
+  /** The company's own inbox / switchboard, shown when the person has no direct contact. */
+  company_email?: string | null;
+  company_phone?: string | null;
+  /** Chat lead payloads carry these at the top level; `meta` is the Lead resource shape. */
+  fit_breakdown?: LeadFitBreakdownItem[] | null;
+  partial_match?: boolean | null;
+  contact_sources?: ChatLeadMeta["contact_sources"];
+  meta?: ChatLeadMeta | null;
 };
 
 export type ChatMessageApi = {
@@ -678,6 +723,11 @@ const DISCOVERY_STAGE_LABELS: Record<string, string> = {
   enriching: "Enriching signal data…",
   synthesizing: "Synthesizing insights…",
   compiling_results: "Compiling ranked results…",
+  people_pass: "Finding decision makers…",
+  company_pass: "Finding matching companies…",
+  people_rescue_pass: "Widening the search for people…",
+  company_rescue_pass: "Widening the search for companies…",
+  enriching_contacts: "Looking up contact details…",
   completed: "Finalizing results…",
 };
 
@@ -686,8 +736,13 @@ const STAGE_TO_STEP: Record<string, number> = {
   analyzing_brief: 0,
   analyzing_icp: 0,
   searching_sources: 1,
+  people_pass: 1,
+  company_pass: 1,
+  people_rescue_pass: 1,
+  company_rescue_pass: 1,
   extracting: 2,
   enriching: 2,
+  enriching_contacts: 2,
   synthesizing: 2,
   compiling_results: 3,
   completed: 3,
@@ -878,7 +933,8 @@ export async function pollDiscoveryRunUntilComplete(
       }
 
       // Not a validation/ICP 422 — use 502 so UI does not treat this as "select an ICP".
-      throw new SalesEngineApiError(rechecked.error ?? "Discovery run failed.", 502);
+      // The run error can carry system details; the user gets a plain message.
+      throw new SalesEngineApiError("We couldn't finish this search. Please try again in a moment.", 502);
     }
 
     if (options?.signal?.aborted) {
@@ -905,9 +961,30 @@ export function listChatMessages(sessionId: number): Promise<ChatMessageApi[]> {
   );
 }
 
+export type SendChatMessagePayload = {
+  body: string;
+  intent: ChatIntent;
+  /** Lead-gen only: which entities to return. Omitted for other intents. */
+  entity_mode?: ChatEntityMode;
+  /** Lead-gen only: requested number of prospects. */
+  count?: number;
+};
+
+/** Build the JSON body for POST /chat/sessions/{id}/messages — structured fields, never prompt cues. */
+export function buildChatMessageRequestBody(payload: SendChatMessagePayload): SendChatMessagePayload {
+  const body: SendChatMessagePayload = { body: payload.body, intent: payload.intent };
+  if (payload.entity_mode) {
+    body.entity_mode = payload.entity_mode;
+  }
+  if (typeof payload.count === "number" && Number.isFinite(payload.count) && payload.count > 0) {
+    body.count = Math.round(payload.count);
+  }
+  return body;
+}
+
 export async function sendChatMessage(
   sessionId: number,
-  payload: { body: string; intent: ChatIntent },
+  payload: SendChatMessagePayload,
   options?: {
     onStage?: (info: DiscoveryStageInfo) => void;
     onDiscoveryRun?: (runId: number) => void;
@@ -922,78 +999,80 @@ export async function sendChatMessage(
     extraWaitMsRef?: { current: number };
   }
 ): Promise<SendChatMessageResult> {
-  return withSessionRetry(async () => {
-    const timeoutMs = payload.intent === "create_outreach" ? CHAT_OUTREACH_TIMEOUT_MS : undefined;
+  const timeoutMs = payload.intent === "create_outreach" ? CHAT_OUTREACH_TIMEOUT_MS : undefined;
 
-    const initial = await seRequest<SendChatMessageResult>({
+  // Only the POST is retried on 401. The poll below uses calls that re-auth on their own,
+  // so an expired token mid-poll can never re-POST and start a duplicate run.
+  const initial = await withSessionRetry(() =>
+    seRequest<SendChatMessageResult>({
       method: "POST",
       path: `/chat/sessions/${sessionId}/messages`,
-      body: payload,
+      body: buildChatMessageRequestBody(payload),
       timeoutMs,
+    })
+  );
+
+  if (
+    ASYNC_CHAT_INTENTS.includes(payload.intent) &&
+    initial.status === "processing" &&
+    initial.discovery_run_id
+  ) {
+    options?.onDiscoveryRun?.(initial.discovery_run_id);
+
+    let messages = await listChatMessages(sessionId);
+    const placeholder = findLatestAssistantMessage(messages);
+
+    const pollResult = await pollDiscoveryRunUntilComplete(initial.discovery_run_id, {
+      intent: payload.intent,
+      onStage: options?.onStage,
+      onPartial: options?.onPartial,
+      signal: options?.signal,
+      extraWaitMsRef: options?.extraWaitMsRef,
+      maxMs:
+        payload.intent === "quick_research" ? CHAT_QUICK_RESEARCH_POLL_MAX_MS : CHAT_POLL_MAX_MS,
     });
 
-    if (
-      ASYNC_CHAT_INTENTS.includes(payload.intent) &&
-      initial.status === "processing" &&
-      initial.discovery_run_id
-    ) {
-      options?.onDiscoveryRun?.(initial.discovery_run_id);
+    messages = await listChatMessages(sessionId);
+    const assistantMessage =
+      findLatestAssistantMessage(messages.filter((message) => !message.meta?.pending)) ??
+      findLatestAssistantMessage(messages) ??
+      placeholder;
 
-      let messages = await listChatMessages(sessionId);
-      const placeholder = findLatestAssistantMessage(messages);
-
-      const pollResult = await pollDiscoveryRunUntilComplete(initial.discovery_run_id, {
-        intent: payload.intent,
-        onStage: options?.onStage,
-        onPartial: options?.onPartial,
-        signal: options?.signal,
-        extraWaitMsRef: options?.extraWaitMsRef,
-        maxMs:
-          payload.intent === "quick_research" ? CHAT_QUICK_RESEARCH_POLL_MAX_MS : CHAT_POLL_MAX_MS,
-      });
-
-      messages = await listChatMessages(sessionId);
-      const assistantMessage =
-        findLatestAssistantMessage(messages.filter((message) => !message.meta?.pending)) ??
-        findLatestAssistantMessage(messages) ??
-        placeholder;
-
-      if (pollResult.aborted) {
-        return {
-          ...initial,
-          assistant_message: assistantMessage ?? null,
-          status: "processing",
-          pending: true,
-        };
-      }
-
-      if (pollResult.timedOut && pollResult.run.status !== "completed") {
-        return {
-          ...initial,
-          assistant_message: assistantMessage ?? null,
-          status: "processing",
-          pending: true,
-        };
-      }
-
-      if (!assistantMessage || assistantMessage.meta?.pending) {
-        throw new SalesEngineApiError("Assistant response was not found after processing.", 500);
-      }
-
+    if (pollResult.aborted) {
       return {
         ...initial,
-        assistant_message: assistantMessage,
-        status: "completed",
-        pending: false,
+        assistant_message: assistantMessage ?? null,
+        status: "processing",
+        pending: true,
       };
     }
 
-    if (!initial.assistant_message) {
-      throw new SalesEngineApiError("Assistant response was missing from the server.", 500);
+    if (pollResult.timedOut && pollResult.run.status !== "completed") {
+      return {
+        ...initial,
+        assistant_message: assistantMessage ?? null,
+        status: "processing",
+        pending: true,
+      };
     }
 
-    return initial;
-  });
+    if (!assistantMessage || assistantMessage.meta?.pending) {
+      throw new SalesEngineApiError("Assistant response was not found after processing.", 500);
+    }
+
+    return {
+      ...initial,
+      assistant_message: assistantMessage,
+      status: "completed",
+      pending: false,
+    };
+  }
+
+  if (!initial.assistant_message) {
+    throw new SalesEngineApiError("Assistant response was missing from the server.", 500);
+  }
+
+  return initial;
 }
 
 // ── Metrics ─────────────────────────────────────────────────────────────────
@@ -1316,6 +1395,8 @@ export type SocialSignalApi = {
   /** Object shape from newer API responses; string tolerated for defensive/cached-response compatibility. */
   recommendedAction?: RecommendedActionApi | string;
   whyThisMattersToYou?: string;
+  /** "possible": a real opening that scored under the account's minimum; shown labelled. */
+  opportunityTier?: "strong" | "possible" | string;
   benefits?: string[];
   personalRecommendedAction?: RecommendedActionApi | string;
   status?: string;
@@ -1354,7 +1435,14 @@ export function normalizeRecommendedAction(
 export type SocialListeningRunResultSummary = {
   totalChecked: number;
   qualified: number;
-  rejected: {
+  /** Every searched source failed this run (network/outage) — the empty result is not "no posts". */
+  sources_unavailable?: boolean;
+  /** Real openings that scored under the minimum, kept as "possible openings". */
+  possible?: number;
+  /** Verified company events from ICP-fitting companies, listed on the Opportunities screen. */
+  opportunities?: number;
+  /** Server-side diagnostics; no longer sent to the browser. */
+  rejected?: {
     icpMismatch: number;
     missingSourceUrl: number;
     missingSourceDate: number;
@@ -1362,7 +1450,21 @@ export type SocialListeningRunResultSummary = {
     typeMismatch?: number;
     belowMinScore?: number;
     duplicate?: number;
+    /** Read by the AI (or pre-filtered) and judged not to be a concrete opening. */
+    notActionable?: number;
     total: number;
+  };
+  /**
+   * Why posts were dropped, by reason key. Keys from the backend include:
+   * not_a_buyer, self_promotion, excluded_term, not_an_opportunity, over_enrich_cap,
+   * muted_author, muted_community.
+   */
+  rejectedDetail?: Record<string, number>;
+  /** What the scan learned from earlier dismissals and saves for this ICP. */
+  feedback?: {
+    mutedAuthors?: number;
+    mutedCommunities?: number;
+    labelAdjustments?: Record<string, number>;
   };
   enrichment?: {
     pending?: number;
@@ -1371,7 +1473,36 @@ export type SocialListeningRunResultSummary = {
   };
   unlabeled?: number;
   budget_exhausted?: boolean;
+  /** True when the AI model was not configured, so nothing could be qualified. */
+  model_unavailable?: boolean;
+  freshnessWindowRequested?: number;
+  freshnessWindowApplied?: number;
+  /** The listening plan the scan used (offer, synonyms, pain phrases, competitors, communities). */
+  listeningProfile?: SocialListeningProfileSummary;
+  /** The exact searches the scan ran, per source, with hit counts. */
+  queries?: Array<{ source: string; family: string; query: string; hits: number }>;
   sources?: SocialSourceHealthItem[];
+};
+
+export type SocialListeningProfileSummary = {
+  mode?: "sell" | "invest" | "partner" | string;
+  offer?: string;
+  competitors?: string[];
+  include_hiring?: boolean;
+  synonyms?: string[];
+  pain_phrases?: string[];
+  communities?: string[];
+  exclude_terms?: string[];
+  buyer?: string;
+  avoid?: string[];
+};
+
+/** Whether a source the user can choose is offered and working. No provider or key details. */
+export type SocialSourceAvailability = {
+  key: string;
+  offered: boolean;
+  available: boolean;
+  needs_pages?: boolean;
 };
 
 export type SocialSourceHealthItem = {
@@ -1400,7 +1531,7 @@ export type SocialListeningRunStatus = {
 export function isStructuredRunSummary(
   value: SocialListeningRunStatus["result_summary"]
 ): value is SocialListeningRunResultSummary {
-  return typeof value === "object" && value !== null && "rejected" in value;
+  return typeof value === "object" && value !== null && "totalChecked" in value;
 }
 
 export type SocialListeningMetrics = {
@@ -1414,11 +1545,11 @@ export type SocialListeningMetrics = {
   last_run_at?: string | null;
   cadence_days?: number | null;
   freshness_window_days?: number | null;
-  source_health?: SocialSourceHealthItem[];
+  source_availability?: SocialSourceAvailability[];
   latest_run?: SocialListeningRunStatus | null;
 };
 
-export type FreshnessWindowDays = 7 | 14 | 30 | 90 | 180;
+export type FreshnessWindowDays = 7 | 14 | 30;
 
 export type SocialListeningSettings = {
   enabled_sources: string[];
@@ -1434,7 +1565,7 @@ export type SocialListeningSettings = {
   org_verified_domain?: string | null;
   verification_status: "pending" | "verified" | "failed";
   last_run_at?: string | null;
-  source_health?: SocialSourceHealthItem[];
+  source_availability?: SocialSourceAvailability[];
 };
 
 export type OutreachSenderMode = "platform" | "organization";
@@ -1668,7 +1799,49 @@ export type SignalTypeDefinitionApi = {
   triggerDescription?: string;
   feedsEnrichment?: boolean;
   recencyWindowDays?: number;
+  exampleValid?: string | null;
+  exampleInvalid?: string | null;
+  active?: boolean;
+  /** Who to contact for this event; empty = the ICP's decision makers. */
+  targetRoles?: string[];
+  /** News search wording with {industry} / {territory} / {role} placeholders. */
+  searchPhrases?: string[];
+  /** The account's own row: a custom type, or its edit of a built-in one. */
+  isOwn?: boolean;
 };
+
+export type SignalTypeInput = {
+  label?: string;
+  triggerDescription?: string;
+  recencyWindowDays?: number;
+  active?: boolean;
+  pack?: string;
+  targetRoles?: string[];
+  searchPhrases?: string[];
+};
+
+/** Every event type the account can edit (built-in and its own), including switched-off ones. */
+export function listManagedSignalTypes(): Promise<SignalTypeDefinitionApi[]> {
+  return withSessionRetry(async () => {
+    const data = await seRequest<SignalTypeDefinitionApi[]>({ method: "GET", path: "/signal-types/manage" });
+    return data ?? [];
+  });
+}
+
+export function createSignalType(input: SignalTypeInput): Promise<SignalTypeDefinitionApi> {
+  return withSessionRetry(() => seRequest<SignalTypeDefinitionApi>({ method: "POST", path: "/signal-types", body: input }));
+}
+
+export function updateSignalType(key: string, input: SignalTypeInput): Promise<SignalTypeDefinitionApi> {
+  return withSessionRetry(() =>
+    seRequest<SignalTypeDefinitionApi>({ method: "PUT", path: `/signal-types/${encodeURIComponent(key)}`, body: input })
+  );
+}
+
+/** Deletes a custom type, or puts an edited built-in type back to the built-in version. */
+export function deleteSignalType(key: string): Promise<unknown> {
+  return withSessionRetry(() => seRequest({ method: "DELETE", path: `/signal-types/${encodeURIComponent(key)}` }));
+}
 
 export function listSignalTypes(icpProfileId?: string): Promise<SignalTypeDefinitionApi[]> {
   return withSessionRetry(async () => {
@@ -2001,4 +2174,87 @@ export async function fetchPendingReviewLeads(icpProfileId?: string): Promise<Ch
     }
     return items;
   });
+}
+
+// ── Opportunities: verified company events whose company fits the ICP ─────────
+
+export type OpportunityContactStatus = "enriched" | "company_only" | "no_contact_found" | "searching";
+
+export type OpportunityApi = {
+  id: number;
+  company: string | null;
+  signal: string | null;
+  signalTypeKey: string | null;
+  detail: string | null;
+  territory: string | null;
+  signalDate: string | null;
+  sourceUrl: string | null;
+  source: string | null;
+  /** "qualified" = every ICP check confirmed; "partial" = none failed, some unknown. */
+  icpStatus: "qualified" | "partial" | string | null;
+  icpChecks: Record<string, "verified" | "unknown" | "contradicted" | string>;
+  companyProfile: {
+    industry: string | null;
+    size: string | null;
+    headquarters: string | null;
+    website: string | null;
+    linkedinUrl: string | null;
+  };
+  contact: {
+    name: string | null;
+    role: string | null;
+    email: string | null;
+    /** verified | likely | found_on_website | search_result */
+    emailStatus: string | null;
+    phone: string | null;
+    linkedinUrl: string | null;
+  };
+  contactStatus: OpportunityContactStatus | string;
+  status: string;
+  savedAsLead: boolean;
+};
+
+export type OpportunityFilters = {
+  icp_status?: "qualified" | "partial";
+  contact_status?: OpportunityContactStatus;
+  signal_type?: string;
+  page?: number;
+};
+
+function opportunityQuery(filters: OpportunityFilters): string {
+  const query = new URLSearchParams();
+  Object.entries(filters).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== "") query.set(key, String(value));
+  });
+  const qs = query.toString();
+  return qs ? `?${qs}` : "";
+}
+
+export function fetchOpportunities(
+  filters: OpportunityFilters = {},
+): Promise<{ items: OpportunityApi[]; meta: PaginatedMeta }> {
+  return withSessionRetry(async () => {
+    const result = await seRequestPaginated<OpportunityApi>({ method: "GET", path: `/opportunities${opportunityQuery(filters)}` });
+    return { items: result.data ?? [], meta: result.meta };
+  });
+}
+
+/** The current list as a CSV file (same filters as the screen). */
+export async function downloadOpportunitiesCsv(filters: OpportunityFilters = {}): Promise<{ blob: Blob; filename: string }> {
+  const token = getSalesEngineToken();
+  if (!token) {
+    throw new SalesEngineApiError("Sales Engine session is not ready.", 401);
+  }
+  const orgId = getSalesEngineOrgId();
+  const { page: _page, ...rest } = filters;
+  void _page;
+  const response = await fetch(`${SALES_ENGINE_API_BASE_URL}/opportunities/export${opportunityQuery(rest)}`, {
+    method: "GET",
+    headers: { Authorization: `Bearer ${token}`, Accept: "text/csv", ...(orgId ? { "X-Organization-Id": orgId } : {}) },
+  });
+  if (!response.ok) {
+    throw new SalesEngineApiError(`Export failed (${response.status}).`, response.status);
+  }
+
+  return { blob: await response.blob(), filename: "opportunities.csv" };
 }

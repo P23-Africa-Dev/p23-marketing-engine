@@ -27,6 +27,21 @@ describe("social-listening-empty-state", () => {
     expect(state?.showActions).toBe(true);
   });
 
+  it("says plainly when the daily limit stopped the scan before it searched", () => {
+    const latestRun = {
+      id: 3,
+      status: "completed",
+      signals_created: 0,
+      result_summary: { totalChecked: 0, budget_exhausted: true },
+    } as SocialListeningRunStatus;
+
+    const state = getSocialListeningEmptyState(latestRun, "2026-01-01T00:00:00Z", false);
+
+    expect(state?.title).toBe("Today's scan limit reached");
+    expect(state?.description).toContain("resumes automatically tomorrow");
+    expect(state?.showActions).toBe(false);
+  });
+
   it("returns filters_no_match when filters are active", () => {
     const state = getSocialListeningEmptyState(null, "2026-01-01T00:00:00Z", false, true);
 
@@ -55,7 +70,7 @@ describe("social-listening-empty-state", () => {
     expect(state?.showActions).toBe(true);
   });
 
-  it("returns scan_failed with run error message", () => {
+  it("returns scan_failed without echoing system error text", () => {
     const latestRun: SocialListeningRunStatus = {
       id: 2,
       status: "failed",
@@ -65,7 +80,8 @@ describe("social-listening-empty-state", () => {
     const state = getSocialListeningEmptyState(latestRun, "2026-01-01T00:00:00Z", false);
 
     expect(state?.variant).toBe("scan_failed");
-    expect(state?.description).toContain("Serper quota exceeded");
+    expect(state?.description).not.toContain("Serper");
+    expect(state?.description).toContain("couldn't finish this scan");
     expect(state?.showActions).toBe(true);
   });
 
@@ -97,5 +113,37 @@ describe("social-listening-empty-state", () => {
     expect(message).toBe(
       "We monitor public posts for buying signals that fit your active ICP."
     );
+  });
+  it("does not list why posts were dropped", () => {
+    const latestRun: SocialListeningRunStatus = {
+      id: 4,
+      status: "completed",
+      signals_created: 0,
+      result_summary: { totalChecked: 12, qualified: 0 },
+    };
+
+    const state = getSocialListeningEmptyState(latestRun, "2026-01-01T00:00:00Z", false);
+
+    expect(state?.title).toBe("Nothing new worth your time yet");
+    expect(state?.description).toContain("We'll keep listening");
+    expect(state?.description).not.toMatch(/vendors|rejected|dropped|\d+ were/i);
+  });
+
+  it("says when the qualifying model was unavailable", () => {
+    const latestRun: SocialListeningRunStatus = {
+      id: 5,
+      status: "completed",
+      signals_created: 0,
+      result_summary: {
+        totalChecked: 6,
+        qualified: 0,
+        model_unavailable: true,
+      },
+    };
+
+    const state = getSocialListeningEmptyState(latestRun, "2026-01-01T00:00:00Z", false);
+
+    expect(state?.description).toContain("couldn't review new posts");
+    expect(state?.description).not.toContain("AI");
   });
 });

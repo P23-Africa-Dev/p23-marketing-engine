@@ -203,7 +203,7 @@ export function Navbar() {
           {visibleNavItems.map((item) => {
             const isActive =
               item.href === "/dashboard"
-                ? pathname === "/dashboard" || pathname === "/sales-engine"
+                ? pathname === "/dashboard"
                 : item.href === "/crm"
                 ? pathname.startsWith("/crm") || pathname.startsWith("/duplicates")
                 : item.href === "/campaigns"

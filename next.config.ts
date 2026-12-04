@@ -1,6 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  experimental: {
+    // Avoid lengthy cache snapshots competing with the browser for disk and RAM.
+    turbopackFileSystemCacheForDev: false,
+  },
   turbopack: {
     root: process.cwd(),
   },
@@ -26,11 +30,6 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
-      {
-        source: '/sales-engine',
-        destination: '/dashboard',
-        permanent: false,
-      },
       {
         source: '/dashboard/projects',
         destination: '/projects',
