@@ -40,7 +40,7 @@ export function ExecutiveRightRail({ engines, hotLeads }: ExecutiveRightRailProp
     });
 
   return (
-    <aside className="rounded-[28px] border border-[#477893]/30 bg-[#022228]/85 backdrop-blur-md p-5 flex flex-col gap-6 shadow-[0_14px_36px_-8px_rgba(0,0,0,0.55)] h-full">
+    <aside className="rounded-[28px] border border-[#477893]/30 bg-[#022228]/85 backdrop-blur-md p-5 flex flex-col gap-6 shadow-[var(--se-raised-shadow)]">
       {/* Top: Stacked 3 Business Engines Deck (mirrors "My cards 3") */}
       <div data-testid="card-business-engines">
         <div className="flex items-center justify-between gap-2 mb-4">
@@ -75,8 +75,8 @@ export function ExecutiveRightRail({ engines, hotLeads }: ExecutiveRightRailProp
                   isFront ? "p-4" : "px-4 pt-3.5 pb-9"
                 } ${stackPos > 0 ? "-mt-6" : ""} ${
                   isFront
-                    ? "shadow-[0_14px_30px_-8px_rgba(0,0,0,0.6)] ring-1 ring-white/25"
-                    : "opacity-95 hover:-translate-y-1"
+                    ? "shadow-[0_-8px_22px_-4px_rgba(0,0,0,0.48),0_18px_36px_-8px_rgba(0,0,0,0.72),inset_0_1px_0_rgba(255,255,255,0.3)] ring-1 ring-white/25"
+                    : "shadow-[0_-6px_16px_-4px_rgba(0,0,0,0.42),0_10px_22px_-6px_rgba(0,0,0,0.58),inset_0_1px_0_rgba(255,255,255,0.25)] opacity-95 hover:-translate-y-1"
                 }`}
                 style={{
                   background: ENGINE_CARD_GRADIENTS[item.iconType],
@@ -115,7 +115,7 @@ export function ExecutiveRightRail({ engines, hotLeads }: ExecutiveRightRailProp
       </div>
 
       {/* Bottom: Hot Leads (mirrors "Subscriptions 5" icon strip + list) */}
-      <div data-testid="card-hot-leads" className="flex-1 flex flex-col min-h-0">
+      <div data-testid="card-hot-leads" className="flex flex-col">
         <div className="flex items-center justify-between gap-2 mb-3">
           <div className="flex items-baseline gap-1.5">
             <h2 className="text-[15px] font-semibold text-white">Hot Leads</h2>

@@ -94,41 +94,43 @@ export function ExecutiveDashboardView() {
             </h1>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 w-full md:w-auto">
             {/* Time Range Select */}
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#294f5d] bg-[#022228] px-3.5 py-2 text-[12px] font-medium text-white shadow-sm">
-              <Calendar size={14} className="text-[#2ae9c9] shrink-0" />
-              <select
-                aria-label="Dashboard timeframe"
-                value={range}
-                onChange={(e) => setRange(e.target.value as DashboardTimeRange)}
-                className="bg-transparent text-white outline-none cursor-pointer pr-1"
-              >
-                {RANGE_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value} className="bg-[#022228] text-white">
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
+            <div className="col-span-2 sm:col-span-1 inline-flex items-center justify-between sm:justify-start gap-2 rounded-full border border-[#294f5d] bg-[#022228] px-3.5 py-2 text-[12px] font-medium text-white shadow-sm">
+              <div className="inline-flex items-center gap-2">
+                <Calendar size={14} className="text-[#2ae9c9] shrink-0" />
+                <select
+                  aria-label="Dashboard timeframe"
+                  value={range}
+                  onChange={(e) => setRange(e.target.value as DashboardTimeRange)}
+                  className="bg-transparent text-white outline-none cursor-pointer pr-1"
+                >
+                  {RANGE_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value} className="bg-[#022228] text-white">
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
 
             <Link
               href="/email-automation?source=dashboard"
               data-testid="dashboard-view-email-automation-btn"
-              className="se-control inline-flex items-center gap-2 px-4 py-2 text-[12px] font-semibold"
+              className="se-control inline-flex items-center justify-center gap-2 px-3.5 sm:px-4 py-2 text-[12px] font-semibold whitespace-nowrap"
             >
-              <Mail size={14} className="text-[#2ae9c9]" />
-              View Email Automation
+              <Mail size={14} className="text-[#2ae9c9] shrink-0" />
+              <span className="truncate">View Email Automation</span>
             </Link>
 
             <button
               type="button"
               data-testid="export-report-btn"
               onClick={handleExportCsv}
-              className="se-primary inline-flex items-center gap-2 px-4 py-2 text-[12px] font-bold cursor-pointer"
+              className="se-primary inline-flex items-center justify-center gap-2 px-3.5 sm:px-4 py-2 text-[12px] font-bold cursor-pointer whitespace-nowrap"
             >
-              <Download size={14} />
-              Export Report
+              <Download size={14} className="shrink-0" />
+              <span>Export Report</span>
             </button>
           </div>
         </div>
@@ -161,7 +163,7 @@ export function ExecutiveDashboardView() {
             <div className="h-[760px] rounded-[28px] bg-white/10" />
           </div>
         ) : data ? (
-          <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_360px] gap-5 items-stretch">
+          <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_360px] gap-5 items-start">
             {/* Left Main Bento Column (3 Rows) */}
             <div className="flex flex-col gap-5 min-w-0">
               {/* Row 1: Mint-Lime Hero Card + 2 Stacked KPI Cards */}

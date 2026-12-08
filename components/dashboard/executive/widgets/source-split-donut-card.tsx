@@ -27,7 +27,7 @@ export function SourceSplitDonutCard({ leadSources }: SourceSplitDonutCardProps)
   return (
     <div
       data-testid="card-lead-sources"
-      className="rounded-[26px] border border-[#477893]/30 bg-[#022228]/80 backdrop-blur-md p-5 flex flex-col justify-between shadow-[0_10px_28px_-6px_rgba(0,0,0,0.45)]"
+      className="rounded-[26px] border border-[#477893]/30 bg-[#022228]/80 backdrop-blur-md p-5 flex flex-col justify-between shadow-[var(--se-raised-shadow)]"
     >
       <div className="flex items-center justify-between gap-2">
         <div>

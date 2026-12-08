@@ -17,7 +17,7 @@ export function RevenueHeroCard({
   return (
     <div
       data-testid="kpi-total-revenue"
-      className="relative overflow-hidden rounded-[26px] p-6 flex flex-col justify-between min-h-[224px] text-[#022228] shadow-[0_14px_34px_-8px_rgba(42,233,201,0.28)]"
+      className="relative overflow-hidden rounded-[26px] p-6 flex flex-col justify-between min-h-[224px] text-[#022228] shadow-[0_18px_40px_-8px_rgba(0,0,0,0.68),0_8px_18px_-4px_rgba(2,18,22,0.55),inset_0_1px_0_rgba(255,255,255,0.35)]"
       style={{
         background:
           "linear-gradient(135deg, #2ae9c9 0%, #6ef3b8 54%, #c4f88c 100%)",
@@ -53,7 +53,9 @@ export function RevenueHeroCard({
         </div>
 
         <p className="mt-2 text-[12px] font-medium text-[#022228]/75">
-          {revenue.deltaAmountFormatted} {revenue.subtext}
+          {revenue.subtext.includes(revenue.deltaAmountFormatted)
+            ? revenue.subtext
+            : `${revenue.deltaAmountFormatted} ${revenue.subtext}`}
         </p>
       </div>
 
