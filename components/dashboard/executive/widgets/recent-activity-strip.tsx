@@ -1,0 +1,122 @@
+"use client";
+
+import Link from "next/link";
+import { ChevronRight } from "lucide-react";
+import type {
+  ExecutiveDashboardData,
+  RealtimeActivityItem,
+} from "@/lib/api/contracts/executive-dashboard";
+
+type RecentActivityStripProps = {
+  activity: ExecutiveDashboardData["realtimeActivity"];
+  funnel: ExecutiveDashboardData["conversionFunnel"];
+};
+
+function CategoryPill({ category }: { category: RealtimeActivityItem["category"] }) {
+  const styles: Record<RealtimeActivityItem["category"], string> = {
+    Opportunity: "bg-[#c974f4]/20 text-[#e0aaff] border-[#c974f4]/30",
+    Deal: "bg-[#b8f78e] text-[#022228] border-[#b8f78e]",
+    Lead: "bg-[#2ae9c9]/20 text-[#2ae9c9] border-[#2ae9c9]/30",
+    Programme: "bg-amber-400/20 text-amber-200 border-amber-400/30",
+  };
+  return (
+    <span
+      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-bold shrink-0 ${styles[category]}`}
+    >
+      {category}
+    </span>
+  );
+}
+
+export function RecentActivityStrip({ activity, funnel }: RecentActivityStripProps) {
+  return (
+    <div className="flex flex-col gap-4">
+      {/* Compact Conversion Funnel Strip */}
+      <div
+        data-testid="card-conversion-funnel"
+        className="rounded-[22px] border border-[#477893]/25 bg-[#022228]/75 backdrop-blur-md px-5 py-3.5"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+          <span className="text-[12px] font-semibold text-white">
+            Conversion Funnel
+          </span>
+          <span className="text-[11px] text-white/50">Stage progression</span>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {funnel.stages.map((st) => (
+            <div
+              key={st.id}
+              className="rounded-xl bg-white/[0.04] border border-white/[0.06] px-3 py-2"
+            >
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="text-white/70 font-medium">{st.stage}</span>
+                <span className="font-bold text-white tabular-nums">{st.percentage}%</span>
+              </div>
+              <div className="mt-1.5 h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+                <div
+                  className="h-full rounded-full"
+                  style={{
+                    width: `${Math.max(8, st.percentage)}%`,
+                    backgroundColor: st.color,
+                  }}
+                />
+              </div>
+              <p className="mt-1 text-[10px] text-white/50 tabular-nums">
+                {st.count.toLocaleString()} leads
+              </p>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Recent Activity Strip (mirrors "Recent transactions" row in reference) */}
+      <div
+        data-testid="card-realtime-activity"
+        className="rounded-[26px] border border-[#477893]/30 bg-[#022228]/80 backdrop-blur-md p-5 shadow-[0_10px_28px_-6px_rgba(0,0,0,0.45)]"
+      >
+        <div className="flex items-center justify-between gap-3 mb-3.5">
+          <div className="flex items-center gap-2.5">
+            <h2 className="text-[15px] font-semibold text-white">Recent activity</h2>
+            <span className="text-[11px] font-semibold text-white/45 tabular-nums">
+              {activity.items.length}
+            </span>
+            {activity.isLive && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#2ae9c9]/15 px-2.5 py-0.5 text-[10px] font-bold text-[#2ae9c9]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#2ae9c9] animate-pulse" />
+                Live
+              </span>
+            )}
+          </div>
+          <Link
+            href="/crm/leads"
+            className="inline-flex items-center gap-1 text-[12px] font-semibold text-white/70 hover:text-[#2ae9c9] transition-colors"
+          >
+            See All
+            <ChevronRight size={14} />
+          </Link>
+        </div>
+
+        <div className="space-y-2">
+          {activity.items.map((item) => (
+            <div
+              key={item.id}
+              className="grid grid-cols-1 sm:grid-cols-[1.6fr_auto_1fr_auto] items-center gap-2 sm:gap-4 rounded-2xl bg-white/[0.04] border border-white/[0.05] px-4 py-2.5 hover:bg-white/[0.07] transition-colors"
+            >
+              <span className="text-[13px] font-semibold text-white truncate">
+                {item.title}
+              </span>
+              <CategoryPill category={item.category} />
+              <span className="text-[12px] text-white/60 truncate">
+                by {item.actor}
+              </span>
+              <span className="text-[11px] text-white/45 sm:text-right tabular-nums">
+                {item.relativeTime}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
