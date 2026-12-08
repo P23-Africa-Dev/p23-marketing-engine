@@ -34,7 +34,7 @@ export function RecentActivityStrip({ activity, funnel }: RecentActivityStripPro
       {/* Compact Conversion Funnel Strip */}
       <div
         data-testid="card-conversion-funnel"
-        className="rounded-[22px] border border-[#477893]/25 bg-[#022228]/75 backdrop-blur-md px-5 py-3.5"
+        className="rounded-[22px] border border-[#477893]/25 bg-[#022228]/75 backdrop-blur-md px-5 py-3.5 shadow-[var(--se-raised-shadow)]"
       >
         <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
           <span className="text-[12px] font-semibold text-white">
@@ -72,7 +72,7 @@ export function RecentActivityStrip({ activity, funnel }: RecentActivityStripPro
       {/* Recent Activity Strip (mirrors "Recent transactions" row in reference) */}
       <div
         data-testid="card-realtime-activity"
-        className="rounded-[26px] border border-[#477893]/30 bg-[#022228]/80 backdrop-blur-md p-5 shadow-[0_10px_28px_-6px_rgba(0,0,0,0.45)]"
+        className="rounded-[26px] border border-[#477893]/30 bg-[#022228]/80 backdrop-blur-md p-5 shadow-[var(--se-raised-shadow)]"
       >
         <div className="flex items-center justify-between gap-3 mb-3.5">
           <div className="flex items-center gap-2.5">
