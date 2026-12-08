@@ -3,6 +3,7 @@
 namespace App\Legacy;
 
 use App\Legacy\Exceptions\BridgeException;
+use App\Models\User;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
@@ -17,6 +18,29 @@ class BridgeClient
         private readonly string $secret,
         private readonly int $timeout = 20,
     ) {}
+
+    /** @var array<string, string>|null */
+    private ?array $actor = null;
+
+    /**
+     * Attribute the next calls to a Marketing Engine user (shown in the old
+     * site's activity log). Returns a copy; the original is unchanged.
+     */
+    public function as(User $user): self
+    {
+        $clone = clone $this;
+        $clone->actor = ['email' => $user->email, 'name' => $user->name, 'role' => (string) $user->primaryRole()];
+
+        return $clone;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function delete(string $path): array
+    {
+        return $this->send('DELETE', $path);
+    }
 
     public static function fromConfig(): self
     {
@@ -66,6 +90,10 @@ class BridgeClient
         $request = Http::timeout($this->timeout)
             ->acceptJson()
             ->withHeaders(BridgeSignature::headers($this->secret, $method, $pathWithQuery, $body));
+
+        if ($this->actor !== null) {
+            $request = $request->withHeaders(['X-Acting-User' => json_encode($this->actor)]);
+        }
 
         if ($payload !== null) {
             $request = $request->withBody($body, 'application/json');

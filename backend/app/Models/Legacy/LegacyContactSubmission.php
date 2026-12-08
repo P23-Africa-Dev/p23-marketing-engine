@@ -21,4 +21,15 @@ class LegacyContactSubmission extends LegacyModel
             'submitted_at' => 'datetime',
         ]);
     }
+
+    /**
+     * Same rule as the old dashboard's ContactSubmission::getCompletionPercentage().
+     */
+    public function completionPercentage(): int
+    {
+        $fields = ['name', 'company_name', 'email', 'phone', 'services', 'message'];
+        $filled = collect($fields)->filter(fn (string $field) => ! empty($this->{$field}))->count();
+
+        return (int) round($filled / count($fields) * 100);
+    }
 }

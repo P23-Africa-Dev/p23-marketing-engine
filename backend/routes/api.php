@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\HealthController;
+use App\Http\Controllers\Api\Legacy\BrnSubmissionController;
+use App\Http\Controllers\Api\Legacy\ContactSubmissionController;
 use App\Http\Controllers\Api\Legacy\SyncStatusController;
 use App\Http\Controllers\Api\Legacy\WebhookController;
 use App\Http\Controllers\Api\PasswordResetController;
@@ -46,5 +48,28 @@ Route::prefix('legacy')->name('legacy.')->group(function () {
 
     Route::middleware(['auth:sanctum', 'active'])->group(function () {
         Route::get('/sync-status', SyncStatusController::class)->name('sync-status');
+
+        // Content › Contact submissions — admin|supervisor; deleting is admin only.
+        Route::middleware('role:admin|supervisor')->prefix('contacts')->name('contacts.')->group(function () {
+            Route::get('/', [ContactSubmissionController::class, 'index'])->name('index');
+            Route::get('/stats', [ContactSubmissionController::class, 'stats'])->name('stats');
+            Route::get('/export', [ContactSubmissionController::class, 'export'])->name('export');
+            Route::get('/{contact}', [ContactSubmissionController::class, 'show'])->whereNumber('contact')->name('show');
+
+            Route::middleware('role:admin')->group(function () {
+                Route::post('/bulk-delete', [ContactSubmissionController::class, 'bulkDestroy'])->name('bulk-destroy');
+                Route::delete('/{contact}', [ContactSubmissionController::class, 'destroy'])->whereNumber('contact')->name('destroy');
+            });
+        });
+
+        // Applications › BRN — admin|supervisor.
+        Route::middleware('role:admin|supervisor')->prefix('brn')->name('brn.')->group(function () {
+            Route::get('/', [BrnSubmissionController::class, 'index'])->name('index');
+            Route::get('/stats', [BrnSubmissionController::class, 'stats'])->name('stats');
+            Route::get('/{brn}', [BrnSubmissionController::class, 'show'])->whereNumber('brn')->name('show');
+            Route::post('/{brn}/approve', [BrnSubmissionController::class, 'approve'])->whereNumber('brn')->name('approve');
+            Route::post('/{brn}/decline', [BrnSubmissionController::class, 'decline'])->whereNumber('brn')->name('decline');
+            Route::delete('/{brn}', [BrnSubmissionController::class, 'destroy'])->whereNumber('brn')->name('destroy');
+        });
     });
 });
