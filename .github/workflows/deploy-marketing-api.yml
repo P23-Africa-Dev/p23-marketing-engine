@@ -1,0 +1,89 @@
+name: Deploy Marketing API
+
+# Tests the Laravel backend, builds its image in Actions and ships it to the
+# shared droplet with `docker save | ssh docker load` (the DO registry is at
+# its repository limit). Only the marketing-* containers are recreated.
+#
+# Required repository secret: DROPLET_SSH_KEY (private key for root@droplet).
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - ".github/workflows/deploy-marketing-api.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-marketing-api
+  cancel-in-progress: false
+
+env:
+  DROPLET_HOST: 144.126.227.55
+  HEALTH_URL: https://api.marketing.p23africa.com/api/v1/health
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: mbstring, pdo_sqlite, bcmath, intl, zip
+          coverage: none
+      - run: composer install --no-interaction --prefer-dist --no-progress
+      - run: cp .env.example .env && php artisan key:generate
+      - run: vendor/bin/pint --test
+      - run: php artisan test
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image
+        run: |
+          TAG="${GITHUB_SHA::7}"
+          echo "TAG=${TAG}" >> "$GITHUB_ENV"
+          docker build -t "registry.digitalocean.com/factory-reg/marketing-api:${TAG}" backend
+
+      - name: Set up SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.DROPLET_SSH_KEY }}" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -H "$DROPLET_HOST" >> ~/.ssh/known_hosts
+
+      - name: Ship image
+        run: |
+          docker save "registry.digitalocean.com/factory-reg/marketing-api:${TAG}" | gzip \
+            | ssh -i ~/.ssh/id_deploy "root@${DROPLET_HOST}" 'gunzip | docker load'
+
+      - name: Recreate containers and migrate
+        run: |
+          ssh -i ~/.ssh/id_deploy "root@${DROPLET_HOST}" bash -s <<EOF
+          set -euo pipefail
+          cd /opt/factory
+          sed -i "s|registry.digitalocean.com/factory-reg/marketing-api:[A-Za-z0-9_.-]*|registry.digitalocean.com/factory-reg/marketing-api:${TAG}|g" docker-compose.yml
+          docker compose up -d --force-recreate --no-deps marketing-php marketing-queue marketing-scheduler
+          docker compose up -d --force-recreate --no-deps marketing-nginx
+          for i in \$(seq 1 30); do docker exec factory-marketing-php-1 php artisan --version >/dev/null 2>&1 && break; sleep 2; done
+          docker exec factory-marketing-php-1 php artisan migrate --force
+          docker exec factory-marketing-php-1 php artisan db:seed --class='Database\\Seeders\\RoleSeeder' --force
+          docker images registry.digitalocean.com/factory-reg/marketing-api --format '{{.Tag}}' | tail -n +4 \
+            | xargs -r -I{} docker rmi registry.digitalocean.com/factory-reg/marketing-api:{} >/dev/null 2>&1 || true
+          EOF
+
+      - name: Health check
+        run: |
+          for i in $(seq 1 40); do
+            if curl -fsS "$HEALTH_URL"; then echo; exit 0; fi
+            sleep 3
+          done
+          echo "Health check failed" >&2
+          exit 1

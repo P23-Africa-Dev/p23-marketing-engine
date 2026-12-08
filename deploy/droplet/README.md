@@ -1,0 +1,66 @@
+# Marketing API on the shared Factory droplet
+
+`https://api.marketing.p23africa.com` → Caddy → `marketing-php` (PHP-FPM + nginx sidecar)
+on the droplet `144.126.227.55`, inside the shared Compose project in `/opt/factory`
+(Factory23, Sales Engine, AjoFlow, Base23 and Noel run there too — only ever touch
+`marketing-*` services).
+
+| Piece | Where on the droplet |
+|---|---|
+| Services `marketing-php`, `-nginx`, `-queue`, `-scheduler`, `-redis` | `/opt/factory/docker-compose.yml` (block from `marketing.services.yml`) |
+| Caddy site | `/opt/factory/Caddyfile` (block from `marketing.Caddyfile`) |
+| nginx / PHP config | `/opt/factory/nginx/marketing.conf`, `/opt/factory/php/marketing.ini` |
+| Environment (secrets) | `/opt/factory/env/marketing.env` (chmod 600, never committed) |
+| Database | `p23_marketing` on the shared `mysql` container, user `p23_marketing` (only that DB) |
+| First admin credentials | `/opt/factory/secrets/marketing-admin.txt` (chmod 600) |
+
+The image is **built on the droplet / shipped with `docker load`**, not pushed: the DO
+registry (Basic plan) is at its 5-repository limit. Services use `pull_policy: never`, and
+the other apps' workflows only pull their own services, so this is safe.
+
+## Deploy
+
+```bash
+deploy/droplet/deploy-marketing.sh       # builds HEAD on the droplet, recreates marketing-*, migrates, health-checks
+```
+
+or push to `main` (paths `backend/**`) — `.github/workflows/deploy-marketing-api.yml`
+tests, builds in Actions and ships the image. It needs the repository secret
+`DROPLET_SSH_KEY` (same key the Factory23 / Sales Engine workflows use).
+
+## Useful commands (on the droplet, in /opt/factory)
+
+```bash
+docker compose ps | grep marketing
+docker compose logs --tail=100 marketing-php marketing-queue marketing-scheduler
+docker exec factory-marketing-php-1 php artisan legacy:status
+docker exec factory-marketing-php-1 php artisan me:create-admin someone@p23africa.com --role=supervisor
+cat secrets/marketing-admin.txt
+```
+
+## Turning on the legacy bridge
+
+1. Deploy the old site's `feature/marketing-engine-bridge` branch to cPanel and run its
+   migrations (`bridge_outbox`, `bridge_deletions`). Make sure cron runs
+   `php artisan schedule:run` every minute.
+2. Old site `.env`:
+   ```
+   BRIDGE_ENABLED=true
+   BRIDGE_SECRET=<LEGACY_BRIDGE_SECRET from /opt/factory/env/marketing.env>
+   BRIDGE_WEBHOOK_URL=https://api.marketing.p23africa.com/api/v1/legacy/webhooks/ingest
+   BRIDGE_ALLOWED_IPS=144.126.227.55
+   ```
+   then `php artisan config:clear`.
+3. Droplet: set `LEGACY_BRIDGE_ENABLED=true` in `env/marketing.env`, then
+   ```bash
+   docker compose up -d --force-recreate --no-deps marketing-php marketing-queue marketing-scheduler
+   docker exec factory-marketing-php-1 php artisan legacy:status      # "Old site reachable"
+   docker exec factory-marketing-php-1 php artisan legacy:backfill    # initial import
+   ```
+
+## Rollback
+
+Backups are taken before every manual change: `docker-compose.yml.bak-marketing-*`,
+`Caddyfile.bak-marketing-*`. To remove the app entirely: stop the `marketing-*` services,
+restore both files from the backup (write in place: `cat backup > Caddyfile`, the file is
+bind-mounted), and `docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile`.

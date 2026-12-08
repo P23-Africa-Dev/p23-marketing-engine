@@ -1,0 +1,6 @@
+
+api.marketing.p23africa.com {
+	reverse_proxy marketing-php:80 {
+		header_up X-Forwarded-Proto https
+	}
+}

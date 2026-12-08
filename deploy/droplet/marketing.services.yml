@@ -1,0 +1,63 @@
+  # ---- P23 Marketing Engine API (api.marketing.p23africa.com) ----------------
+  # Image is built on this droplet (not pushed to the registry); see
+  # deploy/droplet/deploy-marketing.sh in the p23-marketing-engine repo.
+  marketing-redis:
+    image: redis:7.2-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
+    volumes:
+      - marketing-redis:/data
+    networks: [apps]
+
+  marketing-php:
+    image: registry.digitalocean.com/factory-reg/marketing-api:MARKETING_TAG
+    pull_policy: never
+    restart: unless-stopped
+    env_file: [env/marketing.env]
+    environment:
+      RUN_ROUTE_CACHE: "1"
+    entrypoint: ["/bin/sh", "/init-php.sh"]
+    depends_on: [mysql, marketing-redis]
+    volumes:
+      - ./init-php.sh:/init-php.sh:ro
+      - ./php/marketing.ini:/usr/local/etc/php/conf.d/99-custom.ini:ro
+      - marketing-public:/srv/public
+      - marketing-storage:/var/www/html/storage
+    networks: [apps]
+
+  marketing-nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    network_mode: service:marketing-php
+    depends_on: [marketing-php]
+    volumes:
+      - ./nginx/marketing.conf:/etc/nginx/conf.d/default.conf:ro
+      - marketing-public:/var/www/html/public:ro
+      - marketing-storage:/var/www/html/storage:ro
+
+  marketing-queue:
+    image: registry.digitalocean.com/factory-reg/marketing-api:MARKETING_TAG
+    pull_policy: never
+    restart: unless-stopped
+    env_file: [env/marketing.env]
+    entrypoint: ["/bin/sh", "/worker.sh"]
+    command: ["php", "artisan", "queue:work", "redis", "--queue=default", "--sleep=3", "--tries=3", "--max-time=3600", "--timeout=120"]
+    depends_on: [marketing-php]
+    volumes:
+      - ./worker.sh:/worker.sh:ro
+      - marketing-storage:/var/www/html/storage
+    networks: [apps]
+
+  marketing-scheduler:
+    image: registry.digitalocean.com/factory-reg/marketing-api:MARKETING_TAG
+    pull_policy: never
+    restart: unless-stopped
+    env_file: [env/marketing.env]
+    entrypoint: ["/bin/sh", "/worker.sh"]
+    command: ["php", "artisan", "schedule:work"]
+    depends_on: [marketing-php]
+    volumes:
+      - ./worker.sh:/worker.sh:ro
+      - marketing-storage:/var/www/html/storage
+    networks: [apps]
+

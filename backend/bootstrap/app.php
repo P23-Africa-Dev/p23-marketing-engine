@@ -27,6 +27,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'active' => EnsureUserIsActive::class,
         ]);
 
+        // Only reachable through Caddy on the private Docker network.
+        $middleware->trustProxies(at: '*');
+
         // Pure token API: never redirect unauthenticated API calls to a login page.
         $middleware->redirectGuestsTo(fn (Request $request) => $request->is('api/*') ? null : '/');
     })
