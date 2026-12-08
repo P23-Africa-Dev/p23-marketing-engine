@@ -33,6 +33,7 @@ import { resolveAvatarSrc } from "@/lib/avatar";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { useP23Theme } from "@/components/providers/theme-provider";
 import { isFeatureEnabled, type FeatureFlagKey } from "@/lib/config/feature-flags";
+import { P23BrandMark } from "@/components/brand/p23-brand-mark";
 import { CommandPaletteModal } from "./command-palette";
 
 type NavItem = {
@@ -151,63 +152,26 @@ export function Navbar() {
   return (
     <>
       <header
-        className={cn(
-          "sticky top-0 z-50 w-full backdrop-blur-md transition-colors",
-          isLight
-            ? "bg-[#eef5f7]/85 border-b border-[#022228]/[0.06]"
-            : "bg-[#09090f]/85 border-b border-white/[0.06]"
-        )}
+        className="sticky top-0 z-50 w-full backdrop-blur-md transition-colors bg-[#081e24]/95 border-b border-white/[0.08]"
       >
       <nav
-        className="w-full max-w-[1640px] mx-auto px-4 sm:px-6 lg:px-10 pt-4 pb-3 flex items-center justify-between gap-4 relative"
+        className="w-full max-w-[1640px] mx-auto px-4 sm:px-6 lg:px-10 py-3.5 flex items-center justify-between gap-4 relative"
         data-testid="p23-navbar"
       >
-        {/* Left: Official P23 Logo */}
-        <Link href="/dashboard" className="flex items-center gap-3 shrink-0 group">
-          <div
-            className={cn(
-              "w-10 h-10 rounded-full flex items-center justify-center border transition-transform duration-200 group-hover:scale-105 shadow-md",
-              isLight
-                ? "bg-[#022228] border-[#2ae9c9]/50 shadow-[#022228]/15"
-                : "bg-gradient-to-br from-purple-600/40 via-[#151326] to-emerald-500/30 border-purple-400/40 shadow-purple-950/50"
-            )}
-          >
-            <Image
-              src="/dashboard-design/84470.svg"
-              alt="P23 Logo"
-              width={22}
-              height={22}
-              className="object-contain"
-            />
-          </div>
-          <div className="flex flex-col leading-none">
-            <span
-              className={cn(
-                "text-[16px] font-extrabold tracking-tight",
-                isLight ? "text-[#022228]" : "text-white"
-              )}
-            >
-              P23
-            </span>
-            <span
-              className={cn(
-                "text-[9px] font-semibold tracking-[0.22em] uppercase mt-0.5",
-                isLight ? "text-[#0d6e6e]" : "text-slate-400"
-              )}
-            >
-              AFRICA
-            </span>
-          </div>
+        {/* Left: Official P23 Africa Logo */}
+        <Link href="/dashboard" className="flex items-center gap-2.5 shrink-0 group">
+          <P23BrandMark
+            size={42}
+            className="transition-transform duration-200 group-hover:scale-105"
+          />
+          <span className="text-[18px] font-bold tracking-tight text-white leading-none">
+            P23 Africa
+          </span>
         </Link>
 
         {/* Center: Floating Pill Navigation Dock */}
         <div
-          className={cn(
-            "hidden xl:flex items-center gap-1 px-2 py-1.5 rounded-full border backdrop-blur-md transition-colors",
-            isLight
-              ? "bg-white/95 border-[#022228]/10 shadow-sm"
-              : "bg-[#12121c]/85 border-white/[0.08] shadow-xl"
-          )}
+          className="hidden xl:flex items-center gap-1 px-2 py-1.5 rounded-full border border-[#294f5d]/60 bg-[#0c2a32]/85 backdrop-blur-md shadow-lg transition-colors"
         >
           {visibleNavItems.map((item) => {
             const isActive =
@@ -226,21 +190,12 @@ export function Navbar() {
                 className={cn(
                   "px-3.5 py-1.5 rounded-full text-[12.5px] font-medium transition-all flex items-center gap-1.5 whitespace-nowrap",
                   isActive
-                    ? isLight
-                      ? "bg-[#2ae9c9] text-[#022228] font-semibold shadow-xs"
-                      : "bg-white text-[#09090f] font-semibold shadow-sm"
-                    : isLight
-                    ? "text-slate-600 hover:text-[#022228] hover:bg-slate-100/80"
-                    : "text-slate-300/80 hover:text-white hover:bg-white/[0.06]"
+                    ? "bg-[#2ae9c9] text-[#022228] font-semibold shadow-xs"
+                    : "text-white/75 hover:text-white hover:bg-white/[0.08]"
                 )}
               >
                 {isActive && (
-                  <span
-                    className={cn(
-                      "w-1.5 h-1.5 rounded-full shrink-0",
-                      isLight ? "bg-[#022228]" : "bg-purple-600"
-                    )}
-                  />
+                  <span className="w-1.5 h-1.5 rounded-full shrink-0 bg-[#022228]" />
                 )}
                 <span>{item.name}</span>
                 {item.hasChevron && (
@@ -262,25 +217,13 @@ export function Navbar() {
             onClick={() => setIsSearchOpen(true)}
             aria-label="Search leads, companies, or screens"
             data-testid="navbar-search-trigger"
-            className={cn(
-              "hidden md:flex items-center justify-between gap-4 px-3.5 py-2 rounded-full border text-xs transition-all cursor-pointer min-w-[210px] lg:min-w-[245px]",
-              isLight
-                ? "bg-white border-[#022228]/12 text-slate-500 hover:border-[#2ae9c9] shadow-2xs"
-                : "bg-[#12121c]/85 border-white/[0.08] text-slate-400 hover:border-purple-400/40"
-            )}
+            className="hidden md:flex items-center justify-between gap-4 px-3.5 py-2 rounded-full border border-[#294f5d]/70 bg-[#0c2a32]/85 text-white/70 hover:text-white hover:border-[#2ae9c9]/60 text-xs transition-all cursor-pointer min-w-[210px] lg:min-w-[245px]"
           >
             <span className="flex items-center gap-2 truncate">
-              <Search size={13.5} className="opacity-70 shrink-0" />
+              <Search size={13.5} className="opacity-75 shrink-0" />
               <span className="truncate">Search leads, companies...</span>
             </span>
-            <kbd
-              className={cn(
-                "text-[10px] font-mono px-1.5 py-0.5 rounded border shrink-0",
-                isLight
-                  ? "bg-slate-100 border-slate-200 text-slate-600"
-                  : "bg-white/[0.06] border-white/10 text-slate-300"
-              )}
-            >
+            <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded border border-white/15 bg-white/[0.07] text-white/80 shrink-0">
               ⌘K
             </kbd>
           </button>
@@ -291,15 +234,10 @@ export function Navbar() {
               type="button"
               onClick={() => setNotifOpen((v) => !v)}
               aria-label="Notifications"
-              className={cn(
-                "w-9 h-9 rounded-full border flex items-center justify-center transition-all cursor-pointer relative",
-                isLight
-                  ? "bg-white border-[#022228]/12 text-[#022228] hover:bg-slate-100 shadow-2xs"
-                  : "bg-[#12121c]/85 border-white/[0.08] text-slate-200 hover:text-white hover:border-purple-400/40"
-              )}
+              className="w-9 h-9 rounded-full border border-[#294f5d]/70 bg-[#0c2a32]/85 text-white/85 hover:text-white hover:border-[#2ae9c9]/60 flex items-center justify-center transition-all cursor-pointer relative"
             >
               <Bell size={15} />
-              <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-[#07070c]" />
+              <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-[#081e24]" />
             </button>
 
             <AnimatePresence>
@@ -309,12 +247,7 @@ export function Navbar() {
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 6, scale: 0.96 }}
                   transition={{ duration: 0.14 }}
-                  className={cn(
-                    "absolute right-0 top-full mt-2.5 w-80 rounded-2xl border shadow-2xl overflow-hidden z-50",
-                    isLight
-                      ? "bg-white border-slate-200 text-[#022228]"
-                      : "bg-[#13131f] border-white/10 text-white"
-                  )}
+                  className="fixed inset-x-4 top-[72px] w-auto sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2.5 sm:w-80 rounded-2xl border border-[#294f5d]/70 bg-[#081e24] text-white shadow-2xl overflow-hidden z-[70]"
                 >
                   <div className="px-4 py-3 border-b border-current/10 flex items-center justify-between">
                     <span className="text-xs font-bold">Live Activity Feed</span>
@@ -352,21 +285,9 @@ export function Navbar() {
               aria-label="Profile menu"
               aria-expanded={profileOpen}
               onClick={() => setProfileOpen((v) => !v)}
-              className={cn(
-                "flex items-center gap-1.5 p-1 pr-2.5 rounded-full border transition-all focus:outline-none group cursor-pointer",
-                isLight
-                  ? "bg-white border-[#022228]/12 text-[#022228] hover:border-[#2ae9c9] shadow-2xs"
-                  : "bg-[#12121c]/85 border-white/[0.08] text-slate-200 hover:text-white hover:border-purple-400/40"
-              )}
+              className="flex items-center gap-1.5 p-1 pr-2.5 rounded-full border border-[#294f5d]/70 bg-[#0c2a32]/85 text-white/85 hover:text-white hover:border-[#2ae9c9]/60 transition-all focus:outline-none group cursor-pointer"
             >
-              <div
-                className={cn(
-                  "w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold tracking-tight transition-transform group-hover:scale-105 shadow-sm",
-                  isLight
-                    ? "bg-[#022228] text-[#2ae9c9] ring-2 ring-[#2ae9c9]/40"
-                    : "bg-gradient-to-br from-purple-400 to-indigo-600 text-white ring-2 ring-purple-400/30"
-                )}
-              >
+              <div className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold tracking-tight transition-transform group-hover:scale-105 shadow-sm bg-[#2ae9c9] text-[#022228]">
                 {userInitials}
               </div>
               <ChevronDown
@@ -508,10 +429,7 @@ export function Navbar() {
           {/* Mobile Hamburger Button */}
           <button
             type="button"
-            className={cn(
-              "xl:hidden p-2 rounded-xl transition-colors",
-              isLight ? "text-[#022228] hover:bg-slate-200/60" : "text-white/75 hover:text-white"
-            )}
+            className="xl:hidden p-2 rounded-xl transition-colors text-white/85 hover:text-white hover:bg-white/10"
             aria-label="Navigation menu"
             aria-expanded={isMobileMenuOpen}
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
@@ -519,9 +437,11 @@ export function Navbar() {
             {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
           </button>
         </div>
+      </nav>
+      </header>
 
-        {/* Mobile Drawer */}
-        <AnimatePresence>
+      {/* Mobile Drawer (rendered outside sticky backdrop-blur header so fixed spans full viewport) */}
+      <AnimatePresence>
           {isMobileMenuOpen && (
             <>
               <motion.div
@@ -536,12 +456,7 @@ export function Navbar() {
                 animate={{ x: 0 }}
                 exit={{ x: "100%" }}
                 transition={{ type: "spring", damping: 25, stiffness: 200 }}
-                className={cn(
-                  "fixed top-0 right-0 bottom-0 w-[82%] max-w-sm border-l z-[100] xl:hidden p-6 flex flex-col gap-6 shadow-2xl overflow-y-auto",
-                  isLight
-                    ? "bg-white border-slate-200 text-[#022228]"
-                    : "bg-[#0d0d16] border-white/10 text-white"
-                )}
+                className="fixed top-0 right-0 bottom-0 w-[82%] max-w-sm border-l border-white/10 bg-[#081e24] text-white z-[100] xl:hidden p-6 flex flex-col gap-6 shadow-2xl overflow-y-auto"
               >
                 <div className="flex justify-between items-center">
                   <Link
@@ -549,10 +464,10 @@ export function Navbar() {
                     onClick={() => setIsMobileMenuOpen(false)}
                     className="flex items-center gap-2.5"
                   >
-                    <div className="w-8 h-8 rounded-full bg-[#022228] flex items-center justify-center">
-                      <Image src="/dashboard-design/84470.svg" alt="P23" width={18} height={18} />
-                    </div>
-                    <span className="text-base font-extrabold">P23 AFRICA</span>
+                    <P23BrandMark size={36} />
+                    <span className="text-[17px] font-bold tracking-tight text-white">
+                      P23 Africa
+                    </span>
                   </Link>
                   <button
                     type="button"
@@ -650,13 +565,11 @@ export function Navbar() {
           )}
         </AnimatePresence>
 
-        <LogoutModal
-          isOpen={isLogoutModalOpen}
-          onClose={() => setIsLogoutModalOpen(false)}
-          onConfirm={handleLogout}
-        />
-      </nav>
-      </header>
+      <LogoutModal
+        isOpen={isLogoutModalOpen}
+        onClose={() => setIsLogoutModalOpen(false)}
+        onConfirm={handleLogout}
+      />
 
       <CommandPaletteModal
         isOpen={isSearchOpen}

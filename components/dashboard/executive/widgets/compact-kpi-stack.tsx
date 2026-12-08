@@ -27,7 +27,7 @@ export function CompactKpiStack({ kpis }: CompactKpiStackProps) {
       {/* Stacked Card 1: Qualified Leads */}
       <div
         data-testid="kpi-qualified-leads"
-        className="flex-1 rounded-[24px] border border-[#477893]/30 bg-[#022228]/80 backdrop-blur-md p-5 flex flex-col justify-between shadow-[0_10px_28px_-6px_rgba(0,0,0,0.45)] hover:border-[#2ae9c9]/40 transition-colors"
+        className="flex-1 rounded-[24px] border border-[#477893]/30 bg-[#022228]/80 backdrop-blur-md p-5 flex flex-col justify-between shadow-[var(--se-raised-shadow)] hover:border-[#2ae9c9]/40 transition-colors"
       >
         <span className="text-[12px] font-medium text-white/70">
           Qualified Leads
@@ -48,7 +48,7 @@ export function CompactKpiStack({ kpis }: CompactKpiStackProps) {
       {/* Stacked Card 2: Conversion Rate */}
       <div
         data-testid="kpi-conversion-rate"
-        className="flex-1 rounded-[24px] border border-[#477893]/30 bg-[#022228]/80 backdrop-blur-md p-5 flex flex-col justify-between shadow-[0_10px_28px_-6px_rgba(0,0,0,0.45)] hover:border-[#2ae9c9]/40 transition-colors"
+        className="flex-1 rounded-[24px] border border-[#477893]/30 bg-[#022228]/80 backdrop-blur-md p-5 flex flex-col justify-between shadow-[var(--se-raised-shadow)] hover:border-[#2ae9c9]/40 transition-colors"
       >
         <span className="text-[12px] font-medium text-white/70">
           Conversion Rate
@@ -70,7 +70,7 @@ export function CompactKpiStack({ kpis }: CompactKpiStackProps) {
       <div className="grid grid-cols-2 gap-3">
         <div
           data-testid="kpi-active-opps"
-          className="rounded-[18px] border border-[#477893]/25 bg-[#022228]/70 px-3.5 py-2.5 flex items-center justify-between gap-2"
+          className="rounded-[18px] border border-[#477893]/25 bg-[#022228]/70 px-3.5 py-2.5 flex items-center justify-between gap-2 shadow-[var(--se-raised-shadow)]"
         >
           <div className="min-w-0">
             <p className="text-[10px] font-medium text-white/55 truncate">
@@ -87,7 +87,7 @@ export function CompactKpiStack({ kpis }: CompactKpiStackProps) {
 
         <div
           data-testid="kpi-programmes"
-          className="rounded-[18px] border border-[#477893]/25 bg-[#022228]/70 px-3.5 py-2.5 flex items-center justify-between gap-2"
+          className="rounded-[18px] border border-[#477893]/25 bg-[#022228]/70 px-3.5 py-2.5 flex items-center justify-between gap-2 shadow-[var(--se-raised-shadow)]"
         >
           <div className="min-w-0">
             <p className="text-[10px] font-medium text-white/55 truncate">
