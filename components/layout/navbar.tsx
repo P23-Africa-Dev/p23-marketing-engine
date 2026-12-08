@@ -8,6 +8,8 @@ import { useAuthStore } from "@/store/auth";
 import { clearAuthSession, getAuthTokenFromDocument } from "@/lib/auth/session";
 import { logoutFromSalesEngine } from "@/lib/api/sales-engine-native-auth";
 import { getSalesEngineToken, clearSalesEngineSession } from "@/lib/sales-engine/session";
+import { getMarketingToken, logoutFromMarketingEngine } from "@/lib/api/marketing-engine";
+import { isMarketingAuth } from "@/lib/config/auth-provider";
 import {
   ChevronDown,
   Menu,
@@ -22,6 +24,7 @@ import {
   Moon,
   FileSpreadsheet,
   Sparkles,
+  Archive,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils/sample";
@@ -109,9 +112,15 @@ export function Navbar() {
 
   async function handleLogout() {
     try {
-      const token = getSalesEngineToken() ?? getAuthTokenFromDocument();
-      if (token) {
-        await logoutFromSalesEngine(token);
+      if (isMarketingAuth) {
+        await logoutFromMarketingEngine(getMarketingToken() ?? getAuthTokenFromDocument());
+      } else {
+        const token = getSalesEngineToken() ?? getAuthTokenFromDocument();
+        if (token) {
+          await logoutFromSalesEngine(token);
+        }
+        // Also revoke a Legacy workspace token, if one was connected.
+        await logoutFromMarketingEngine();
       }
     } catch {
       // Continue local logout cleanup
@@ -460,6 +469,17 @@ export function Navbar() {
                           isFeatureEnabled("userManagement")))) && (
                       <div className="my-1 border-t border-current/10" />
                     )}
+                    {isFeatureEnabled("legacy") && (
+                      <Link
+                        href="/legacy"
+                        onClick={() => setProfileOpen(false)}
+                        className="w-full flex items-center gap-3 px-3 py-2 rounded-xl opacity-85 hover:opacity-100 hover:bg-current/5 transition-colors text-xs font-medium"
+                      >
+                        <Archive size={14} className="text-[#2ae9c9]" />
+                        <span className="flex-1">Legacy</span>
+                        <span className="text-[10px] opacity-50">P23 website</span>
+                      </Link>
+                    )}
                     <Link
                       href="/settings"
                       onClick={() => setProfileOpen(false)}
@@ -593,6 +613,16 @@ export function Navbar() {
                     >
                       <Users size={15} />
                       <span>User Management</span>
+                    </Link>
+                  )}
+                  {isFeatureEnabled("legacy") && (
+                    <Link
+                      href="/legacy"
+                      onClick={() => setIsMobileMenuOpen(false)}
+                      className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs font-semibold opacity-80 hover:opacity-100 hover:bg-current/5 transition-colors"
+                    >
+                      <Archive size={15} />
+                      <span>Legacy</span>
                     </Link>
                   )}
                   <Link

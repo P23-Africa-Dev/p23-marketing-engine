@@ -16,6 +16,7 @@ import {
   FileSpreadsheet,
   Mail,
   X,
+  Archive,
 } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useLeads } from "@/hooks/use-crm";
@@ -32,6 +33,24 @@ type QuickRouteItem = {
 };
 
 const QUICK_ROUTES: QuickRouteItem[] = [
+  {
+    id: "nav-legacy-contacts",
+    title: "Legacy · Contact Submissions",
+    subtitle: "Enquiries from the P23 Africa website contact form",
+    href: "/legacy/contacts",
+    category: "Navigation",
+    icon: <Archive size={16} />,
+    featureFlag: "legacy",
+  },
+  {
+    id: "nav-legacy-brn",
+    title: "Legacy · BRN Applications",
+    subtitle: "NOEL54 business network applications — approve or decline",
+    href: "/legacy/brn",
+    category: "Navigation",
+    icon: <Archive size={16} />,
+    featureFlag: "legacy",
+  },
   {
     id: "nav-dashboard",
     title: "Dashboard",

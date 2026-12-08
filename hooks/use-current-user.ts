@@ -4,6 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { SALES_ENGINE_API_BASE_URL } from "@/lib/api/sales-engine";
 import { getSalesEngineOrgId, getSalesEngineToken } from "@/lib/sales-engine/session";
 import { getAuthTokenFromDocument } from "@/lib/auth/session";
+import { getMarketingToken, MARKETING_API_BASE_URL } from "@/lib/api/marketing-engine";
+import { isMarketingAuth } from "@/lib/config/auth-provider";
 import { useAuthStore } from "@/store/auth";
 import type { MemberRole } from "@/lib/api/contracts/member";
 import { useEffect } from "react";
@@ -62,14 +64,20 @@ export function useCurrentUser() {
         avatar_url: storedUser?.avatar ?? null,
       });
 
-      if (!SALES_ENGINE_API_BASE_URL) {
+      // With NEXT_PUBLIC_AUTH_PROVIDER=marketing the session belongs to the
+      // Marketing Engine API, whose /auth/me returns the same shape.
+      const baseUrl = isMarketingAuth ? MARKETING_API_BASE_URL : SALES_ENGINE_API_BASE_URL;
+
+      if (!baseUrl) {
         return buildFallbackUser();
       }
 
-      const token = getSalesEngineToken() || getAuthTokenFromDocument();
-      const orgId = getSalesEngineOrgId();
+      const token = isMarketingAuth
+        ? getMarketingToken() || getAuthTokenFromDocument()
+        : getSalesEngineToken() || getAuthTokenFromDocument();
+      const orgId = isMarketingAuth ? null : getSalesEngineOrgId();
       try {
-        const res = await fetch(`${SALES_ENGINE_API_BASE_URL}/auth/me`, {
+        const res = await fetch(`${baseUrl}/auth/me`, {
           headers: {
             Accept: "application/json",
             ...(token ? { Authorization: `Bearer ${token}` } : {}),

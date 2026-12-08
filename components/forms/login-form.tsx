@@ -8,7 +8,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { joinFactory23Workspace, loginWithSalesEngine, SalesEngineAuthError } from "@/lib/api/sales-engine-native-auth";
 import { getAccountStatusMessage } from "@/lib/auth/account-status";
-import { clearAuthSession, getAuthTokenFromDocument } from "@/lib/auth/session";
+import { clearAuthSession, getAuthTokenFromDocument, setAuthSession } from "@/lib/auth/session";
+import { loginWithMarketingEngine, MarketingApiError } from "@/lib/api/marketing-engine";
+import { isMarketingAuth } from "@/lib/config/auth-provider";
 import { useAuthStore } from "@/store/auth";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -121,6 +123,30 @@ export default function LoginForm() {
 
     setGlobalError("");
     setLoading(true);
+
+    if (isMarketingAuth) {
+      try {
+        const session = await loginWithMarketingEngine(values.email, values.password);
+        setAuthSession(session.token, true);
+        setUser({
+          id: session.user.id,
+          name: session.user.name,
+          email: session.user.email,
+          avatar: session.user.avatar_url ?? null,
+          access_role: session.user.organization_role,
+          active_company: null,
+        });
+        toast.success("Signed in.");
+        router.push("/legacy");
+      } catch (err) {
+        const msg = err instanceof MarketingApiError ? err.message : "An unexpected error occurred. Please try again.";
+        setGlobalError(msg);
+        toast.error(msg);
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
 
     try {
       const session = await loginWithSalesEngine({

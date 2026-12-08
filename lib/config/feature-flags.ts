@@ -14,6 +14,8 @@ export const FEATURE_FLAGS = {
   websiteEnquiryDemo: false,
   outreachWorkspace: false,
   userManagement: false,
+  /** Profile menu → Legacy: P23 Africa website data (Content + Applications). */
+  legacy: true,
 } as const;
 
 export type FeatureFlagKey = keyof typeof FEATURE_FLAGS;
