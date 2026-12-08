@@ -131,6 +131,42 @@ export async function marketingRequest<T>({
 }
 
 /**
+ * Multipart POST (file uploads). Nested values use PHP-style keys,
+ * e.g. translations[fr][title], booking_fields[].
+ */
+export async function marketingFormRequest<T>(path: string, form: FormData, timeoutMs = 120000): Promise<T> {
+  const token = getMarketingToken();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  let response: Response;
+  try {
+    response = await fetch(`${MARKETING_API_BASE_URL}${path}`, {
+      method: "POST",
+      headers: { Accept: "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: form,
+      signal: controller.signal,
+    });
+  } catch (error) {
+    if (error instanceof Error && error.name === "AbortError") {
+      throw new MarketingApiError("The upload took too long. Please try again.", 408);
+    }
+    throw new MarketingApiError("Could not reach the Marketing Engine API.", 0);
+  } finally {
+    clearTimeout(timer);
+  }
+
+  if (!response.ok) {
+    if (response.status === 401 && token && typeof window !== "undefined") {
+      window.dispatchEvent(new Event(MARKETING_UNAUTHORIZED_EVENT));
+    }
+    throw await parseError(response);
+  }
+
+  return (await response.json()) as T;
+}
+
+/**
  * Authenticated file download (e.g. CSV export) that saves via a temporary link.
  */
 export async function marketingDownload(path: string, query?: Record<string, QueryValue>, fallbackName = "export.csv") {

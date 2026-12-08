@@ -15,35 +15,41 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useLegacySyncStatus } from "@/hooks/use-legacy";
+import { useLegacyAccess } from "./legacy-access";
 import { timeAgo } from "./legacy-ui";
 
-type NavItem = { href: string; label: string; icon: LucideIcon; exact?: boolean; soon?: boolean };
+/** Who may open a section — same rules as the old dashboard. */
+type Access = "all" | "reviewers" | "admin";
+type NavItem = { href: string; label: string; icon: LucideIcon; exact?: boolean; soon?: boolean; access?: Access };
 
 const GROUPS: Array<{ label: string | null; items: NavItem[] }> = [
   { label: null, items: [{ href: "/legacy", label: "Overview", icon: LayoutGrid, exact: true }] },
   {
     label: "Content",
     items: [
-      { href: "/legacy/contacts", label: "Contacts", icon: Inbox },
-      { href: "/legacy/events", label: "Events", icon: CalendarDays, soon: true },
-      { href: "/legacy/resource-hub", label: "Resource Hub", icon: BookOpen, soon: true },
-      { href: "/legacy/ebooks", label: "Ebooks", icon: Download, soon: true },
+      { href: "/legacy/events", label: "Events", icon: CalendarDays },
+      { href: "/legacy/resource-hub", label: "Resource Hub", icon: BookOpen },
+      { href: "/legacy/ebooks", label: "Ebooks", icon: Download },
+      { href: "/legacy/contacts", label: "Contacts", icon: Inbox, access: "reviewers" },
     ],
   },
   {
     label: "Applications",
     items: [
-      { href: "/legacy/brn", label: "BRN", icon: Network },
-      { href: "/legacy/consultations", label: "Consultations", icon: MessagesSquare, soon: true },
-      { href: "/legacy/clicks", label: "Click Reports", icon: MousePointerClick, soon: true },
-      { href: "/legacy/expansion", label: "Expansion Guide", icon: Globe2, soon: true },
+      { href: "/legacy/consultations", label: "Consultations", icon: MessagesSquare, access: "reviewers" },
+      { href: "/legacy/brn", label: "BRN", icon: Network, access: "reviewers" },
+      { href: "/legacy/clicks", label: "Click Reports", icon: MousePointerClick },
+      { href: "/legacy/expansion", label: "Expansion Guide", icon: Globe2, access: "admin" },
     ],
   },
 ];
 
 export function LegacySubNav() {
   const pathname = usePathname();
+  const { isAdmin, canReviewApplications } = useLegacyAccess();
   const { data: sync, isError } = useLegacySyncStatus();
+  const allowed = (item: NavItem) =>
+    item.access === "admin" ? isAdmin : item.access === "reviewers" ? canReviewApplications : true;
 
   const tone = isError || sync?.has_errors ? "bg-amber-400" : sync?.last_synced_at ? "bg-[#2ae9c9]" : "bg-white/40";
   const label = isError
@@ -62,7 +68,7 @@ export function LegacySubNav() {
                 <span className="hidden sm:inline text-[10px] font-bold uppercase tracking-widest text-white/45 pl-1 shrink-0">{group.label}</span>
               )}
               <div className="flex flex-wrap items-center gap-1 bg-[#022228] border border-[#294f5d] p-1 rounded-[20px]">
-                {group.items.map((item) => {
+                {group.items.filter(allowed).map((item) => {
                   const Icon = item.icon;
                   const active = item.exact ? pathname === item.href : pathname.startsWith(item.href);
 

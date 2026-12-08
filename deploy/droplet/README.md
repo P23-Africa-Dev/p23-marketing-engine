@@ -38,6 +38,20 @@ docker exec factory-marketing-php-1 php artisan me:create-admin someone@p23afric
 cat secrets/marketing-admin.txt
 ```
 
+## Frontend (Vercel, marketing.p23africa.com)
+
+The Next.js app must log in against this API, not the Sales Engine. In the Vercel
+project → Settings → Environment Variables (Production), set:
+
+```
+NEXT_PUBLIC_AUTH_PROVIDER=marketing
+NEXT_PUBLIC_MARKETING_API_URL=https://api.marketing.p23africa.com/api/v1
+```
+
+then redeploy (NEXT_PUBLIC_* values are baked in at build time). Without
+`NEXT_PUBLIC_AUTH_PROVIDER=marketing` the login form posts to the Sales Engine API and
+Marketing Engine accounts get "Invalid credentials".
+
 ## Turning on the legacy bridge
 
 1. Deploy the old site's `feature/marketing-engine-bridge` branch to cPanel and run its
