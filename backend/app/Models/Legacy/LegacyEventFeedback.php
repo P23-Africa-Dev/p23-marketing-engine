@@ -1,0 +1,18 @@
+<?php
+
+namespace App\Models\Legacy;
+
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class LegacyEventFeedback extends LegacyModel
+{
+    protected $table = 'legacy_event_feedback';
+
+    /**
+     * @return BelongsTo<LegacyEvent, $this>
+     */
+    public function event(): BelongsTo
+    {
+        return $this->belongsTo(LegacyEvent::class, 'event_id', 'legacy_id');
+    }
+}

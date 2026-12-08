@@ -2,7 +2,10 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\HealthController;
+use App\Http\Controllers\Api\Legacy\SyncStatusController;
+use App\Http\Controllers\Api\Legacy\WebhookController;
 use App\Http\Controllers\Api\PasswordResetController;
+use App\Http\Middleware\VerifyLegacyWebhook;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -28,5 +31,20 @@ Route::prefix('auth')->name('auth.')->group(function () {
         Route::get('/me', [AuthController::class, 'me'])->name('me');
         Route::match(['patch', 'post'], '/me', [AuthController::class, 'updateMe'])->name('me.update');
         Route::put('/password', [AuthController::class, 'changePassword'])->name('password.change');
+    });
+});
+
+/*
+| Legacy P23 Africa website (mirror + bridge)
+*/
+Route::prefix('legacy')->name('legacy.')->group(function () {
+    // Pushed by the old site; authenticated by HMAC signature, not a user token.
+    Route::post('/webhooks/ingest', [WebhookController::class, 'ingest'])
+        ->middleware(VerifyLegacyWebhook::class)
+        ->withoutMiddleware('throttle:api')
+        ->name('webhooks.ingest');
+
+    Route::middleware(['auth:sanctum', 'active'])->group(function () {
+        Route::get('/sync-status', SyncStatusController::class)->name('sync-status');
     });
 });

@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Legacy\BridgeClient;
+use App\Legacy\Sync\LegacyUpserter;
 use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -16,7 +18,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(BridgeClient::class, fn () => BridgeClient::fromConfig());
+        $this->app->singleton(LegacyUpserter::class);
     }
 
     /**

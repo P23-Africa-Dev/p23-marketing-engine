@@ -1,8 +1,17 @@
 <?php
 
-use Illuminate\Foundation\Inspiring;
-use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote');
+/*
+| Legacy P23 Africa mirror — safety net for missed webhooks.
+| Runs in the marketing-scheduler container (`php artisan schedule:work`).
+*/
+Schedule::command('legacy:reconcile')
+    ->everyTenMinutes()
+    ->withoutOverlapping(30)
+    ->when(fn () => (bool) config('legacy.enabled'));
+
+Schedule::command('legacy:reconcile --prune-missing')
+    ->dailyAt('03:15')
+    ->withoutOverlapping(60)
+    ->when(fn () => (bool) config('legacy.enabled'));

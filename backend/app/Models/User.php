@@ -30,6 +30,15 @@ class User extends Authenticatable
     protected string $guard_name = 'web';
 
     /**
+     * Mirrors the column default so new instances are active in memory too.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'status' => self::STATUS_ACTIVE,
+    ];
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
