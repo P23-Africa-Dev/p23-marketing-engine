@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Building2,
   CalendarClock,
@@ -24,7 +24,11 @@ import { ActivityTimeline } from "@/components/crm/activities/activity-timeline"
 import { useAuthStore } from "@/store/auth";
 import { useCrmUiStore } from "@/store/crm-ui";
 import { getActiveCompanyContext } from "@/lib/company-context";
-import { useCrmAssignees, useLead, useUpdateLead } from "@/hooks/use-crm";
+import { useCrmAssignees, useLead, useLeadFields, useUpdateLead } from "@/hooks/use-crm";
+import { LeadCustomFieldsEditor } from "@/components/crm/lead-custom-fields-editor";
+import { LeadFieldDialog } from "@/components/crm/lead-field-dialog";
+import { formValuesFromLead, serializeCustomFields, validateCustomFieldValues, visibleLeadFieldsForDetail } from "@/lib/crm/custom-fields";
+import type { LeadCustomFields } from "@/lib/api/crm";
 import { useLeadTimeline } from "@/hooks/use-crm-timeline";
 import { useCrmUrlFilters } from "@/hooks/use-crm-url-filters";
 import { useCrmPermissions } from "@/hooks/use-crm-permissions";
@@ -51,8 +55,8 @@ export function LeadProfileDrawer() {
   const { filters, closeLeadDrawer } = useCrmUrlFilters();
   const leadId = filters.leadId;
   const user = useAuthStore((s) => s.user);
-  const { apiCompanyId: companyId } = getActiveCompanyContext(user);
-  const { canReassignLeads } = useCrmPermissions();
+  const { apiCompanyId: companyId, role: companyRole } = getActiveCompanyContext(user);
+  const { canReassignLeads, isManager } = useCrmPermissions();
   const requestComposerFocus = useCrmUiStore((s) => s.requestComposerFocus);
 
   const {
@@ -71,6 +75,50 @@ export function LeadProfileDrawer() {
 
   const { data: assignees = [] } = useCrmAssignees(companyId ?? undefined, "/admin");
   const updateLead = useUpdateLead(undefined, "/admin");
+  const { data: leadFields = [] } = useLeadFields(companyId ?? undefined, "/admin");
+
+  // Custom lead fields (Factory23): edit, then save all changed values at once.
+  const [sessionFieldIds, setSessionFieldIds] = useState<number[]>([]);
+  const [showFieldDialog, setShowFieldDialog] = useState(false);
+  const [customValues, setCustomValues] = useState<LeadCustomFields>({});
+  const [customErrors, setCustomErrors] = useState<Record<string, string>>({});
+  const [customDirty, setCustomDirty] = useState(false);
+  const visibleCustomFields = useMemo(
+    () => (lead ? visibleLeadFieldsForDetail(leadFields, lead.custom_fields, sessionFieldIds) : []),
+    [lead, leadFields, sessionFieldIds],
+  );
+
+  useEffect(() => {
+    if (!lead || customDirty) return;
+    setCustomValues(formValuesFromLead(leadFields, lead.custom_fields));
+  }, [lead, leadFields, customDirty]);
+
+  async function saveCustomFields() {
+    if (!lead) return;
+    const nextErrors = validateCustomFieldValues(visibleCustomFields, customValues);
+    setCustomErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) return;
+    try {
+      await updateLead.mutateAsync({
+        leadId: lead.id,
+        payload: {
+          company_id: companyId ?? lead.company_id ?? 1,
+          custom_fields: serializeCustomFields(visibleCustomFields, customValues),
+        },
+      });
+      setCustomDirty(false);
+      toast.success("Custom fields saved");
+    } catch (error) {
+      const apiErrors = (error as { errors?: Record<string, string[]> | null }).errors ?? {};
+      const mapped: Record<string, string> = {};
+      Object.entries(apiErrors).forEach(([key, messages]) => {
+        const match = key.match(/^custom_fields\.(.+)$/);
+        if (match && messages?.[0]) mapped[match[1]] = messages[0];
+      });
+      setCustomErrors(mapped);
+      toast.error(error instanceof Error ? error.message : "Could not save custom fields");
+    }
+  }
 
   const [rightMode, setRightMode] = useState<"activity" | "email">("activity");
   const [savedField, setSavedField] = useState<string | null>(null);
@@ -397,6 +445,35 @@ export function LeadProfileDrawer() {
                   </span>
                 </div>
               </div>
+
+              <div className="border-t border-gray-100 pt-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-[12px] font-bold uppercase tracking-wider text-gray-400">Custom fields</h3>
+                  {customDirty ? (
+                    <button
+                      type="button"
+                      onClick={() => void saveCustomFields()}
+                      disabled={updateLead.isPending}
+                      className="rounded-full bg-[#022228] px-3 py-1 text-[11px] font-semibold text-white disabled:opacity-60 cursor-pointer"
+                    >
+                      {updateLead.isPending ? "Saving…" : "Save fields"}
+                    </button>
+                  ) : null}
+                </div>
+                <LeadCustomFieldsEditor
+                  variant="detail"
+                  fields={visibleCustomFields}
+                  values={customValues}
+                  errors={customErrors}
+                  agentNotice={companyRole === "agent"}
+                  onChange={(key, value) => {
+                    setCustomValues((current) => ({ ...current, [key]: value }));
+                    setCustomErrors((current) => ({ ...current, [key]: "" }));
+                    setCustomDirty(true);
+                  }}
+                  onAddField={() => setShowFieldDialog(true)}
+                />
+              </div>
             </div>
 
             {/* Right Pane (65%) */}
@@ -452,6 +529,23 @@ export function LeadProfileDrawer() {
           </div>
         </div>
       )}
+      {showFieldDialog && companyId ? (
+        <LeadFieldDialog
+          companyId={companyId}
+          apiBasePath="/admin"
+          canManage={isManager}
+          isAgentContext={companyRole === "agent"}
+          onClose={() => setShowFieldDialog(false)}
+          onCreated={(field) => {
+            setSessionFieldIds((current) => (current.includes(field.id) ? current : [...current, field.id]));
+            setCustomValues((current) => ({
+              ...current,
+              [field.key]: field.type === "checkbox" ? false : field.type === "multi_select" ? [] : "",
+            }));
+            setShowFieldDialog(false);
+          }}
+        />
+      ) : null}
     </SlideOverDrawer>
   );
 }

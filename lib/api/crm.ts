@@ -87,6 +87,7 @@ export type LeadApiItem = {
     last_interaction?: string | null;
     last_interaction_at?: string | null;
     meta?: Record<string, unknown> | null;
+    custom_fields?: LeadCustomFields | null;
     converted_at?: string | null;
     creator?: LeadActor | null;
     assignee?: LeadActor | null;
@@ -138,6 +139,80 @@ export type ListLeadsParams = {
     uncategorized?: boolean;
 };
 
+// Custom lead fields (ported from Factory23).
+export type LeadFieldType =
+    | "text"
+    | "textarea"
+    | "number"
+    | "date"
+    | "select"
+    | "multi_select"
+    | "checkbox"
+    | "url"
+    | "phone";
+
+export type LeadFieldStatus = "active" | "pending" | "declined" | "archived";
+
+export type LeadFieldOption = {
+    value: string;
+    label: string;
+};
+
+export type LeadCustomFieldValue = string | number | boolean | string[] | null;
+
+export type LeadCustomFields = Record<string, LeadCustomFieldValue>;
+
+export type LeadFieldUniversalRequestStatus = "pending" | "approved" | "declined" | null;
+
+export type LeadFieldDefinition = {
+    id: number;
+    company_id: number;
+    key: string;
+    label: string;
+    description?: string | null;
+    type: LeadFieldType;
+    options: LeadFieldOption[];
+    is_required: boolean;
+    show_on_create: boolean;
+    show_in_list: boolean;
+    is_universal: boolean;
+    universal_request_status?: LeadFieldUniversalRequestStatus;
+    status: LeadFieldStatus;
+    sort_order: number;
+    created_by_user_id?: number | null;
+    created_by?: { id: number; name: string } | null;
+    reviewed_by_user_id?: number | null;
+    reviewed_at?: string | null;
+    decline_reason?: string | null;
+    /** Pending universal requests only: leads that already carry this field. */
+    usage_count?: number | null;
+    created_at?: string;
+    updated_at?: string;
+};
+
+export type CreateLeadFieldPayload = {
+    company_id: number | string;
+    label: string;
+    type: LeadFieldType;
+    description?: string | null;
+    options?: Array<string | LeadFieldOption>;
+    is_required?: boolean;
+    make_universal?: boolean;
+    show_on_create?: boolean;
+    show_in_list?: boolean;
+};
+
+export type UpdateLeadFieldPayload = {
+    company_id?: number | string;
+    label?: string;
+    description?: string | null;
+    options?: Array<string | LeadFieldOption>;
+    is_required?: boolean;
+    is_universal?: boolean;
+    show_on_create?: boolean;
+    show_in_list?: boolean;
+};
+
 export type LeadsListData = {
     items: LeadApiItem[];
     pagination: PaginationData;
@@ -182,6 +257,7 @@ export type CreateLeadPayload = {
     last_interaction_at?: string | null;
     assigned_to_user_id?: number | null;
     meta?: Record<string, unknown> | null;
+    custom_fields?: LeadCustomFields | null;
 };
 
 export type UpdateLeadPayload = {
@@ -211,6 +287,7 @@ export type UpdateLeadPayload = {
     interests?: Array<{ id: number; name: string }>;
     channel?: string | null;
     meta?: Record<string, unknown> | null;
+    custom_fields?: LeadCustomFields | null;
 };
 
 export type AddLeadNotePayload = {
@@ -252,14 +329,17 @@ export type ImportLeadRow = {
     phone?: string;
     location?: string;
     company_name?: string;
+    company_email?: string;
     website?: string;
     position?: string;
+    industry?: string;
     profile_urls?: string | string[];
     source?: string;
     status?: string;
     priority?: ApiLeadPriority;
     budget_amount?: number | string;
     budget_currency?: string;
+    custom_fields?: Record<string, string>;
 };
 
 /** Resolve display amount from lead budget fields (falls back to legacy meta.value). */
@@ -288,6 +368,10 @@ export type FailedImportRow = {
     row_index: number;
     data: ImportLeadRow;
     errors: string[];
+    /** The same problems keyed by field ("email", "custom_fields.region"). */
+    field_errors?: Record<string, string>;
+    /** Failed on our side, not because of the row's values. */
+    server_error?: boolean;
 };
 
 export type SkippedImportRow = {
@@ -304,6 +388,8 @@ export type ImportLeadsResult = {
     skipped_count: number;
     failed_rows: FailedImportRow[];
     skipped_rows: SkippedImportRow[];
+    /** Leads created or updated by the import (for the same-company merge prompt). */
+    imported_lead_ids?: number[];
 };
 
 export type ImportPreviewDuplicateRow = {
@@ -326,6 +412,8 @@ export type ImportLeadsPayload = {
     pipeline_id: number | string;
     rows: ImportLeadRow[];
     duplicate_policy?: DuplicatePolicy;
+    /** Position of this batch in the original file, so row numbers match the file. */
+    row_offset?: number;
 };
 
 export type ExportLeadsParams = {
@@ -604,7 +692,27 @@ export function deleteCrmPipeline(
 export type CrmPreferences = {
     preferred_pipeline_id: number | null;
     company_default_pipeline_id: number | null;
+    /** Organisation switch (owners/admins): can anyone import leads from a file. */
+    bulk_import_enabled?: boolean;
 };
+
+export type CrmSettings = {
+    bulk_import_enabled: boolean;
+};
+
+export function updateCrmSettings(
+    payload: { company_id: number | string; bulk_import_enabled?: boolean },
+    token: string,
+    basePath: ApiRoleBasePath = "/admin"
+): Promise<ApiEnvelope<CrmSettings>> {
+    return apiRequest<CrmSettings>({
+        method: "PUT",
+        path: withBase(basePath, "/crm/settings"),
+        body: payload,
+        token,
+    });
+}
+
 
 export function getCrmPreferences(
     params: Pick<ListLeadsParams, "company_id">,
@@ -695,6 +803,88 @@ export function deleteCrmLabel(
     return apiRequest<{ deleted_label_id: number; deleted_leads_count: number; reassigned_to_label_slug?: string | null; reassigned_to_label_name?: string | null }>({
         method: "POST",
         path: withBase(basePath, `/crm/labels/${labelId}/delete`),
+        body: payload,
+        token,
+    });
+}
+
+export function listLeadFields(
+    params: Pick<ListLeadsParams, "company_id">,
+    token: string,
+    basePath: ApiRoleBasePath = "/admin"
+): Promise<ApiEnvelope<{ items: LeadFieldDefinition[] }>> {
+    const query = buildQuery({ company_id: params.company_id });
+    return apiRequest<{ items: LeadFieldDefinition[] }>({
+        method: "GET",
+        path: withBase(basePath, `/crm/lead-fields${query}`),
+        token,
+    });
+}
+
+export function createLeadField(
+    payload: CreateLeadFieldPayload,
+    token: string,
+    basePath: ApiRoleBasePath = "/admin"
+): Promise<ApiEnvelope<{ field: LeadFieldDefinition }>> {
+    return apiRequest<{ field: LeadFieldDefinition }>({
+        method: "POST",
+        path: withBase(basePath, "/crm/lead-fields"),
+        body: payload,
+        token,
+    });
+}
+
+export function updateLeadField(
+    fieldId: number | string,
+    payload: UpdateLeadFieldPayload,
+    token: string,
+    basePath: ApiRoleBasePath = "/admin"
+): Promise<ApiEnvelope<{ field: LeadFieldDefinition }>> {
+    return apiRequest<{ field: LeadFieldDefinition }>({
+        method: "PATCH",
+        path: withBase(basePath, `/crm/lead-fields/${fieldId}`),
+        body: payload,
+        token,
+    });
+}
+
+export function reviewLeadField(
+    fieldId: number | string,
+    action: "approve" | "decline" | "archive" | "restore",
+    payload: { company_id?: number | string; reason?: string },
+    token: string,
+    basePath: ApiRoleBasePath = "/admin"
+): Promise<ApiEnvelope<{ field: LeadFieldDefinition }>> {
+    return apiRequest<{ field: LeadFieldDefinition }>({
+        method: "POST",
+        path: withBase(basePath, `/crm/lead-fields/${fieldId}/${action}`),
+        body: payload,
+        token,
+    });
+}
+
+export function deleteLeadField(
+    fieldId: number | string,
+    payload: { company_id?: number | string },
+    token: string,
+    basePath: ApiRoleBasePath = "/admin"
+): Promise<ApiEnvelope<null>> {
+    const query = buildQuery({ company_id: payload.company_id });
+    return apiRequest<null>({
+        method: "DELETE",
+        path: withBase(basePath, `/crm/lead-fields/${fieldId}${query}`),
+        token,
+    });
+}
+
+export function reorderLeadFields(
+    payload: { company_id: number | string; ordered_ids: Array<number | string> },
+    token: string,
+    basePath: ApiRoleBasePath = "/admin"
+): Promise<ApiEnvelope<{ items: LeadFieldDefinition[] }>> {
+    return apiRequest<{ items: LeadFieldDefinition[] }>({
+        method: "POST",
+        path: withBase(basePath, "/crm/lead-fields/reorder"),
         body: payload,
         token,
     });

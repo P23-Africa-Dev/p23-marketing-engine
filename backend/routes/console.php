@@ -22,3 +22,11 @@ Schedule::command('legacy:reconcile --prune-missing')
 Schedule::command('social-listening:dispatch-due')
     ->dailyAt('03:00')
     ->withoutOverlapping(60);
+
+/*
+| CRM mailboxes — pull new mail for every connected account so lead
+| conversations stay current (sends are pushed immediately).
+*/
+Schedule::command('crm:sync-gmail')
+    ->everyTenMinutes()
+    ->withoutOverlapping(30);

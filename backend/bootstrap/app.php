@@ -7,6 +7,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Spatie\Permission\Exceptions\UnauthorizedException;
 use Spatie\Permission\Middleware\PermissionMiddleware;
 use Spatie\Permission\Middleware\RoleMiddleware;
@@ -53,5 +54,24 @@ return Application::configure(basePath: dirname(__DIR__))
                     'code' => 'forbidden',
                 ], 403);
             }
+        });
+
+        // CRM and mailbox endpoints (ported from Factory23) answer validation
+        // errors in their envelope: { success: false, message, data, errors },
+        // with every message joined so the dashboard toast shows the reason.
+        $exceptions->render(function (ValidationException $e, Request $request) {
+            if (! $request->is('api/v1/crm/*', 'api/v1/email-accounts', 'api/v1/email-accounts/*')) {
+                return null;
+            }
+
+            $errors = $e->errors();
+            $messages = collect($errors)->flatten()->filter()->values();
+
+            return response()->json([
+                'success' => false,
+                'message' => $messages->isNotEmpty() ? $messages->implode(' ') : 'The given data was invalid.',
+                'data' => null,
+                'errors' => $errors,
+            ], 422);
         });
     })->create();

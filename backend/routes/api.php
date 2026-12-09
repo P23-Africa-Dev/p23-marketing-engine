@@ -16,7 +16,11 @@ use App\Http\Controllers\Api\PasswordResetController;
 use App\Http\Controllers\Api\V1\ChatController;
 use App\Http\Controllers\Api\V1\CompanyController;
 use App\Http\Controllers\Api\V1\CountryController;
+use App\Http\Controllers\Api\V1\Crm\CrmEmailController;
+use App\Http\Controllers\Api\V1\Crm\LeadFieldController;
 use App\Http\Controllers\Api\V1\DiscoveryController;
+use App\Http\Controllers\Api\V1\EmailAccountController;
+use App\Http\Controllers\Api\V1\EmailAccountOAuthController;
 use App\Http\Controllers\Api\V1\GeoController;
 use App\Http\Controllers\Api\V1\IcpProfileController;
 use App\Http\Controllers\Api\V1\LeadFeedbackController;
@@ -26,6 +30,7 @@ use App\Http\Controllers\Api\V1\OutreachController;
 use App\Http\Controllers\Api\V1\OutreachSetupController;
 use App\Http\Controllers\Api\V1\RecentActivityController;
 use App\Http\Controllers\Api\V1\ReminderController;
+use App\Http\Controllers\Api\V1\ResendInboundWebhookController;
 use App\Http\Controllers\Api\V1\SignalTypeController;
 use App\Http\Controllers\Api\V1\SocialListeningController;
 use App\Http\Controllers\Api\V1\UsageController;
@@ -40,6 +45,18 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::get('/health', HealthController::class)->name('health');
+
+// Mailbox OAuth consent returns here (Google / Microsoft / Zoho); the signed
+// state carries the user, so no bearer token is needed.
+Route::get('/email-accounts/oauth/{provider}/callback', [EmailAccountOAuthController::class, 'callback'])
+    ->whereIn('provider', ['google', 'microsoft', 'zoho'])
+    ->middleware('throttle:api')
+    ->name('email-accounts.oauth.callback');
+
+// Resend inbound (email.received) for CRM reply routing; verified by signature.
+Route::post('/webhooks/resend/inbound', ResendInboundWebhookController::class)
+    ->middleware('throttle:api')
+    ->name('webhooks.resend.inbound');
 
 Route::prefix('auth')->name('auth.')->group(function () {
     Route::post('/login', [AuthController::class, 'login'])
@@ -275,9 +292,53 @@ Route::middleware(['auth:sanctum', 'active', 'role:admin|supervisor|staff', 'org
     Route::patch('/reminders/{id}', [ReminderController::class, 'update'])->whereNumber('id');
     Route::delete('/reminders/{id}', [ReminderController::class, 'destroy'])->whereNumber('id');
 
+    // Connected mailboxes (Factory23): Gmail, Microsoft 365, Zoho or IMAP/SMTP.
+    Route::prefix('email-accounts')->name('email-accounts.')->group(function () {
+        Route::get('/', [EmailAccountController::class, 'index'])->name('index');
+        Route::post('/', [EmailAccountController::class, 'store'])->middleware('throttle:api')->name('store');
+        Route::get('/oauth/{provider}/authorize', [EmailAccountOAuthController::class, 'authorize'])
+            ->whereIn('provider', ['google', 'microsoft', 'zoho'])->middleware('throttle:api')->name('oauth.authorize');
+        Route::get('/{account}', [EmailAccountController::class, 'show'])->whereNumber('account')->name('show');
+        Route::patch('/{account}', [EmailAccountController::class, 'update'])->whereNumber('account')->middleware('throttle:api')->name('update');
+        Route::delete('/{account}', [EmailAccountController::class, 'destroy'])->whereNumber('account')->middleware('throttle:api')->name('destroy');
+        Route::post('/{account}/test', [EmailAccountController::class, 'test'])->whereNumber('account')->middleware('throttle:api')->name('test');
+        Route::post('/{account}/refresh', [EmailAccountController::class, 'refresh'])->whereNumber('account')->middleware('throttle:api')->name('refresh');
+    });
+
     // CRM (envelope: { success, message, errors, data })
     Route::prefix('crm')->name('crm.')->controller(CrmController::class)->group(function () {
         Route::get('/discovery-pending', 'pending');
+
+        // Custom lead fields (Factory23): managers create/approve; staff propose.
+        Route::get('/lead-fields', [LeadFieldController::class, 'index'])->name('lead-fields.index');
+        Route::post('/lead-fields', [LeadFieldController::class, 'store'])->middleware('throttle:api')->name('lead-fields.store');
+        Route::post('/lead-fields/reorder', [LeadFieldController::class, 'reorder'])->middleware('throttle:api')->name('lead-fields.reorder');
+        Route::patch('/lead-fields/{leadField}', [LeadFieldController::class, 'update'])->middleware('throttle:api')->name('lead-fields.update');
+        Route::post('/lead-fields/{leadField}/approve', [LeadFieldController::class, 'approve'])->middleware('throttle:api')->name('lead-fields.approve');
+        Route::post('/lead-fields/{leadField}/decline', [LeadFieldController::class, 'decline'])->middleware('throttle:api')->name('lead-fields.decline');
+        Route::post('/lead-fields/{leadField}/archive', [LeadFieldController::class, 'archive'])->middleware('throttle:api')->name('lead-fields.archive');
+        Route::post('/lead-fields/{leadField}/restore', [LeadFieldController::class, 'restore'])->middleware('throttle:api')->name('lead-fields.restore');
+        Route::delete('/lead-fields/{leadField}', [LeadFieldController::class, 'destroy'])->middleware('throttle:api')->name('lead-fields.destroy');
+
+        // Lead email (Factory23): send, reply and sync through the user's connected mailbox.
+        Route::get('/emails/activity', [CrmEmailController::class, 'activity'])->name('emails.activity');
+        Route::get('/emails/attachments/{attachment}', [CrmEmailController::class, 'downloadAttachment'])->name('emails.attachments.download');
+        Route::get('/emails/gmail/labels', [CrmEmailController::class, 'listLabels'])->name('emails.gmail.labels.index');
+        Route::post('/emails/gmail/labels', [CrmEmailController::class, 'createLabel'])->middleware('throttle:api')->name('emails.gmail.labels.store');
+        Route::patch('/emails/gmail/labels/{label}', [CrmEmailController::class, 'updateLabel'])->middleware('throttle:api')->name('emails.gmail.labels.update');
+        Route::delete('/emails/gmail/labels/{label}', [CrmEmailController::class, 'destroyLabel'])->middleware('throttle:api')->name('emails.gmail.labels.destroy');
+        Route::get('/leads/{lead}/emails', [CrmEmailController::class, 'index'])->whereNumber('lead')->name('leads.emails.index');
+        Route::get('/leads/{lead}/emails/threads/{thread}', [CrmEmailController::class, 'showThread'])->whereNumber('lead')->name('leads.emails.threads.show');
+        Route::post('/leads/{lead}/emails/send', [CrmEmailController::class, 'send'])->whereNumber('lead')->middleware('throttle:api')->name('leads.emails.send');
+        Route::post('/leads/{lead}/emails/threads/{thread}/reply', [CrmEmailController::class, 'reply'])->whereNumber('lead')->middleware('throttle:api')->name('leads.emails.reply');
+        Route::patch('/leads/{lead}/emails/messages/{message}/read', [CrmEmailController::class, 'markRead'])->whereNumber('lead')->name('leads.emails.messages.read');
+        Route::patch('/leads/{lead}/emails/messages/{message}/unread', [CrmEmailController::class, 'markUnread'])->whereNumber('lead')->name('leads.emails.messages.unread');
+        Route::post('/leads/{lead}/emails/messages/{message}/move', [CrmEmailController::class, 'moveMessage'])->whereNumber('lead')->middleware('throttle:api')->name('leads.emails.messages.move');
+        Route::post('/leads/{lead}/emails/messages/{message}/labels', [CrmEmailController::class, 'modifyLabels'])->whereNumber('lead')->middleware('throttle:api')->name('leads.emails.messages.labels');
+        Route::delete('/leads/{lead}/emails/messages/{message}', [CrmEmailController::class, 'destroy'])->whereNumber('lead')->name('leads.emails.messages.destroy');
+        Route::post('/leads/{lead}/emails/attachments', [CrmEmailController::class, 'uploadAttachment'])->whereNumber('lead')->middleware('throttle:api')->name('leads.emails.attachments.upload');
+
+        Route::put('/settings', 'updateSettings');
         Route::post('/leads/from-discovery', 'saveDiscovery')->middleware('throttle:30,1');
         Route::post('/leads/from-social-signal', 'saveSignals')->middleware('throttle:30,1');
 

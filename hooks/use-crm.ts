@@ -52,6 +52,16 @@ import {
     type PaginationData,
     type PipelineSnapshot,
     type UpdateLeadPayload,
+    updateCrmSettings,
+    listLeadFields,
+    createLeadField,
+    updateLeadField,
+    reviewLeadField,
+    deleteLeadField,
+    reorderLeadFields,
+    type LeadFieldDefinition,
+    type CreateLeadFieldPayload,
+    type UpdateLeadFieldPayload,
 } from "@/lib/api/crm";
 const SAVED_LOCATION_KEYS = { all: ["saved-locations"] as const };
 import { mergeLeadPages } from "@/lib/crm/lead-visibility";
@@ -69,6 +79,8 @@ export const CRM_KEYS = {
         ["crm", "pipeline", basePath, companyId] as const,
     pipelines: (companyId: number | string | undefined, basePath: ApiRoleBasePath) =>
         ["crm", "pipelines", basePath, companyId] as const,
+    leadFields: (companyId: number | string | undefined, basePath: ApiRoleBasePath) =>
+        ["crm", "lead-fields", basePath, companyId] as const,
     labels: (companyId: number | string | undefined, basePath: ApiRoleBasePath) =>
         ["crm", "labels", basePath, companyId] as const,
     agentUploadsOverview: (companyId: number | string | undefined, basePath: ApiRoleBasePath) =>
@@ -718,3 +730,128 @@ export function useCrmLeadsExport(
     });
 }
 
+/** Owners/admins: organisation-wide CRM settings (bulk import on/off). */
+export function useUpdateCrmSettings(basePath: ApiRoleBasePath = "/admin") {
+    const queryClient = useQueryClient();
+    const token = typeof window !== "undefined" ? getAuthTokenFromDocument() : "";
+
+    return useMutation({
+        mutationFn: (payload: { company_id: number | string; bulk_import_enabled?: boolean }) =>
+            updateCrmSettings(payload, token, basePath),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: CRM_KEYS.all });
+        },
+    });
+}
+export function useLeadFields(
+    companyId: number | string | undefined,
+    basePath: ApiRoleBasePath = "/admin",
+) {
+    const token = typeof window !== "undefined" ? getAuthTokenFromDocument() : "";
+
+    return useQuery({
+        queryKey: CRM_KEYS.leadFields(companyId, basePath),
+        queryFn: async (): Promise<LeadFieldDefinition[]> => {
+            const res = await listLeadFields({ company_id: companyId }, token, basePath);
+            return res.data.items;
+        },
+        enabled: hasActiveApiSession(token) && !!companyId,
+        staleTime: 1000 * 60,
+    });
+}
+
+export function useCreateLeadField(
+    options?: { onSuccess?: (field: LeadFieldDefinition) => void },
+    basePath: ApiRoleBasePath = "/admin",
+) {
+    const queryClient = useQueryClient();
+    const token = typeof window !== "undefined" ? getAuthTokenFromDocument() : "";
+
+    return useMutation({
+        mutationFn: (payload: CreateLeadFieldPayload) => createLeadField(payload, token, basePath),
+        onSuccess: (res) => {
+            queryClient.invalidateQueries({ queryKey: CRM_KEYS.all });
+            options?.onSuccess?.(res.data.field);
+        },
+    });
+}
+
+export function useUpdateLeadField(
+    options?: { onSuccess?: (field: LeadFieldDefinition) => void },
+    basePath: ApiRoleBasePath = "/admin",
+) {
+    const queryClient = useQueryClient();
+    const token = typeof window !== "undefined" ? getAuthTokenFromDocument() : "";
+
+    return useMutation({
+        mutationFn: ({ fieldId, payload }: { fieldId: number | string; payload: UpdateLeadFieldPayload }) =>
+            updateLeadField(fieldId, payload, token, basePath),
+        onSuccess: (res) => {
+            queryClient.invalidateQueries({ queryKey: CRM_KEYS.all });
+            options?.onSuccess?.(res.data.field);
+        },
+    });
+}
+
+export function useReviewLeadField(
+    options?: { onSuccess?: (field: LeadFieldDefinition) => void },
+    basePath: ApiRoleBasePath = "/admin",
+) {
+    const queryClient = useQueryClient();
+    const token = typeof window !== "undefined" ? getAuthTokenFromDocument() : "";
+
+    return useMutation({
+        mutationFn: ({
+            fieldId,
+            action,
+            payload,
+        }: {
+            fieldId: number | string;
+            action: "approve" | "decline" | "archive" | "restore";
+            payload: { company_id?: number | string; reason?: string };
+        }) => reviewLeadField(fieldId, action, payload, token, basePath),
+        onSuccess: (res) => {
+            queryClient.invalidateQueries({ queryKey: CRM_KEYS.all });
+            options?.onSuccess?.(res.data.field);
+        },
+    });
+}
+
+export function useDeleteLeadField(
+    options?: { onSuccess?: () => void },
+    basePath: ApiRoleBasePath = "/admin",
+) {
+    const queryClient = useQueryClient();
+    const token = typeof window !== "undefined" ? getAuthTokenFromDocument() : "";
+
+    return useMutation({
+        mutationFn: ({
+            fieldId,
+            payload,
+        }: {
+            fieldId: number | string;
+            payload: { company_id?: number | string };
+        }) => deleteLeadField(fieldId, payload, token, basePath),
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: CRM_KEYS.all });
+            options?.onSuccess?.();
+        },
+    });
+}
+
+export function useReorderLeadFields(
+    options?: { onSuccess?: (fields: LeadFieldDefinition[]) => void },
+    basePath: ApiRoleBasePath = "/admin",
+) {
+    const queryClient = useQueryClient();
+    const token = typeof window !== "undefined" ? getAuthTokenFromDocument() : "";
+
+    return useMutation({
+        mutationFn: (payload: { company_id: number | string; ordered_ids: Array<number | string> }) =>
+            reorderLeadFields(payload, token, basePath),
+        onSuccess: (res) => {
+            queryClient.invalidateQueries({ queryKey: CRM_KEYS.all });
+            options?.onSuccess?.(res.data.items);
+        },
+    });
+}

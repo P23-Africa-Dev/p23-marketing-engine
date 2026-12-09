@@ -1,6 +1,6 @@
 "use client";
 
-import { apiRequest, ApiEnvelope } from "./onboarding";
+import { apiRequest, type ApiEnvelope } from "./crm-module-request";
 import type { ApiRoleBasePath } from "./crm";
 
 export type EmailRecipient = {

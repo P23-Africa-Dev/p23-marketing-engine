@@ -20,6 +20,7 @@ import { getActiveCompanyContext } from "@/lib/company-context";
 import {
   useCrmAssignees,
   useDeleteLead,
+  useLeadFields,
   useLeads,
   useUpdateLead,
 } from "@/hooks/use-crm";
@@ -36,6 +37,7 @@ import {
   type CrmLeadStage,
 } from "@/lib/crm/stages";
 import { formatLeadBudgetDisplay, resolveLeadBudgetAmount, type LeadApiItem } from "@/lib/api/crm";
+import { formatCustomFieldValue, readCustomFields } from "@/lib/crm/custom-fields";
 import { AddLeadModal } from "@/components/crm/add-lead-modal";
 import { BulkActionsBar } from "@/components/crm/bulk-actions-bar";
 import { CrmDuplicatesButton } from "@/components/crm/crm-duplicates-button";
@@ -74,6 +76,17 @@ export default function AllLeadsPage() {
     }, 300);
     return () => clearTimeout(timer);
   }, [searchInput, filters.search, updateParams]);
+
+  // Shared custom lead fields marked "show in list" become extra columns.
+  const { data: leadFields = [] } = useLeadFields(companyId ?? undefined, "/admin");
+  const listCustomFields = useMemo(
+    () => leadFields.filter((field) => field.status === "active" && field.is_universal && field.show_in_list),
+    [leadFields],
+  );
+  const listGridStyle = {
+    "--lead-grid": `40px 1.5fr 1.2fr 1.1fr 0.9fr 1fr 0.9fr${" minmax(110px,1fr)".repeat(listCustomFields.length)} 96px`,
+    minWidth: listCustomFields.length > 0 ? `${900 + listCustomFields.length * 120}px` : undefined,
+  } as React.CSSProperties;
 
   const { data, isLoading, isFetching, isError, refetch } = useLeads(
     {
@@ -311,7 +324,7 @@ export default function AllLeadsPage() {
             </div>
 
             {/* Column Headers */}
-            <div className="hidden md:grid grid-cols-[40px_1.5fr_1.2fr_1.1fr_0.9fr_1fr_0.9fr_96px] gap-3 px-6 py-3 text-[11px] font-bold uppercase tracking-wider text-gray-400 border-b border-gray-100">
+            <div style={listGridStyle} className="hidden md:grid md:[grid-template-columns:var(--lead-grid)] gap-3 px-6 py-3 text-[11px] font-bold uppercase tracking-wider text-gray-400 border-b border-gray-100">
               <div />
               <div>Lead</div>
               <div>Company</div>
@@ -319,6 +332,9 @@ export default function AllLeadsPage() {
               <div>Value</div>
               <div>Owner</div>
               <div>Source</div>
+              {listCustomFields.map((field) => (
+                <div key={field.id} className="truncate" title={field.label}>{field.label}</div>
+              ))}
               <div className="text-center">Actions</div>
             </div>
 
@@ -349,7 +365,8 @@ export default function AllLeadsPage() {
                     <div
                       key={lead.id}
                       onClick={() => openLeadDrawer(lead.id)}
-                      className={`se-list-row ${isSelected ? "se-table-row-active" : ""} grid grid-cols-1 md:grid-cols-[40px_1.5fr_1.2fr_1.1fr_0.9fr_1fr_0.9fr_96px] gap-2 md:gap-3 items-center px-3 py-3 rounded-2xl mb-1.5 transition-all cursor-pointer`}
+                      style={listGridStyle}
+                      className={`se-list-row ${isSelected ? "se-table-row-active" : ""} grid grid-cols-1 md:[grid-template-columns:var(--lead-grid)] gap-2 md:gap-3 items-center px-3 py-3 rounded-2xl mb-1.5 transition-all cursor-pointer`}
                     >
                       <div
                         className="flex items-center justify-center"
@@ -424,6 +441,16 @@ export default function AllLeadsPage() {
                       <span className="text-[12px] opacity-75 truncate">
                         {getSourceLabel(lead.source)}
                       </span>
+
+                      {listCustomFields.map((field) => {
+                        const value = formatCustomFieldValue(field, readCustomFields(lead.custom_fields)[field.key]);
+                        return (
+                          <span key={field.id} className="text-[12px] opacity-75 truncate" title={value}>
+                            <span className="md:hidden font-semibold">{field.label}: </span>
+                            {value || "—"}
+                          </span>
+                        );
+                      })}
 
                       <div
                         className="flex items-center justify-center gap-1.5"

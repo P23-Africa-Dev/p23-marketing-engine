@@ -117,6 +117,29 @@ The scheduler runs `social-listening:dispatch-due` daily at 03:00. Outreach is
 draft-only (no sending domain/inboxes). Deploys recreate `marketing-engine-queue`
 automatically once it is in the compose file.
 
+## CRM mailboxes, custom lead fields and CRM settings
+
+Ported from Factory23. Users connect a mailbox in **Settings → Email accounts**
+(Gmail, Microsoft 365, Zoho or IMAP/SMTP) and email leads from the lead drawer's
+**Emails** tab. Custom lead fields and the bulk-import switch live in
+**Settings → CRM**.
+
+- `env/marketing.env` holds `GOOGLE_MAIL_CLIENT_ID/SECRET`, `MICROSOFT_MAIL_*` and
+  `ZOHO_MAIL_*` (the OAuth apps shared with Factory23). Each provider must list this
+  API's callback as an authorized redirect URI:
+  - Google Cloud Console → OAuth client → Authorized redirect URIs:
+    `https://api.marketing.p23africa.com/api/v1/email-accounts/oauth/google/callback`
+  - Microsoft Entra → App registration → Authentication → Web redirect URIs:
+    `https://api.marketing.p23africa.com/api/v1/email-accounts/oauth/microsoft/callback`
+  - Zoho API Console → client → Authorized Redirect URIs:
+    `https://api.marketing.p23africa.com/api/v1/email-accounts/oauth/zoho/callback`
+- IMAP/SMTP mailboxes work without OAuth. DigitalOcean blocks outbound SMTP
+  (25/465/587), so those accounts send through the platform mailer (Resend) as
+  "<Name> via P23 Africa" with Reply-To set to the user; IMAP (993) syncs replies.
+- `marketing-queue` consumes `email-sync,default,email-attachments` (timeout 300 s);
+  the scheduler runs `crm:sync-gmail` every 10 minutes.
+- The image builds the PHP `imap` extension (Debian Bookworm).
+
 ## Rollback
 
 Backups are taken before every manual change: `docker-compose.yml.bak-marketing-*`,

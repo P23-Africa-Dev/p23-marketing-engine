@@ -74,6 +74,7 @@ class CrmController extends Controller
             'primary_interest' => ['sometimes', 'nullable', 'array'],
             'interests' => ['sometimes', 'nullable', 'array'],
             'summary' => ['sometimes', 'nullable', 'string', 'max:5000'],
+            'custom_fields' => ['sometimes', 'nullable', 'array'],
             'company_id' => ['sometimes'],
         ];
     }
@@ -324,7 +325,16 @@ class CrmController extends Controller
         return $this->ok([
             'preferred_pipeline_id' => $this->crm->preferredPipelineId($request->user()),
             'company_default_pipeline_id' => $this->crm->pipelines()->where('is_default', true)->value('id'),
+            'bulk_import_enabled' => $this->crm->bulkImportEnabled(),
         ]);
+    }
+
+    /** PUT /crm/settings — owners and admins switch bulk import on or off. */
+    public function updateSettings(Request $request): JsonResponse
+    {
+        $data = $request->validate(['bulk_import_enabled' => ['sometimes', 'boolean']]);
+
+        return $this->ok($this->crm->updateSettings($request->user(), $data), 200, 'CRM settings updated.');
     }
 
     public function setPreferredPipeline(Request $request): JsonResponse

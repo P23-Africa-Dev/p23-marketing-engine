@@ -22,7 +22,7 @@ class CrmLead extends Model
     public const RECOVERY_STATUSES = ['eligible', 'in_progress', 'recovered', 'exhausted'];
 
     protected $fillable = [
-        'organization_id', 'pipeline_id', 'discovery_lead_id', 'social_signal_id', 'created_by_user_id',
+        'organization_id', 'company_id', 'pipeline_id', 'discovery_lead_id', 'social_signal_id', 'created_by_user_id',
         'assigned_to_user_id', 'name', 'email', 'phone', 'location', 'company_name', 'company_email',
         'website', 'position', 'industry', 'profile_urls', 'source', 'capture_method', 'channel', 'status',
         'priority', 'budget_amount', 'budget_currency', 'next_action', 'last_interaction',
@@ -100,6 +100,20 @@ class CrmLead extends Model
 
             $lead->last_activity_at ??= now();
         });
+    }
+
+    /**
+     * Factory23-compatible alias: the ported CRM email code reads
+     * $lead->company_id, which here is the workspace organization.
+     */
+    public function getCompanyIdAttribute(): int
+    {
+        return (int) $this->organization_id;
+    }
+
+    public function setCompanyIdAttribute(mixed $value): void
+    {
+        $this->attributes['organization_id'] = (int) $value;
     }
 
     public function pipeline(): BelongsTo

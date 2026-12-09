@@ -14,6 +14,9 @@
         <testsuite name="SalesEngine">
             <directory>tests/SalesEngine</directory>
         </testsuite>
+        <testsuite name="Factory23">
+            <directory>tests/Factory23</directory>
+        </testsuite>
     </testsuites>
     <source>
         <include>
