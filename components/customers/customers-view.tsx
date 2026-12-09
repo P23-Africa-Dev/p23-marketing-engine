@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Check,
@@ -121,6 +121,36 @@ export function CustomersView() {
   const [countryFilter, setCountryFilter] = useState<string>("All");
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
+
+  const [mobileDetailsOpen, setMobileDetailsOpen] = useState(false);
+  const detailsDialogRef = useRef<HTMLDialogElement>(null);
+  const swipeStartY = useRef<number | null>(null);
+
+  function selectCustomer(id: string) {
+    setSelectedId(id);
+    if (window.matchMedia("(max-width: 639px)").matches) {
+      setMobileDetailsOpen(true);
+    }
+  }
+
+  useEffect(() => {
+    if (!mobileDetailsOpen) return;
+    const dialog = detailsDialogRef.current;
+    if (!dialog) return;
+    dialog.showModal();
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const media = window.matchMedia("(max-width: 639px)");
+    const closeOnDesktop = () => {
+      if (!media.matches) setMobileDetailsOpen(false);
+    };
+    media.addEventListener("change", closeOnDesktop);
+    return () => {
+      dialog.close();
+      document.body.style.overflow = previousOverflow;
+      media.removeEventListener("change", closeOnDesktop);
+    };
+  }, [mobileDetailsOpen]);
 
   // Interactive Modals & Toast
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -392,6 +422,224 @@ export function CustomersView() {
 
   const metrics = INITIAL_CUSTOMERS_METRICS;
 
+  const customerInspector = selectedCustomer ? (
+          <div
+            className="p23-bento-card p-5 space-y-5"
+            data-testid="customer-inspector-card"
+          >
+            {/* Inspector Header */}
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div
+                  className="w-11 h-11 rounded-2xl flex items-center justify-center text-xs font-bold shrink-0"
+                  style={{
+                    backgroundColor: selectedCustomer.avatarBg,
+                    color: selectedCustomer.avatarText,
+                  }}
+                >
+                  {selectedCustomer.initials}
+                </div>
+                <div className="min-w-0">
+                  <h2
+                    className="text-[16px] font-bold text-[#070b16] truncate"
+                    data-testid="inspector-customer-name"
+                  >
+                    {selectedCustomer.name}
+                  </h2>
+                  <p className="text-[11.5px] text-[#64748b] truncate mt-0.5">
+                    {selectedCustomer.industry} · {selectedCustomer.city},{" "}
+                    {selectedCustomer.country} · since {selectedCustomer.sinceLabel}
+                  </p>
+                </div>
+              </div>
+
+              <StatusBadge status={selectedCustomer.status} />
+            </div>
+
+            {/* Lifetime Value Hero Gradient Box */}
+            <div className="p23-hero-revenue-card p-4.5 space-y-3">
+              <div>
+                <span
+                  className="text-[11.5px] font-semibold"
+                  style={{ color: "var(--p23-hero-text)" }}
+                >
+                  Lifetime value
+                </span>
+                <div
+                  className="text-[30px] font-extrabold tracking-tight leading-tight mt-0.5 tabular-nums"
+                  style={{ color: "var(--p23-hero-text)" }}
+                  data-testid="inspector-ltv"
+                >
+                  {selectedCustomer.lifetimeValueFormatted}
+                </div>
+                <p
+                  className="text-[11.5px] font-medium mt-0.5"
+                  style={{ color: "var(--p23-hero-subtext)" }}
+                >
+                  {selectedCustomer.ltvDelta90dFormatted}
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2 pt-0.5">
+                <button
+                  type="button"
+                  onClick={() => { setMobileDetailsOpen(false); setNewDealOpen(true); }}
+                  data-testid="inspector-new-deal-btn"
+                  className="px-3.5 py-1.5 rounded-full text-xs font-semibold transition-transform active:scale-95 cursor-pointer"
+                  style={{
+                    backgroundColor: "#0c1116",
+                    color: "#ffffff",
+                  }}
+                >
+                  New deal
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setMobileDetailsOpen(false); setLogActivityOpen(true); }}
+                  data-testid="inspector-log-activity-btn"
+                  className="px-3.5 py-1.5 rounded-full text-xs font-semibold transition-transform active:scale-95 cursor-pointer"
+                  style={{
+                    backgroundColor: "rgba(255, 255, 255, 0.42)",
+                    color: "#0c1116",
+                    border: "1px solid rgba(12, 17, 22, 0.14)",
+                  }}
+                >
+                  Log activity
+                </button>
+              </div>
+            </div>
+
+            {/* 3 Mini Stat Boxes: DEALS WON, OPEN OPPS, HEALTH */}
+            <div className="grid grid-cols-3 gap-2.5">
+              <div className="rounded-xl bg-[#f8fafc] border border-slate-200/70 p-3">
+                <span className="block text-[9.5px] font-bold uppercase tracking-wider text-[#94a3b8]">
+                  DEALS WON
+                </span>
+                <span className="block text-xl font-extrabold text-[#070b16] mt-1 tabular-nums">
+                  {selectedCustomer.dealsWon}
+                </span>
+              </div>
+
+              <div className="rounded-xl bg-[#f8fafc] border border-slate-200/70 p-3">
+                <span className="block text-[9.5px] font-bold uppercase tracking-wider text-[#94a3b8]">
+                  OPEN OPPS
+                </span>
+                <span className="block text-xl font-extrabold text-[#070b16] mt-1 tabular-nums">
+                  {selectedCustomer.openOpps}
+                </span>
+              </div>
+
+              <div className="rounded-xl bg-[#f8fafc] border border-slate-200/70 p-3">
+                <span className="block text-[9.5px] font-bold uppercase tracking-wider text-[#94a3b8]">
+                  HEALTH
+                </span>
+                <span
+                  className={`block text-xl font-extrabold mt-1 tabular-nums ${
+                    selectedCustomer.healthScore >= 70
+                      ? "text-[#15803d]"
+                      : selectedCustomer.healthScore >= 50
+                      ? "text-[#b45309]"
+                      : "text-[#be123c]"
+                  }`}
+                >
+                  {selectedCustomer.healthScore}
+                </span>
+              </div>
+            </div>
+
+            {/* ENGINES */}
+            <div>
+              <h3 className="text-[10px] font-bold uppercase tracking-[0.1em] text-[#94a3b8] mb-2">
+                ENGINES
+              </h3>
+              <div className="flex flex-wrap items-center gap-2">
+                {selectedCustomer.engines.map((eng) => (
+                  <EnginePill key={eng} engine={eng} />
+                ))}
+              </div>
+            </div>
+
+            {/* RECENT TIMELINE */}
+            <div>
+              <h3 className="text-[10px] font-bold uppercase tracking-[0.1em] text-[#94a3b8] mb-3">
+                RECENT TIMELINE
+              </h3>
+              <div className="space-y-3">
+                {selectedCustomer.timeline.map((item) => (
+                  <div
+                    key={item.id}
+                    className="flex items-start justify-between gap-3"
+                  >
+                    <div className="flex items-start gap-2.5 min-w-0">
+                      <span
+                        className="w-2 h-2 rounded-full mt-1.5 shrink-0"
+                        style={{ backgroundColor: item.dotColor }}
+                      />
+                      <div className="min-w-0">
+                        <p className="text-[12.5px] font-semibold text-[#070b16] leading-snug">
+                          {item.title}
+                        </p>
+                        <p className="text-[11px] text-[#64748b] mt-0.5">
+                          {item.subtitle}
+                        </p>
+                      </div>
+                    </div>
+                    <span className="text-[11px] text-[#94a3b8] shrink-0">
+                      {item.relativeTime}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* KEY CONTACTS */}
+            <div>
+              <h3 className="text-[10px] font-bold uppercase tracking-[0.1em] text-[#94a3b8] mb-2.5">
+                KEY CONTACTS
+              </h3>
+              <div className="space-y-2">
+                {selectedCustomer.contacts.map((contact) => (
+                  <div
+                    key={contact.id}
+                    className="flex items-center justify-between gap-3 p-2.5 rounded-2xl bg-[#f8fafc] border border-slate-200/70"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div
+                        className="w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0"
+                        style={{
+                          backgroundColor: contact.avatarBg,
+                          color: contact.avatarText,
+                        }}
+                      >
+                        {contact.initials}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-[12.5px] font-bold text-[#070b16] truncate">
+                          {contact.name}
+                        </p>
+                        <p className="text-[11px] text-[#64748b] truncate">
+                          {contact.role}
+                        </p>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        showToast(`Opened email composer for ${contact.name} (${contact.email})`)
+                      }
+                      aria-label={`Email ${contact.name}`}
+                      className="w-8 h-8 rounded-lg bg-white border border-slate-200/90 flex items-center justify-center text-slate-600 hover:text-[#070b16] hover:border-slate-300 transition-colors cursor-pointer shrink-0"
+                    >
+                      <Mail className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+  ) : null;
+
   return (
     <div
       className="se-workspace customers-workspace min-h-[calc(100vh-76px)] pt-4 select-none"
@@ -506,7 +754,7 @@ export function CustomersView() {
           </div>
         </section>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="customers-metrics-grid grid grid-cols-2 gap-3 sm:gap-4">
           <section data-testid="kpi-active-accounts" className="customers-metric-card p23-bento-card p-4 flex flex-col justify-between gap-2.5 min-h-[126px]">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-xs font-medium text-white/70">Active Accounts</h2>
@@ -729,7 +977,16 @@ export function CustomersView() {
                   return (
                     <tr
                       key={cust.id}
-                      onClick={() => setSelectedId(cust.id)}
+                      onClick={() => selectCustomer(cust.id)}
+                      tabIndex={0}
+                      aria-label={`View details for ${cust.name}`}
+                      onKeyDown={(event) => {
+                        if (event.target !== event.currentTarget) return;
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          selectCustomer(cust.id);
+                        }
+                      }}
                       data-testid={`customer-row-${cust.id}`}
                       className={`group transition-colors cursor-pointer ${
                         isSelected
@@ -742,7 +999,7 @@ export function CustomersView() {
                         onClick={(e) => {
                           e.stopPropagation();
                           toggleCheckRow(cust.id);
-                          setSelectedId(cust.id);
+                          selectCustomer(cust.id);
                         }}
                       >
                         <button
@@ -917,222 +1174,36 @@ export function CustomersView() {
         </div>
 
         {/* RIGHT: SELECTED CUSTOMER INSPECTOR CARD (4 cols) */}
-        {selectedCustomer && (
-          <div
-            className="p23-bento-card xl:col-span-4 p-5 space-y-5"
-            data-testid="customer-inspector-card"
+        <div className="hidden sm:block xl:col-span-4">{customerInspector}</div>
+        {mobileDetailsOpen && (
+          <dialog
+            ref={detailsDialogRef}
+            className="customers-details-sheet"
+            aria-label={`Customer details: ${selectedCustomer.name}`}
+            onCancel={() => setMobileDetailsOpen(false)}
+            onClose={() => setMobileDetailsOpen(false)}
+            onClick={(event) => {
+              if (event.target === event.currentTarget) setMobileDetailsOpen(false);
+            }}
           >
-            {/* Inspector Header */}
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-3 min-w-0">
-                <div
-                  className="w-11 h-11 rounded-2xl flex items-center justify-center text-xs font-bold shrink-0"
-                  style={{
-                    backgroundColor: selectedCustomer.avatarBg,
-                    color: selectedCustomer.avatarText,
-                  }}
-                >
-                  {selectedCustomer.initials}
-                </div>
-                <div className="min-w-0">
-                  <h2
-                    className="text-[16px] font-bold text-[#070b16] truncate"
-                    data-testid="inspector-customer-name"
-                  >
-                    {selectedCustomer.name}
-                  </h2>
-                  <p className="text-[11.5px] text-[#64748b] truncate mt-0.5">
-                    {selectedCustomer.industry} · {selectedCustomer.city},{" "}
-                    {selectedCustomer.country} · since {selectedCustomer.sinceLabel}
-                  </p>
-                </div>
+            <div className="customers-details-sheet-content">
+              <div className="customers-sheet-handle"
+                onTouchStart={(event) => { swipeStartY.current = event.touches[0].clientY; }}
+                onTouchEnd={(event) => {
+                  if (swipeStartY.current !== null && event.changedTouches[0].clientY - swipeStartY.current > 60) {
+                    setMobileDetailsOpen(false);
+                  }
+                  swipeStartY.current = null;
+                }}
+              >
+                <span className="mx-auto h-1 w-10 rounded-full bg-slate-300" aria-hidden="true" />
+                <button type="button" autoFocus aria-label="Close customer details"
+                  className="absolute right-3 top-2 p-2 rounded-full bg-slate-100 text-slate-600"
+                  onClick={() => setMobileDetailsOpen(false)}><X size={18} /></button>
               </div>
-
-              <StatusBadge status={selectedCustomer.status} />
+              {customerInspector}
             </div>
-
-            {/* Lifetime Value Hero Gradient Box */}
-            <div className="p23-hero-revenue-card p-4.5 space-y-3">
-              <div>
-                <span
-                  className="text-[11.5px] font-semibold"
-                  style={{ color: "var(--p23-hero-text)" }}
-                >
-                  Lifetime value
-                </span>
-                <div
-                  className="text-[30px] font-extrabold tracking-tight leading-tight mt-0.5 tabular-nums"
-                  style={{ color: "var(--p23-hero-text)" }}
-                  data-testid="inspector-ltv"
-                >
-                  {selectedCustomer.lifetimeValueFormatted}
-                </div>
-                <p
-                  className="text-[11.5px] font-medium mt-0.5"
-                  style={{ color: "var(--p23-hero-subtext)" }}
-                >
-                  {selectedCustomer.ltvDelta90dFormatted}
-                </p>
-              </div>
-
-              <div className="flex items-center gap-2 pt-0.5">
-                <button
-                  type="button"
-                  onClick={() => setNewDealOpen(true)}
-                  data-testid="inspector-new-deal-btn"
-                  className="px-3.5 py-1.5 rounded-full text-xs font-semibold transition-transform active:scale-95 cursor-pointer"
-                  style={{
-                    backgroundColor: "#0c1116",
-                    color: "#ffffff",
-                  }}
-                >
-                  New deal
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setLogActivityOpen(true)}
-                  data-testid="inspector-log-activity-btn"
-                  className="px-3.5 py-1.5 rounded-full text-xs font-semibold transition-transform active:scale-95 cursor-pointer"
-                  style={{
-                    backgroundColor: "rgba(255, 255, 255, 0.42)",
-                    color: "#0c1116",
-                    border: "1px solid rgba(12, 17, 22, 0.14)",
-                  }}
-                >
-                  Log activity
-                </button>
-              </div>
-            </div>
-
-            {/* 3 Mini Stat Boxes: DEALS WON, OPEN OPPS, HEALTH */}
-            <div className="grid grid-cols-3 gap-2.5">
-              <div className="rounded-xl bg-[#f8fafc] border border-slate-200/70 p-3">
-                <span className="block text-[9.5px] font-bold uppercase tracking-wider text-[#94a3b8]">
-                  DEALS WON
-                </span>
-                <span className="block text-xl font-extrabold text-[#070b16] mt-1 tabular-nums">
-                  {selectedCustomer.dealsWon}
-                </span>
-              </div>
-
-              <div className="rounded-xl bg-[#f8fafc] border border-slate-200/70 p-3">
-                <span className="block text-[9.5px] font-bold uppercase tracking-wider text-[#94a3b8]">
-                  OPEN OPPS
-                </span>
-                <span className="block text-xl font-extrabold text-[#070b16] mt-1 tabular-nums">
-                  {selectedCustomer.openOpps}
-                </span>
-              </div>
-
-              <div className="rounded-xl bg-[#f8fafc] border border-slate-200/70 p-3">
-                <span className="block text-[9.5px] font-bold uppercase tracking-wider text-[#94a3b8]">
-                  HEALTH
-                </span>
-                <span
-                  className={`block text-xl font-extrabold mt-1 tabular-nums ${
-                    selectedCustomer.healthScore >= 70
-                      ? "text-[#15803d]"
-                      : selectedCustomer.healthScore >= 50
-                      ? "text-[#b45309]"
-                      : "text-[#be123c]"
-                  }`}
-                >
-                  {selectedCustomer.healthScore}
-                </span>
-              </div>
-            </div>
-
-            {/* ENGINES */}
-            <div>
-              <h3 className="text-[10px] font-bold uppercase tracking-[0.1em] text-[#94a3b8] mb-2">
-                ENGINES
-              </h3>
-              <div className="flex flex-wrap items-center gap-2">
-                {selectedCustomer.engines.map((eng) => (
-                  <EnginePill key={eng} engine={eng} />
-                ))}
-              </div>
-            </div>
-
-            {/* RECENT TIMELINE */}
-            <div>
-              <h3 className="text-[10px] font-bold uppercase tracking-[0.1em] text-[#94a3b8] mb-3">
-                RECENT TIMELINE
-              </h3>
-              <div className="space-y-3">
-                {selectedCustomer.timeline.map((item) => (
-                  <div
-                    key={item.id}
-                    className="flex items-start justify-between gap-3"
-                  >
-                    <div className="flex items-start gap-2.5 min-w-0">
-                      <span
-                        className="w-2 h-2 rounded-full mt-1.5 shrink-0"
-                        style={{ backgroundColor: item.dotColor }}
-                      />
-                      <div className="min-w-0">
-                        <p className="text-[12.5px] font-semibold text-[#070b16] leading-snug">
-                          {item.title}
-                        </p>
-                        <p className="text-[11px] text-[#64748b] mt-0.5">
-                          {item.subtitle}
-                        </p>
-                      </div>
-                    </div>
-                    <span className="text-[11px] text-[#94a3b8] shrink-0">
-                      {item.relativeTime}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* KEY CONTACTS */}
-            <div>
-              <h3 className="text-[10px] font-bold uppercase tracking-[0.1em] text-[#94a3b8] mb-2.5">
-                KEY CONTACTS
-              </h3>
-              <div className="space-y-2">
-                {selectedCustomer.contacts.map((contact) => (
-                  <div
-                    key={contact.id}
-                    className="flex items-center justify-between gap-3 p-2.5 rounded-2xl bg-[#f8fafc] border border-slate-200/70"
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div
-                        className="w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0"
-                        style={{
-                          backgroundColor: contact.avatarBg,
-                          color: contact.avatarText,
-                        }}
-                      >
-                        {contact.initials}
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-[12.5px] font-bold text-[#070b16] truncate">
-                          {contact.name}
-                        </p>
-                        <p className="text-[11px] text-[#64748b] truncate">
-                          {contact.role}
-                        </p>
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() =>
-                        showToast(`Opened email composer for ${contact.name} (${contact.email})`)
-                      }
-                      aria-label={`Email ${contact.name}`}
-                      className="w-8 h-8 rounded-lg bg-white border border-slate-200/90 flex items-center justify-center text-slate-600 hover:text-[#070b16] hover:border-slate-300 transition-colors cursor-pointer shrink-0"
-                    >
-                      <Mail className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
+          </dialog>
         )}
       </div>
 
