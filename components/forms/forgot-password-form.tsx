@@ -2,7 +2,7 @@
 
 import Button from "@/components/ui/button";
 import Input from "@/components/ui/input";
-import { requestPasswordReset, SalesEngineAuthError } from "@/lib/api/sales-engine-native-auth";
+import { PasswordResetError, requestPasswordResetLink } from "@/lib/auth/password-reset";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useState } from "react";
@@ -46,10 +46,10 @@ export default function ForgotPasswordForm({
     setLoading(true);
 
     try {
-      const res = await requestPasswordReset(values.email.trim());
+      const res = await requestPasswordResetLink(values.email.trim());
       toast.success(res.message || "Check your email for reset instructions.");
     } catch (err) {
-      if (err instanceof SalesEngineAuthError) {
+      if (err instanceof PasswordResetError) {
         setGlobalError(err.message);
         toast.error(err.message);
       } else {
