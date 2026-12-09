@@ -394,9 +394,10 @@ export function CustomersView() {
 
   return (
     <div
-      className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-12 select-none"
+      className="se-workspace customers-workspace min-h-[calc(100vh-76px)] pt-4 select-none"
       data-testid="customers-view"
     >
+      <div className="w-full max-w-[1600px] mx-auto">
       {/* Toast Notification */}
       {toastMessage && (
         <div
@@ -416,15 +417,15 @@ export function CustomersView() {
         <div>
           <p
             className="text-[11px] font-semibold uppercase tracking-[0.14em] mb-1"
-            style={{ color: "var(--p23-text-eyebrow)" }}
+            style={{ color: "var(--se-mint)" }}
             data-testid="customers-eyebrow"
           >
             CUSTOMERS
           </p>
-          <h1 className="text-3xl sm:text-[34px] font-bold tracking-[-0.025em] leading-tight text-[#070b16]">
+          <h1 className="text-3xl sm:text-[34px] font-bold tracking-[-0.025em] leading-tight text-white">
             Customers
           </h1>
-          <p className="text-[13.5px] mt-1 text-[#64748b]">
+          <p className="text-[13.5px] mt-1 text-[#a9c3c9]">
             Every converted lead, by engine, health and owner.
           </p>
         </div>
@@ -433,9 +434,9 @@ export function CustomersView() {
           <Link
             href="/email-automation?source=customers"
             data-testid="customers-view-email-automation-btn"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white border border-slate-200/90 text-[#070b16] text-xs font-semibold shadow-2xs hover:border-slate-300 transition-all cursor-pointer"
+            className="se-control inline-flex items-center gap-2 px-4 py-2.5 border text-xs font-semibold transition-all cursor-pointer"
           >
-            <Mail className="w-3.5 h-3.5 text-[#0d9488]" />
+            <Mail className="w-3.5 h-3.5 text-[#2ae9c9]" />
             <span>View Email Automation</span>
           </Link>
 
@@ -443,7 +444,7 @@ export function CustomersView() {
             type="button"
             onClick={handleExportCsv}
             data-testid="customers-export-csv-btn"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white border border-slate-200/90 text-[#070b16] text-xs font-semibold shadow-2xs hover:border-slate-300 transition-all cursor-pointer"
+            className="se-control inline-flex items-center gap-2 px-4 py-2.5 border text-xs font-semibold transition-all cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" />
             <span>Export CSV</span>
@@ -453,7 +454,7 @@ export function CustomersView() {
             type="button"
             onClick={() => setAddCustomerOpen(true)}
             data-testid="customers-add-btn"
-            className="inline-flex items-center gap-1.5 px-4.5 py-2.5 rounded-full bg-[#0b0d14] text-white text-xs font-semibold shadow-md hover:opacity-90 transition-all cursor-pointer"
+            className="se-primary inline-flex items-center gap-1.5 px-4.5 py-2.5 border text-xs font-bold transition-all cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Add Customer</span>
@@ -461,151 +462,83 @@ export function CustomersView() {
         </div>
       </div>
 
-      {/* =====================================================================
-          ROW 1: 4 KPI SUMMARY CARDS (P23 TOP-SHELF GRADIENT VARIATIONS)
-          ===================================================================== */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-5">
-        {/* Card 1: Hero Total Customers (Deep P23 Teal-Ink Gradient) */}
-        <div
+      {/* Customer overview: one feature card alongside a compact metric grid. */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-6">
+        <section
           data-testid="kpi-total-customers"
-          className="p23-hero-revenue-card p-5 flex flex-col justify-between min-h-[148px]"
+          className="customers-overview-card p23-bento-card p-5 flex flex-col justify-between gap-3"
+          aria-label="Customer portfolio overview"
         >
-          <div className="flex items-center justify-between gap-2">
-            <span
-              className="text-[13px] font-semibold"
-              style={{ color: "var(--p23-hero-text)" }}
-            >
-              Total Customers
-            </span>
-            <span
-              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold"
-              style={{
-                background: "var(--p23-hero-badge-bg)",
-                color: "var(--p23-hero-badge-text)",
-              }}
-            >
-              ↑ {metrics.totalCustomers.deltaPercent}%
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-xs font-semibold tracking-wide text-[#493773]">CUSTOMER PORTFOLIO</span>
+            <span className="rounded-full bg-[#241b38] px-3 py-1.5 text-[11px] font-semibold text-[#e1f4b5]">
+              ↑ {metrics.totalCustomers.deltaPercent}% growth
             </span>
           </div>
-
-          <div
-            className="text-[34px] font-extrabold tracking-tight leading-none my-2 tabular-nums"
-            style={{ color: "var(--p23-hero-text)" }}
-          >
-            {metrics.totalCustomers.formatted}
+          <div>
+            <h2 className="text-sm font-medium text-[#493773]">Total Customers</h2>
+            <p className="mt-1 text-5xl sm:text-[54px] font-semibold tracking-[-0.055em] leading-none text-[#241b38] tabular-nums">
+              {metrics.totalCustomers.formatted}
+            </p>
+            <p className="mt-2 text-xs font-medium text-[#493773]">{metrics.totalCustomers.subtext}</p>
           </div>
-
-          <p
-            className="text-[11.5px] font-medium"
-            style={{ color: "var(--p23-hero-subtext)" }}
-          >
-            {metrics.totalCustomers.subtext}
-          </p>
-        </div>
-
-        {/* Card 2: Active Accounts (Soft Electric Violet / Lavender Gradient) */}
-        <div
-          data-testid="kpi-active-accounts"
-          className="p23-bento-card p23-kpi-card-leads p-5 flex flex-col justify-between min-h-[148px]"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span
-              className="text-[12.5px] font-semibold"
-              style={{ color: "#2e1065" }}
-            >
-              Active Accounts
-            </span>
-            <span
-              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold"
-              style={{
-                background: "rgba(109, 40, 217, 0.14)",
-                color: "#4c1d95",
-              }}
-            >
-              ↑ {metrics.activeAccounts.deltaPercent}%
-            </span>
+          <div className="border-t border-[#493773]/15 pt-3">
+            <div className="flex items-center justify-between gap-3 mb-2">
+              <h3 className="text-xs font-semibold text-[#241b38]">Across your business engines</h3>
+              <span className="text-[11px] text-[#493773]">3 engines</span>
+            </div>
+            <div className="flex h-2.5 overflow-hidden rounded-full gap-1 mb-3" aria-hidden="true">
+              {ENGINE_TABS.filter((engine): engine is { key: CustomerEngine; label: string } => engine.key !== "All").map((engine, index) => (
+                <div key={engine.key} className={["bg-[#493773]", "bg-[#8c6bc0]", "bg-[#e1f4b5]"][index]}
+                  style={{ width: `${metrics.engineCounts[engine.key] / metrics.totalCustomers.value * 100}%` }} />
+              ))}
+            </div>
+            <div className="grid grid-cols-3 gap-3">
+              {ENGINE_TABS.filter((engine): engine is { key: CustomerEngine; label: string } => engine.key !== "All").map((engine) => (
+                <div key={engine.key}>
+                  <p className="text-[10px] sm:text-[11px] font-medium text-[#493773]">{engine.label}</p>
+                  <p className="mt-1 text-lg sm:text-xl font-semibold text-[#241b38] tabular-nums">
+                    {metrics.engineCounts[engine.key].toLocaleString("en-US")}
+                  </p>
+                </div>
+              ))}
+            </div>
           </div>
+        </section>
 
-          <div
-            className="text-[34px] font-extrabold tracking-tight leading-none my-2 tabular-nums"
-            style={{ color: "#1e1b4b" }}
-          >
-            {metrics.activeAccounts.formatted}
-          </div>
-
-          <p className="text-[11.5px] font-medium" style={{ color: "#4c1d95" }}>
-            {metrics.activeAccounts.subtext}
-          </p>
-        </div>
-
-        {/* Card 3: Avg. Lifetime Value (Mint / Aqua Emerald Gradient) */}
-        <div
-          data-testid="kpi-avg-ltv"
-          className="p23-bento-card p23-kpi-card-conversion p-5 flex flex-col justify-between min-h-[148px]"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span
-              className="text-[12.5px] font-semibold"
-              style={{ color: "#042f2e" }}
-            >
-              Avg. Lifetime Value
-            </span>
-            <span
-              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold"
-              style={{
-                background: "rgba(13, 148, 136, 0.16)",
-                color: "#115e59",
-              }}
-            >
-              ↑ {metrics.avgLifetimeValue.deltaPercent}%
-            </span>
-          </div>
-
-          <div
-            className="text-[34px] font-extrabold tracking-tight leading-none my-2 tabular-nums"
-            style={{ color: "#022228" }}
-          >
-            {metrics.avgLifetimeValue.formatted}
-          </div>
-
-          <p className="text-[11.5px] font-medium" style={{ color: "#115e59" }}>
-            {metrics.avgLifetimeValue.subtext}
-          </p>
-        </div>
-
-        {/* Card 4: Churn Rate (Warm Golden Amber / Peach Gradient) */}
-        <div
-          data-testid="kpi-churn-rate"
-          className="p23-bento-card p23-kpi-card-opps p-5 flex flex-col justify-between min-h-[148px]"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span
-              className="text-[12.5px] font-semibold"
-              style={{ color: "#451a03" }}
-            >
-              Churn Rate
-            </span>
-            <span
-              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold"
-              style={{
-                background: "rgba(217, 119, 6, 0.16)",
-                color: "#92400e",
-              }}
-            >
-              ↓ {metrics.churnRate.deltaPercent}%
-            </span>
-          </div>
-
-          <div
-            className="text-[34px] font-extrabold tracking-tight leading-none my-2 tabular-nums"
-            style={{ color: "#451a03" }}
-          >
-            {metrics.churnRate.formatted}
-          </div>
-
-          <p className="text-[11.5px] font-medium" style={{ color: "#78350f" }}>
-            {metrics.churnRate.subtext}
-          </p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <section data-testid="kpi-active-accounts" className="customers-metric-card p23-bento-card p-4 flex flex-col justify-between gap-2.5 min-h-[126px]">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-xs font-medium text-white/70">Active Accounts</h2>
+              <span className="text-[11px] font-semibold text-[#2ae9c9]">↑ {metrics.activeAccounts.deltaPercent}%</span>
+            </div>
+            <p className="text-[32px] font-semibold tracking-tight leading-none text-white tabular-nums">{metrics.activeAccounts.formatted}</p>
+            <p className="text-[11px] text-white/70">{metrics.activeAccounts.subtext}</p>
+          </section>
+          <section data-testid="kpi-avg-ltv" className="customers-metric-card p23-bento-card p-4 flex flex-col justify-between gap-2.5 min-h-[126px]">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-xs font-medium text-white/70">Avg. Lifetime Value</h2>
+              <span className="text-[11px] font-semibold text-[#2ae9c9]">↑ {metrics.avgLifetimeValue.deltaPercent}%</span>
+            </div>
+            <p className="text-[32px] font-semibold tracking-tight leading-none text-white tabular-nums">{metrics.avgLifetimeValue.formatted}</p>
+            <p className="text-[11px] text-white/70">{metrics.avgLifetimeValue.subtext}</p>
+          </section>
+          <section data-testid="kpi-churn-rate" className="customers-metric-card p23-bento-card p-4 flex flex-col justify-between gap-2.5 min-h-[126px]">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-xs font-medium text-white/70">Churn Rate</h2>
+              <span className="text-[11px] font-semibold text-[#2ae9c9]">↓ {metrics.churnRate.deltaPercent}%</span>
+            </div>
+            <p className="text-[32px] font-semibold tracking-tight leading-none text-white tabular-nums">{metrics.churnRate.formatted}</p>
+            <p className="text-[11px] text-white/70">{metrics.churnRate.subtext}</p>
+          </section>
+          <section data-testid="kpi-engine-coverage" className="customers-metric-card p23-bento-card p-4 flex flex-col justify-between gap-2.5 min-h-[126px]">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-xs font-medium text-white/70">Business Engines</h2>
+              <span className="rounded-full bg-[#2ae9c9]/15 px-2 py-1 text-[10px] font-semibold text-[#2ae9c9]">Portfolio</span>
+            </div>
+            <p className="text-[32px] font-semibold tracking-tight leading-none text-white tabular-nums">3 <span className="text-sm font-normal text-white/60">engines</span></p>
+            <p className="text-[11px] text-white/70">Market entry · Membership · Programmes</p>
+          </section>
         </div>
       </div>
 
@@ -1488,6 +1421,7 @@ export function CustomersView() {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }
