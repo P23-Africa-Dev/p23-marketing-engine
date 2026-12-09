@@ -6,6 +6,7 @@ import { clearMarketingToken, fetchMarketingMe, MarketingApiError } from "@/lib/
 import { isMarketingAuth } from "@/lib/config/auth-provider";
 import { clearSalesEngineSession } from "@/lib/sales-engine/session";
 import { clearAuthSession, getAuthTokenFromDocument } from "@/lib/auth/session";
+import { loginUrlWithReturn } from "@/lib/auth/return-to";
 import { useAuthStore } from "@/store/auth";
 
 export default function AuthInitializer({
@@ -33,9 +34,12 @@ export default function AuthInitializer({
         })
         .catch((err: unknown) => {
           if (err instanceof MarketingApiError && err.status === 401) {
+            // Session expired or revoked: sign in again, then come back here.
+            const target = loginUrlWithReturn();
             clearAuthSession();
             clearMarketingToken();
             clearUser();
+            if (!window.location.pathname.startsWith("/login")) window.location.href = target;
           }
         });
       return;
