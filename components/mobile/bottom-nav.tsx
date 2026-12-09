@@ -3,25 +3,32 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { Home, LayoutGrid, Radar, Sparkles, Users, type LucideIcon } from "lucide-react";
-
-type Tab = { id: string; label: string; href: string; icon: LucideIcon; match: (path: string) => boolean };
-
-export const MOBILE_TABS: Tab[] = [
-  { id: "home", label: "Home", href: "/dashboard", icon: Home, match: (p) => p === "/dashboard" || p === "/" },
-  { id: "leads", label: "Leads", href: "/crm/leads", icon: Users, match: (p) => p.startsWith("/crm") },
-  { id: "signals", label: "Signals", href: "/social-listening", icon: Radar, match: (p) => p.startsWith("/social-listening") },
-  { id: "smart", label: "Smart Leads", href: "/smart-leads", icon: Sparkles, match: (p) => p.startsWith("/smart-leads") },
-  { id: "more", label: "More", href: "/more", icon: LayoutGrid, match: (p) => p.startsWith("/more") },
-];
 
 /**
- * Factory-style wavy bottom navigation, re-drawn in P23 colours with five tabs.
- * The URL stays un-prefixed (proxy.ts rewrites to /m/*), so matching uses the real path.
+ * Bottom navigation — a direct port of The Factory agent PWA's BottomNavBar
+ * (same SVG waves, gradients, cloud bubbles and 50px icon discs), extended
+ * from four bubbles to five. Bubbles keep Factory's 63-unit spacing, centred.
  */
+
+type Tab = { id: string; label: string; href: string; match: (path: string) => boolean };
+
+export const MOBILE_TABS: Tab[] = [
+  { id: "home", label: "Home", href: "/dashboard", match: (p) => p === "/dashboard" || p === "/" },
+  { id: "leads", label: "Leads", href: "/crm/leads", match: (p) => p.startsWith("/crm") },
+  { id: "signals", label: "Signals", href: "/social-listening", match: (p) => p.startsWith("/social-listening") },
+  { id: "smart", label: "Smart Leads", href: "/smart-leads", match: (p) => p.startsWith("/smart-leads") },
+  { id: "more", label: "More", href: "/more", match: (p) => p.startsWith("/more") },
+];
+
+/** Bubble centres in Factory's 440×140 viewBox (Factory: 125.676 … 314.676, step 63). */
+const BUBBLE_CX = [94.176, 157.176, 220.176, 283.176, 346.176];
+const BUBBLE_CY = 87;
+
+const Stop = (props: React.SVGProps<SVGStopElement>) => <stop {...props} />;
+
 export function BottomNav() {
-  const pathname = usePathname() ?? "";
   const router = useRouter();
+  const pathname = usePathname() ?? "";
   const path = pathname.replace(/^\/m(?=\/|$)/, "") || "/";
   const activeIndex = Math.max(0, MOBILE_TABS.findIndex((tab) => tab.match(path)));
 
@@ -30,74 +37,78 @@ export function BottomNav() {
   }, [router]);
 
   return (
-    <nav
-      aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-[9999] select-none pb-[env(safe-area-inset-bottom)]"
-    >
-      <div className="relative mx-auto h-[92px] w-full max-w-md">
+    <nav aria-label="Main" className="fixed bottom-0 left-0 right-0 z-[9999] select-none pb-[env(safe-area-inset-bottom)]">
+      <div className="relative mx-auto h-[100px] w-full max-w-md">
         <svg
           className="absolute inset-0 h-full w-full"
-          viewBox="0 0 440 110"
-          preserveAspectRatio="none"
+          viewBox="0 0 440 140"
           fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          preserveAspectRatio="none"
           aria-hidden="true"
         >
           <defs>
-            <linearGradient id="p23NavBase" x1="0" y1="0" x2="0" y2="110" gradientUnits="userSpaceOnUse">
-              <stop offset="0" stopColor="#0b3a44" />
-              <stop offset="1" stopColor="#022228" />
+            <linearGradient id="p23NavL" x1="-7" y1="113.873" x2="256.445" y2="180.85" gradientUnits="userSpaceOnUse">
+              <Stop offset="0" stopColor="#ECC3FB" />
+              <Stop offset="1" stopColor="#E1DAFA" />
             </linearGradient>
-            <linearGradient id="p23NavWaveL" x1="0" y1="40" x2="260" y2="110" gradientUnits="userSpaceOnUse">
-              <stop offset="0" stopColor="#2ae9c9" stopOpacity="0.55" />
-              <stop offset="1" stopColor="#14b8a6" stopOpacity="0.15" />
+            <linearGradient id="p23NavR" x1="336.5" y1="74.9087" x2="161.041" y2="140.961" gradientUnits="userSpaceOnUse">
+              <Stop offset="0" stopColor="#44AFCD" />
+              <Stop offset="1" stopColor="#E4D5FA" />
             </linearGradient>
-            <linearGradient id="p23NavWaveR" x1="440" y1="30" x2="180" y2="110" gradientUnits="userSpaceOnUse">
-              <stop offset="0" stopColor="#0d9488" stopOpacity="0.6" />
-              <stop offset="1" stopColor="#143028" stopOpacity="0.2" />
-            </linearGradient>
+            <clipPath id="p23WaveClip">
+              <rect x="-50" y="44" width="540" height="150" />
+            </clipPath>
+            <clipPath id="p23RoundedNavBar">
+              <rect width="440" height="140" rx="0" />
+            </clipPath>
           </defs>
-          <rect y="18" width="440" height="92" fill="url(#p23NavBase)" />
-          <path
-            d="M0 30C40 18 70 40 110 32C150 24 175 12 220 22C265 32 290 44 330 34C370 24 405 14 440 26V110H0Z"
-            fill="url(#p23NavWaveL)"
-          />
-          <path
-            d="M0 44C50 34 95 52 150 44C205 36 240 28 290 38C340 48 390 46 440 36V110H0Z"
-            fill="url(#p23NavWaveR)"
-          />
-          <path d="M0 30C40 18 70 40 110 32C150 24 175 12 220 22C265 32 290 44 330 34C370 24 405 14 440 26" stroke="#2ae9c9" strokeOpacity="0.35" strokeWidth="1.2" />
+          <g clipPath="url(#p23RoundedNavBar)">
+            <rect width="440" height="140" fill="#FFFFFF" />
+            <path
+              d="M-14.339 63.0683L-31.6672 72.636C-38.0421 76.1558 -42 82.8565 -42 90.1385V199.75C-42 232.804 168.667 213.522 274 199.75V91.0538C274 83.296 269.514 76.238 262.489 72.945L238.946 61.9078C233.656 59.4279 227.547 59.385 222.223 61.7902L194.825 74.1671C189.017 76.7909 182.307 76.4896 176.757 73.3558L159.184 63.4325C153.197 60.0519 145.894 59.9832 139.845 63.2506L121.213 73.3146C115.391 76.4594 108.39 76.5209 102.514 73.4791L82.1097 62.9171C76.1751 59.8452 69.0985 59.9401 63.2485 63.1702L44.9504 73.2734C39.2024 76.4471 32.2628 76.5974 26.3829 73.6755L4.2285 62.6662C-1.65144 59.7443 -8.59103 59.8946 -14.339 63.0683Z"
+              fill="url(#p23NavL)"
+              clipPath="url(#p23WaveClip)"
+            />
+            <path
+              d="M210.536 87.4457L205.508 85.9473C193.976 82.5099 181.154 85.137 171.143 92.9884C159.91 101.799 153.893 115.848 155.452 129.645L166.521 227.575C169.851 257.034 337.143 213.729 445.497 180.937C464.887 175.069 477.62 155.5 475.362 135.523L468.579 75.5156C466.831 60.0484 456.358 47.6081 441.735 43.6274L437.627 42.5092C426.74 39.5455 414.817 41.6371 404.943 48.2427L395.131 54.8074C384.476 61.9361 371.465 63.7162 360.043 59.6081C347.72 55.1758 333.468 57.7299 322.481 66.1946C311.79 74.4306 298.008 77.1553 285.844 73.2995L283.734 72.6309C271.449 68.7369 257.557 71.5317 246.829 79.9456C236.289 88.2124 222.679 91.065 210.536 87.4457Z"
+              fill="url(#p23NavR)"
+              clipPath="url(#p23WaveClip)"
+            />
+            {/* Cloud bubble circles for targets */}
+            {BUBBLE_CX.map((cx) => (
+              <circle key={cx} cx={cx} cy={BUBBLE_CY} r="44" fill="#F1FAFD" />
+            ))}
+          </g>
         </svg>
 
-        <ul className="absolute inset-0 grid grid-cols-5">
+        <div className="pointer-events-none absolute inset-0">
           {MOBILE_TABS.map((tab, i) => {
-            const active = i === activeIndex;
-            const Icon = tab.icon;
+            const isActive = i === activeIndex;
             return (
-              <li key={tab.id} className="relative">
-                <Link
-                  href={tab.href}
-                  prefetch
-                  aria-label={tab.label}
-                  aria-current={active ? "page" : undefined}
-                  className="group absolute inset-0 flex flex-col items-center justify-start gap-1 pt-[18px] outline-none transition-transform active:scale-90"
-                >
-                  <span
-                    className={`flex h-12 w-12 items-center justify-center rounded-full transition-all duration-200 group-focus-visible:ring-2 group-focus-visible:ring-white ${
-                      active
-                        ? "bg-[#2ae9c9] shadow-[0_8px_20px_-6px_rgba(42,233,201,0.7)]"
-                        : "bg-white/[0.07]"
-                    }`}
-                  >
-                    <Icon size={22} strokeWidth={active ? 2.4 : 1.9} className={active ? "text-[#022228]" : "text-white/75"} />
-                  </span>
-                  <span className={`text-[10px] font-semibold tracking-wide ${active ? "text-[#2ae9c9]" : "text-white/55"}`}>
-                    {tab.label}
-                  </span>
-                </Link>
-              </li>
+              <Link
+                key={tab.id}
+                href={tab.href}
+                prefetch
+                aria-label={tab.label}
+                aria-current={isActive ? "page" : undefined}
+                className="pointer-events-auto absolute flex h-14 w-14 cursor-pointer items-center justify-center rounded-full outline-none transition-transform focus:outline-none focus-visible:ring-2 focus-visible:ring-[#44AFCD] active:scale-90"
+                style={{
+                  left: `${((BUBBLE_CX[i] / 440) * 100).toFixed(2)}%`,
+                  top: `${((BUBBLE_CY / 140) * 100).toFixed(2)}%`,
+                  transform: "translate(-50%, -50%)",
+                }}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={`/assets/nav/${tab.id}-${isActive ? "active" : "default"}.svg`}
+                  alt=""
+                  className="h-12 w-12 object-contain"
+                />
+              </Link>
             );
           })}
-        </ul>
+        </div>
       </div>
     </nav>
   );

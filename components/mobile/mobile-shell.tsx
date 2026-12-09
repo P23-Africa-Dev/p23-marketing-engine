@@ -4,8 +4,8 @@ import { useEffect } from "react";
 import { BottomNav } from "@/components/mobile/bottom-nav";
 
 /**
- * App shell for the phone PWA: dark P23 gradient canvas, centred max-w-md
- * column, safe areas, and the bottom navigation (Factory layout pattern).
+ * App shell for the phone PWA — Factory agent shell: flat #0A1D25 canvas,
+ * full-height column, pb-[100px] so content clears the bottom nav.
  */
 export function MobileShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
@@ -15,8 +15,8 @@ export function MobileShell({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <div className="p23-mobile-canvas flex min-h-[100dvh] flex-col">
-      <div className="mx-auto flex w-full max-w-md flex-1 flex-col pb-[calc(104px+env(safe-area-inset-bottom))]">
+    <div className="p23-mobile-canvas flex min-h-[100dvh] flex-col select-none">
+      <div className="mx-auto flex w-full max-w-md flex-1 flex-col pb-[calc(112px+env(safe-area-inset-bottom))]">
         {children}
       </div>
       <BottomNav />

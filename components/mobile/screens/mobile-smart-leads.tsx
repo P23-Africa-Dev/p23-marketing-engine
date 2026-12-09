@@ -18,8 +18,8 @@ function inCrm(lead: ChatLead): boolean {
 function Contact({ icon: Icon, value, href }: { icon: typeof Mail; value?: string | null; href?: string }) {
   if (!value) return null;
   return (
-    <a href={href} target={href?.startsWith("http") ? "_blank" : undefined} rel="noreferrer" className="flex items-center gap-3 rounded-2xl bg-white/[0.05] px-4 py-3 text-sm active:bg-white/10">
-      <Icon size={16} className="shrink-0 text-[#2ae9c9]" />
+    <a href={href} target={href?.startsWith("http") ? "_blank" : undefined} rel="noreferrer" className="flex items-center gap-2.5 rounded-xl bg-white/5 px-3.5 py-3 text-sm text-[#7DD3FC] active:bg-white/10">
+      <Icon size={16} className="shrink-0 text-[#44AFCD]" />
       <span className="min-w-0 flex-1 truncate">{value}</span>
     </a>
   );
@@ -46,22 +46,22 @@ export function MobileSmartLeads() {
 
   return (
     <>
-      <MobileHeader eyebrow={leads.length ? `${leads.length} to review` : "Sales Engine"} title="Smart Leads" />
+      <MobileHeader title="Smart Leads" subtitle={leads.length ? `${leads.length} to review` : "Sales Engine"} />
 
       <div className="flex flex-col gap-4 px-5">
         <button
           type="button"
           onClick={() => openOnWeb("/smart-leads")}
-          className="flex items-center gap-3 rounded-3xl border border-[#2ae9c9]/25 bg-gradient-to-r from-[#2ae9c9]/15 to-transparent p-4 text-left active:scale-[0.99]"
+          className="flex items-center rounded-xl bg-white/5 p-3 text-left transition-colors hover:bg-white/10"
         >
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#2ae9c9] text-[#022228]">
-            <Wand2 size={20} />
+          <span className="mr-3 flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full border border-[#44AFCD]/20 bg-[#1B3A4B] text-[#44AFCD]">
+            <Wand2 size={17} />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-sm font-semibold">Find new leads</span>
-            <span className="block text-xs text-white/60">Describe who you&apos;re looking for in the full Sales Engine.</span>
+            <span className="block truncate text-sm font-semibold text-white">Find new leads</span>
+            <span className="block truncate text-xs text-white/50">Describe who you&apos;re looking for in Sales Engine</span>
           </span>
-          <ExternalLink size={16} className="text-white/50" />
+          <ExternalLink size={15} className="shrink-0 text-white/30" />
         </button>
 
         {isError && leads.length === 0 ? (
@@ -70,7 +70,7 @@ export function MobileSmartLeads() {
             title="Couldn't load smart leads"
             body="Check your connection and try again."
             action={
-              <button type="button" onClick={() => void refetch()} className="p23-btn-ghost w-full">
+              <button type="button" onClick={() => void refetch()} className="rounded-full bg-white/[0.08] px-6 py-2 text-xs font-semibold text-[#44AFCD]">
                 Retry
               </button>
             }
@@ -83,23 +83,23 @@ export function MobileSmartLeads() {
           <ul className="flex flex-col gap-3">
             {leads.map((lead) => (
               <li key={lead.id}>
-                <button type="button" onClick={() => setSelected(lead)} className="p23-m-card flex w-full flex-col gap-3 p-4 text-left active:scale-[0.99]">
+                <button type="button" onClick={() => setSelected(lead)} className="p23-m-list-card flex w-full flex-col gap-2.5 p-3.5 text-left active:scale-[0.99]">
                   <div className="flex items-center gap-3">
                     <Avatar name={lead.name} />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold">{lead.name}</p>
-                      <p className="truncate text-xs text-white/55">
+                      <p className="truncate text-sm font-bold text-white">{lead.name}</p>
+                      <p className="truncate text-[11px] text-white/55">
                         {[lead.title, lead.company].filter(Boolean).join(" · ") || lead.source}
                       </p>
                     </div>
-                    <span className="shrink-0 rounded-full bg-[#2ae9c9]/12 px-2.5 py-1 text-[11px] font-bold text-[#2ae9c9]">{lead.score}</span>
+                    <span className="shrink-0 rounded-[20px] bg-[#44AFCD]/20 px-2.5 py-1 text-[11px] font-semibold text-[#44AFCD]">{lead.score}</span>
                   </div>
-                  {lead.summary ? <p className="line-clamp-2 text-xs leading-relaxed text-white/70">{lead.summary}</p> : null}
+                  {lead.summary ? <p className="line-clamp-2 text-[11px] leading-snug text-white/60">{lead.summary}</p> : null}
                   <div className="flex items-center gap-3 text-[10px] font-semibold text-white/50">
                     {lead.email ? <span className="inline-flex items-center gap-1"><Mail size={11} /> Email</span> : null}
                     {lead.phone ? <span className="inline-flex items-center gap-1"><Phone size={11} /> Phone</span> : null}
                     {lead.location ? <span className="inline-flex min-w-0 items-center gap-1 truncate"><MapPin size={11} /> {lead.location}</span> : null}
-                    {inCrm(lead) ? <span className="ml-auto inline-flex items-center gap-1 text-[#2ae9c9]"><CheckCircle2 size={11} /> In CRM</span> : null}
+                    {inCrm(lead) ? <span className="ml-auto inline-flex items-center gap-1 text-[#44AFCD]"><CheckCircle2 size={11} /> In CRM</span> : null}
                   </div>
                 </button>
               </li>
@@ -115,7 +115,7 @@ export function MobileSmartLeads() {
         footer={
           selected ? (
             inCrm(selected) ? (
-              <span className="p23-btn-ghost w-full !text-[#2ae9c9]">
+              <span className="p23-btn-ghost w-full text-[#44AFCD]">
                 <CheckCircle2 size={16} /> Already in CRM
               </span>
             ) : (
@@ -130,13 +130,13 @@ export function MobileSmartLeads() {
         {selected ? (
           <div className="flex flex-col gap-4 text-sm">
             <div className="flex items-center gap-3">
-              <span className="rounded-full bg-[#2ae9c9]/12 px-3 py-1 text-xs font-bold text-[#2ae9c9]">Score {selected.score}</span>
+              <span className="rounded-[20px] bg-[#44AFCD]/20 px-2.5 py-1 text-[11px] font-semibold text-[#44AFCD]">Score {selected.score}</span>
               <span className="text-xs text-white/55">{[selected.title, selected.company].filter(Boolean).join(" · ")}</span>
             </div>
             {selected.summary ? <p className="leading-relaxed text-white/85">{selected.summary}</p> : null}
             {selected.next_action ? (
-              <div className="rounded-2xl bg-white/[0.05] p-4">
-                <p className="mb-1 text-xs font-semibold text-white/55">Suggested next step</p>
+              <div className="rounded-xl border border-white/5 bg-white/5 p-3">
+                <p className="p23-m-field-label mb-1">Suggested next step</p>
                 <p className="leading-relaxed">{selected.next_action}</p>
               </div>
             ) : null}

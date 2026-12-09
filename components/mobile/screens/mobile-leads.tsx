@@ -3,42 +3,88 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Flame, Loader2, Plus, Search, Users } from "lucide-react";
+import { formatDistanceToNowStrict, parseISO } from "date-fns";
+import { Flame, Plus, Search, Users, X } from "lucide-react";
 import { useAuthStore } from "@/store/auth";
 import { useLeads } from "@/hooks/use-crm";
 import { getActiveCompanyContext } from "@/lib/company-context";
 import { CRM_LEAD_STAGES, getSourceLabel, getStageMeta } from "@/lib/crm/stages";
+import { resolveAvatarSrc } from "@/lib/avatar";
 import type { LeadApiItem } from "@/lib/api/crm";
 import { MobileHeader } from "@/components/mobile/mobile-header";
-import { Avatar, EmptyState, Pill, SkeletonList } from "@/components/mobile/states";
+import { Avatar, EmptyState, Pill, SkeletonList, Spinner } from "@/components/mobile/states";
 import { AddLeadSheet } from "@/components/mobile/screens/add-lead-sheet";
 
 const PER_PAGE = 20;
 
+function relativeTime(value?: string | null): string {
+  if (!value) return "just now";
+  try {
+    return `${formatDistanceToNowStrict(parseISO(value))} ago`;
+  } catch {
+    return "just now";
+  }
+}
+
+/** Factory LeadCard: #0B3343 two-column card with coral "Open Details". */
 function LeadCard({ lead }: { lead: LeadApiItem }) {
   const stage = getStageMeta(lead.status);
   const hot = Boolean(lead.is_hot || (lead.score ?? 0) >= 80);
+  const assigneeName = lead.assignee?.name ?? "Unassigned";
+  const subtitle = lead.company_name || getSourceLabel(lead.source);
+
   return (
-    <Link href={`/crm/leads/${lead.id}`} className="p23-m-card flex items-center gap-3 p-4 active:scale-[0.99]">
-      <Avatar name={lead.name} src={lead.logo_url} />
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-1.5">
-          <p className="truncate text-sm font-semibold">{lead.name}</p>
-          {hot ? <Flame size={14} className="shrink-0 text-orange-300" aria-label="Hot lead" /> : null}
+    <div className="p23-m-list-card mb-3 flex select-none p-3.5">
+      {/* Left Section */}
+      <div className="flex min-w-0 flex-1 flex-col justify-between pr-2.5">
+        <div>
+          <h4 className="mb-0.5 flex items-center gap-1 truncate text-sm font-bold text-white">
+            <span className="truncate">{lead.name}</span>
+            {hot ? <Flame size={13} className="shrink-0 text-[#FD6046]" aria-label="Hot lead" /> : null}
+          </h4>
+          {subtitle ? <p className="mb-1.5 line-clamp-2 text-[11px] leading-snug text-white/55">{subtitle}</p> : null}
+          {lead.location ? (
+            <div className="mb-2">
+              <span className="mb-0.5 block text-[11px] font-semibold text-[#44AFCD]">Location</span>
+              <p className="line-clamp-2 text-[11px] leading-snug text-white/70 underline decoration-white/40">{lead.location}</p>
+            </div>
+          ) : null}
         </div>
-        <p className="truncate text-xs text-white/55">{lead.company_name || lead.email || lead.phone || "No contact details"}</p>
-        <div className="mt-2 flex items-center gap-2">
-          <span
-            className="rounded-full px-2 py-0.5 text-[10px] font-bold"
-            style={{ backgroundColor: `${stage.color}2e`, color: stage.color }}
+        <Link
+          href={`/crm/leads/${lead.id}`}
+          className="self-start rounded-[20px] bg-[#FD6046] px-3.5 py-1.5 text-[11px] font-semibold text-white transition-colors duration-150 hover:bg-[#E0533C] active:scale-95"
+        >
+          Open Details
+        </Link>
+      </div>
+
+      {/* Vertical Divider */}
+      <div className="mx-1 w-[0.5px] bg-white/[0.12]" />
+
+      {/* Right Section */}
+      <div className="flex min-w-0 flex-[0.85] flex-col justify-between pl-2.5">
+        <div>
+          <span className="mb-0.5 block text-xs font-bold text-white">Last Update</span>
+          <p className="mb-2 line-clamp-2 text-[11px] leading-snug text-white/60">
+            {lead.last_interaction || lead.next_action || "No recent update"}
+          </p>
+        </div>
+        <div className="mb-2.5">
+          <div
+            className="inline-flex items-center gap-1 rounded-[20px] px-2.5 py-1 text-[11px] font-semibold"
+            style={{ backgroundColor: `${stage.color}22`, color: stage.color }}
           >
-            {stage.shortLabel}
+            <span>{stage.label}</span>
+          </div>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <Avatar name={assigneeName} src={lead.assignee?.avatar_url ? resolveAvatarSrc(lead.assignee.avatar_url) : null} size={20} />
+          <span className="flex-1 truncate text-[10px] text-white/60">
+            {assigneeName} · {relativeTime(lead.updated_at)}
           </span>
-          <span className="text-[10px] text-white/45">{getSourceLabel(lead.source)}</span>
-          {lead.score != null ? <span className="ml-auto text-[11px] font-bold text-[#2ae9c9]">{lead.score}</span> : null}
         </div>
       </div>
-    </Link>
+    </div>
   );
 }
 
@@ -48,6 +94,7 @@ export function MobileLeads() {
   const { apiCompanyId } = getActiveCompanyContext(user);
 
   const [searchInput, setSearchInput] = useState("");
+  const [isSearchFocused, setIsSearchFocused] = useState(false);
   const [search, setSearch] = useState("");
   const [stage, setStage] = useState<string>("all");
   const [page, setPage] = useState(1);
@@ -59,7 +106,6 @@ export function MobileLeads() {
     return () => clearTimeout(timer);
   }, [searchInput]);
 
-  // Reset the accumulated list whenever filters change.
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- filters changed, start again from page 1
     setPage(1);
@@ -91,81 +137,92 @@ export function MobileLeads() {
 
   const hasMore = Boolean(data?.pagination.next_page_url);
   const total = data?.pagination.total;
-  const showSkeleton = isLoading || ((isFetching || isPlaceholderData) && items.length === 0);
-
-  const stagePills = useMemo(() => [{ id: "all", shortLabel: "All" }, ...CRM_LEAD_STAGES], []);
+  const showLoading = isLoading || ((isFetching || isPlaceholderData) && items.length === 0);
+  const stagePills = useMemo(() => [{ id: "all", label: "All", color: "#44AFCD" }, ...CRM_LEAD_STAGES], []);
 
   return (
     <>
-      <MobileHeader eyebrow={total != null ? `${total} leads` : "CRM"} title="Leads" />
-
-      <div className="flex flex-col gap-4 px-5">
-        <div className="relative">
-          <Search size={16} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-white/40" />
+      <MobileHeader title="Leads">
+        {/* Factory search bar */}
+        <div
+          className={`flex h-12 min-w-0 flex-1 items-center rounded-[28px] border bg-white/[0.08] px-3.5 transition-all ${
+            isSearchFocused ? "border-[#44AFCD]/40" : "border-transparent"
+          }`}
+        >
+          <Search size={18} className="mr-2 shrink-0 text-white/60" />
           <input
             type="search"
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            placeholder="Search name, company, email"
+            onFocus={() => setIsSearchFocused(true)}
+            onBlur={() => setIsSearchFocused(false)}
+            placeholder="Search For Leads"
             aria-label="Search leads"
-            className="p23-m-input pl-11"
+            className="min-w-0 flex-1 border-none bg-transparent p-0 text-sm text-white placeholder-white/40 focus:outline-none"
           />
+          {searchInput ? (
+            <button type="button" onClick={() => setSearchInput("")} aria-label="Clear search" className="px-2 text-white/50 hover:text-white">
+              <X size={14} />
+            </button>
+          ) : null}
+        </div>
+      </MobileHeader>
+
+      <div className="flex flex-col px-5">
+        <div className="mb-4 flex items-baseline justify-between">
+          <h3 className="text-lg font-bold text-white">All Lead List</h3>
+          {total != null ? <span className="text-xs text-white/40">{total} leads</span> : null}
         </div>
 
-        <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5" role="group" aria-label="Filter by stage">
+        <div className="no-scrollbar -mx-5 mb-4 flex gap-2 overflow-x-auto px-5 pb-1" role="group" aria-label="Filter by status">
           {stagePills.map((s) => (
-            <Pill key={s.id} active={stage === s.id} onClick={() => setStage(s.id)}>
-              {s.shortLabel}
+            <Pill key={s.id} active={stage === s.id} color={s.color} onClick={() => setStage(s.id)}>
+              {s.label}
             </Pill>
           ))}
         </div>
 
         {!apiCompanyId ? (
-          <EmptyState icon={Users} title="No workspace found" body="No active company context was found for this account. Sign out and back in, or open Settings." />
+          <EmptyState icon={Users} title="No workspace found" body="No active company context was found for this account." />
         ) : isError && items.length === 0 ? (
           <EmptyState
             icon={Users}
-            title="Couldn't load leads"
+            title="Failed to load leads"
             body="Check your connection and try again."
             action={
-              <button type="button" onClick={() => void refetch()} className="p23-btn-ghost w-full">
+              <button type="button" onClick={() => void refetch()} className="rounded-full bg-white/[0.08] px-6 py-2 text-xs font-semibold text-[#44AFCD]">
                 Retry
               </button>
             }
           />
-        ) : showSkeleton ? (
+        ) : showLoading ? (
           <SkeletonList />
         ) : items.length === 0 ? (
           <EmptyState
             icon={Users}
-            title={search || stage !== "all" ? "No matching leads" : "No leads yet"}
-            body={search || stage !== "all" ? "Try a different search or stage." : "Add your first lead to start the pipeline."}
+            title={search || stage !== "all" ? "No leads matched your search" : "No leads available"}
             action={
               <button type="button" onClick={() => setAddOpen(true)} className="p23-btn-primary w-full">
-                <Plus size={16} /> Add lead
+                <Plus size={16} /> Add Lead
               </button>
             }
           />
         ) : (
-          <ul className="flex flex-col gap-3">
+          <div>
             {items.map((lead) => (
-              <li key={lead.id}>
-                <LeadCard lead={lead} />
-              </li>
+              <LeadCard key={lead.id} lead={lead} />
             ))}
-          </ul>
+          </div>
         )}
 
         {hasMore && items.length > 0 ? (
-          <button
-            type="button"
-            onClick={() => setPage((p) => p + 1)}
-            disabled={isFetching}
-            className="p23-btn-ghost w-full"
-          >
-            {isFetching ? <Loader2 size={16} className="animate-spin" /> : null}
-            Load more
-          </button>
+          isFetching ? (
+            <Spinner className="py-4" />
+          ) : (
+            <button type="button" onClick={() => setPage((p) => p + 1)} className="p23-btn-ghost w-full">
+              Load more
+            </button>
+          )
         ) : null}
       </div>
 
@@ -173,7 +230,7 @@ export function MobileLeads() {
         type="button"
         onClick={() => setAddOpen(true)}
         aria-label="Add lead"
-        className="fixed bottom-[calc(112px+env(safe-area-inset-bottom))] right-[max(1.25rem,calc(50vw-224px+1.25rem))] z-40 flex h-14 w-14 items-center justify-center rounded-full bg-gradient-to-br from-[#2ae9c9] to-[#14b8a6] text-[#022228] shadow-[0_12px_28px_-8px_rgba(42,233,201,0.7)] active:scale-95"
+        className="fixed bottom-[calc(116px+env(safe-area-inset-bottom))] right-[max(1.25rem,calc(50vw-224px+1.25rem))] z-40 flex h-14 w-14 items-center justify-center rounded-full bg-[#FD6046] text-white shadow-[0_16px_36px_rgba(253,96,70,0.6)] transition-transform active:scale-95"
       >
         <Plus size={26} />
       </button>

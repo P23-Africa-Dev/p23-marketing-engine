@@ -78,9 +78,9 @@ export function PwaInstallBanner() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 100, scale: 0.95 }}
             transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-            className="pointer-events-auto relative flex w-full max-w-md flex-col gap-4 overflow-hidden rounded-3xl border border-white/10 bg-[#022228]/95 p-5 text-white shadow-2xl backdrop-blur-xl"
+            className="pointer-events-auto relative flex w-full max-w-md flex-col gap-4 overflow-hidden rounded-3xl border border-white/10 bg-[#0A1D25]/95 p-5 text-white shadow-2xl backdrop-blur-xl"
           >
-            <div className="pointer-events-none absolute -left-24 -top-24 h-48 w-48 rounded-full bg-[#2ae9c9]/10 blur-3xl" />
+            <div className="pointer-events-none absolute -left-24 -top-24 h-48 w-48 rounded-full bg-[#75ADAF]/10 blur-3xl" />
             <button
               type="button"
               onClick={dismiss}
@@ -91,13 +91,13 @@ export function PwaInstallBanner() {
             </button>
 
             <div className="flex items-start gap-4 pr-8">
-              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-gradient-to-tr from-[#09353f] to-[#022228] shadow-md">
+              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-gradient-to-tr from-[#113948] to-[#0A1D25] shadow-md">
                 <Image src="/brand/p23-africa-mark-v2.png" alt="" width={36} height={36} />
               </div>
               <div className="min-w-0">
                 <p className="flex items-center gap-1.5 text-sm font-bold leading-tight">
                   Install P23 Marketing
-                  <span className="rounded-full border border-[#2ae9c9]/25 bg-[#2ae9c9]/10 px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-[#2ae9c9]">
+                  <span className="rounded-full border border-[#75ADAF]/25 bg-[#75ADAF]/10 px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-[#75ADAF]">
                     App
                   </span>
                 </p>
@@ -121,7 +121,7 @@ export function PwaInstallBanner() {
                 <button
                   type="button"
                   onClick={install}
-                  className="flex h-11 flex-1 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#2ae9c9] to-[#14b8a6] text-xs font-extrabold text-[#022228] shadow-lg shadow-[#2ae9c9]/15 transition-all active:scale-[0.98]"
+                  className="flex h-11 flex-1 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#75ADAF] to-[#66989A] text-xs font-extrabold text-[#0A1D25] shadow-lg shadow-[#75ADAF]/15 transition-all active:scale-[0.98]"
                 >
                   <Smartphone size={14} />
                   Install now

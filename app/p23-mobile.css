@@ -1,97 +1,163 @@
 /* ==========================================================================
-   P23 Mobile PWA — Factory-style dark shell in P23 colours
+   P23 Mobile PWA — replicates The Factory agent PWA styling
+   (the-factory-agent-pwa: flat #0A1D25 canvas, white/6% cards, #44AFCD /
+   #75ADAF accents, #FD6046 primary actions). Font: Montserrat (app font).
    Used by app/m/* (mobile app), /install and the Get-the-app modal.
    ========================================================================== */
 
 .p23-mobile-canvas {
-  --m-ink: #022228;
-  --m-card: rgba(9, 53, 63, 0.72);
-  --m-card-solid: #0b3a44;
-  --m-card-border: rgba(255, 255, 255, 0.08);
-  --m-accent: #2ae9c9;
-  --m-accent-strong: #14b8a6;
-  --m-text: #ffffff;
-  --m-muted: rgba(255, 255, 255, 0.62);
-  --m-faint: rgba(255, 255, 255, 0.4);
-  background: linear-gradient(180deg, #022228 0%, #09353f 55%, #143028 100%);
-  background-attachment: fixed;
-  color: var(--m-text);
+  background: #0a1d25;
+  color: #ffffff;
   color-scheme: dark;
 }
 
-/* Component classes live in the components layer so Tailwind utilities (pl-11, w-full…) can override them. */
+/* Component classes sit in the components layer so Tailwind utilities can override them. */
 @layer components {
+  /* Card — Factory: bg-white/[0.06] border-white/10 rounded-2xl p-5 shadow-lg */
+  .p23-m-card {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 1rem;
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+  }
+
+  /* List card — Factory LeadCard: #0B3343, 18px radius, hairline border */
+  .p23-m-list-card {
+    background: #0b3343;
+    border: 0.5px solid rgba(255, 255, 255, 0.08);
+    border-radius: 18px;
+  }
+
+  /* Section label — Factory: text-[11px] font-bold text-white/40 uppercase tracking-widest */
+  .p23-m-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.4);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+
+  /* Field label — Factory InfoRow: text-[10px] font-bold text-white/40 uppercase tracking-wider */
+  .p23-m-field-label {
+    font-size: 10px;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.4);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  /* Primary action — Factory coral: bg-[#FD6046] h-12 rounded-xl text-sm font-semibold */
   .p23-btn-primary {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    min-height: 3rem;
+    height: 3rem;
     padding: 0 1.25rem;
-    border-radius: 1rem;
-    background: linear-gradient(90deg, #2ae9c9 0%, #14b8a6 100%);
-    color: #022228;
+    border-radius: 0.75rem;
+    background: #fd6046;
+    color: #ffffff;
     font-size: 0.875rem;
-    font-weight: 800;
-    box-shadow: 0 10px 24px -10px rgba(42, 233, 201, 0.45);
-    transition: transform 120ms ease, filter 120ms ease;
+    font-weight: 600;
+    transition: background-color 150ms, transform 150ms;
   }
-  .p23-btn-primary:active { transform: scale(0.98); }
-  .p23-btn-primary:disabled { opacity: 0.55; }
+  .p23-btn-primary:hover { background: #e0533c; }
+  .p23-btn-primary:active { transform: scale(0.95); }
+  .p23-btn-primary:disabled { opacity: 0.5; }
 
+  /* Secondary action — Factory teal: bg-[#75ADAF] text-[#0A1D25] */
+  .p23-btn-teal {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    height: 2.75rem;
+    padding: 0 1rem;
+    border-radius: 1rem;
+    background: #75adaf;
+    color: #0a1d25;
+    font-size: 0.75rem;
+    font-weight: 800;
+    transition: transform 150ms;
+  }
+  .p23-btn-teal:active { transform: scale(0.95); }
+  .p23-btn-teal:disabled { opacity: 0.5; }
+
+  /* Neutral action — Factory: bg-white/8 h-12 rounded-xl */
   .p23-btn-ghost {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    min-height: 2.75rem;
+    height: 3rem;
     padding: 0 1rem;
-    border-radius: 1rem;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    background: rgba(255, 255, 255, 0.04);
-    color: #fff;
-    font-size: 0.8125rem;
+    border-radius: 0.75rem;
+    background: rgba(255, 255, 255, 0.08);
+    color: #ffffff;
+    font-size: 0.875rem;
     font-weight: 600;
+    transition: background-color 150ms, transform 150ms;
   }
-  .p23-btn-ghost:active { transform: scale(0.98); }
+  .p23-btn-ghost:hover { background: rgba(255, 255, 255, 0.12); }
+  .p23-btn-ghost:active { transform: scale(0.95); }
+  .p23-btn-ghost:disabled { opacity: 0.45; }
 
-  .p23-m-card {
-    background: var(--m-card);
-    border: 1px solid var(--m-card-border);
-    border-radius: 1.5rem;
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
+  /* Outline pill — Factory Edit button */
+  .p23-btn-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    padding: 0.5rem 1rem;
+    border-radius: 9999px;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    background: rgba(255, 255, 255, 0.08);
+    color: #44afcd;
+    font-size: 0.75rem;
+    font-weight: 600;
+    transition: background-color 150ms, transform 150ms;
   }
+  .p23-btn-pill:hover { background: rgba(255, 255, 255, 0.12); }
+  .p23-btn-pill:active { transform: scale(0.95); }
 
+  /* Form input — Factory AddLeadModal input */
   .p23-m-input {
     width: 100%;
     height: 3rem;
-    border-radius: 1rem;
+    border-radius: 0.75rem;
     border: 1.5px solid rgba(255, 255, 255, 0.12);
     background: rgba(255, 255, 255, 0.05);
-    color: #fff;
-    padding: 0 1rem;
-    font-size: 16px; /* prevents iOS zoom-on-focus */
+    color: #ffffff;
+    padding: 0 0.875rem;
+    font-size: 0.875rem;
     outline: none;
     transition: border-color 150ms;
   }
-  .p23-m-input::placeholder { color: rgba(255, 255, 255, 0.4); }
-  .p23-m-input:focus { border-color: #2ae9c9; }
+  .p23-m-input::placeholder { color: rgba(255, 255, 255, 0.35); }
+  .p23-m-input:focus { border-color: #75adaf; }
+  select.p23-m-input { background-color: #0b3343; }
 
-  .p23-m-safe-top { padding-top: max(0.75rem, env(safe-area-inset-top)); }
+  /* Form field label — Factory: text-xs font-semibold text-[#75ADAF] */
+  .p23-m-form-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #75adaf;
+  }
+
+  .p23-m-safe-top { padding-top: calc(env(safe-area-inset-top, 0px) + 24px); }
 }
 
 /* Install banner sits above the bottom nav inside the mobile app. */
 html.p23-has-bottom-nav .p23-install-banner {
-  bottom: calc(96px + env(safe-area-inset-bottom));
+  bottom: calc(100px + env(safe-area-inset-bottom));
 }
 
-/* Mobile hygiene (ported from The Factory PWA). */
+/* Mobile hygiene (ported from The Factory PWA): no iOS zoom-on-focus. */
 @media screen and (max-width: 767px) {
   .p23-mobile-canvas input,
   .p23-mobile-canvas select,
   .p23-mobile-canvas textarea {
-    font-size: 16px;
+    font-size: 16px !important;
   }
 }
 
@@ -100,9 +166,14 @@ html.p23-has-bottom-nav .p23-install-banner {
   -webkit-overflow-scrolling: touch;
 }
 
+/* Autofill override (Factory globals.css) */
 .p23-mobile-canvas input:-webkit-autofill,
-.p23-mobile-canvas input:-webkit-autofill:focus {
-  -webkit-box-shadow: 0 0 0 9999px #0c2f37 inset !important;
-  -webkit-text-fill-color: #fff !important;
-  caret-color: #fff;
+.p23-mobile-canvas input:-webkit-autofill:hover,
+.p23-mobile-canvas input:-webkit-autofill:focus,
+.p23-mobile-canvas input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 9999px #0f2b36 inset !important;
+  box-shadow: 0 0 0 9999px #0f2b36 inset !important;
+  -webkit-text-fill-color: #fafafa !important;
+  transition: background-color 9999s ease-in-out 0s;
+  caret-color: #fafafa;
 }

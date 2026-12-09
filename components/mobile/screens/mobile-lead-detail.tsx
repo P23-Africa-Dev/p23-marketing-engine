@@ -1,303 +1,453 @@
 "use client";
 
 import { useState } from "react";
-import { formatDistanceToNow } from "date-fns";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import {
-  Building2,
-  Globe,
-  Loader2,
-  Mail,
-  MapPin,
-  MessageCircle,
-  Phone,
-  Send,
-  StickyNote,
-  UserRound,
-  Wallet,
-  Zap,
-} from "lucide-react";
+import { Activity, Briefcase, Globe, Mail, MapPin, MessageSquarePlus, Phone, Trash2, User } from "lucide-react";
 import { useAuthStore } from "@/store/auth";
 import { getActiveCompanyContext } from "@/lib/company-context";
-import { useAddLeadNote, useLead, useUpdateLead } from "@/hooks/use-crm";
+import {
+  useAddLeadActivity,
+  useAddLeadNote,
+  useCrmAssignees,
+  useDeleteLead,
+  useLead,
+  useUpdateLead,
+} from "@/hooks/use-crm";
+import { useCrmPermissions } from "@/hooks/use-crm-permissions";
 import { CRM_LEAD_STAGES, getSourceLabel, getStageMeta, normalizeLeadStage } from "@/lib/crm/stages";
-import { formatLeadBudgetDisplay } from "@/lib/api/crm";
+import { formatLeadBudgetDisplay, type LeadApiItem } from "@/lib/api/crm";
 import { MobileHeader } from "@/components/mobile/mobile-header";
-import { Avatar, EmptyState, SkeletonList } from "@/components/mobile/states";
+import { BottomSheet } from "@/components/mobile/bottom-sheet";
+import { InfoRow, Pill, Spinner } from "@/components/mobile/states";
+import { AddLeadSheet } from "@/components/mobile/screens/add-lead-sheet";
 
-function relative(value?: string | null): string {
+const CARD = "p23-m-card p-5";
+
+function formatDate(value?: string | null): string | null {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date.toLocaleDateString();
+}
+
+function formatDateTime(value?: string | null): string {
   if (!value) return "";
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "" : formatDistanceToNow(date, { addSuffix: true });
+  return Number.isNaN(date.getTime()) ? "" : date.toLocaleString();
 }
 
-function whatsappHref(phone: string): string {
-  return `https://wa.me/${phone.replace(/[^\d]/g, "")}`;
-}
-
-function InfoRow({ icon: Icon, label, value, href }: { icon: typeof Mail; label: string; value?: string | null; href?: string }) {
-  if (!value) return null;
-  const content = (
-    <>
-      <Icon size={16} className="mt-0.5 shrink-0 text-[#2ae9c9]" />
-      <div className="min-w-0">
-        <p className="text-[11px] text-white/50">{label}</p>
-        <p className="break-words text-sm text-white">{value}</p>
-      </div>
-    </>
-  );
+/** Factory LeadContactsStack — single primary-contact card. */
+function ContactCard({ lead }: { lead: LeadApiItem }) {
+  const contact = lead.contacts?.[0];
+  const name = contact?.name || lead.name;
+  const email = contact?.email || lead.email || lead.company_email;
+  const phone = contact?.phone || lead.phone;
+  const location = contact?.location || lead.location;
   return (
-    <li>
-      {href ? (
-        <a href={href} target={href.startsWith("http") ? "_blank" : undefined} rel="noreferrer" className="flex gap-3 px-4 py-3 active:bg-white/5">
-          {content}
-        </a>
-      ) : (
-        <div className="flex gap-3 px-4 py-3">{content}</div>
-      )}
-    </li>
+    <div className="p23-m-card relative flex flex-col overflow-hidden p-5">
+      <div className="mb-4 flex items-center gap-3 border-b border-white/10 pb-3">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#44AFCD]/20 bg-[#1B3A4B] text-[#44AFCD]">
+          <User size={16} />
+        </div>
+        <div className="min-w-0">
+          <h4 className="truncate text-[15px] font-bold leading-tight text-white">{name}</h4>
+          <p className="mt-0.5 text-[11px] font-medium text-white/45">Primary Contact</p>
+        </div>
+      </div>
+      <div className="flex flex-col gap-3 text-sm text-white/70">
+        {lead.position ? (
+          <div className="flex items-center gap-2.5">
+            <Briefcase size={14} className="shrink-0 text-white/45" />
+            <span className="truncate">{lead.position}</span>
+          </div>
+        ) : null}
+        {email ? (
+          <a href={`mailto:${email}`} className="flex items-center gap-2.5 text-[#7DD3FC] transition-colors hover:underline">
+            <Mail size={14} className="shrink-0 text-[#44AFCD]" />
+            <span className="truncate">{email}</span>
+          </a>
+        ) : null}
+        {phone ? (
+          <a href={`tel:${phone}`} className="flex items-center gap-2.5 text-[#7DD3FC] transition-colors hover:underline">
+            <Phone size={14} className="shrink-0 text-[#44AFCD]" />
+            <span>{phone}</span>
+          </a>
+        ) : null}
+        {location ? (
+          <div className="flex items-center gap-2.5">
+            <MapPin size={14} className="shrink-0 text-white/45" />
+            <span className="truncate">{location}</span>
+          </div>
+        ) : null}
+        {lead.website ? (
+          <a
+            href={lead.website.startsWith("http") ? lead.website : `https://${lead.website}`}
+            target="_blank"
+            rel="noreferrer"
+            className="flex items-center gap-2 text-xs text-[#44AFCD] hover:underline"
+          >
+            <Globe size={12} className="shrink-0" />
+            <span className="truncate">{lead.website.replace(/^https?:\/\//i, "")}</span>
+          </a>
+        ) : null}
+        {!email && !phone && !location && !lead.position ? (
+          <p className="text-xs italic text-white/40">No contact details yet.</p>
+        ) : null}
+      </div>
+    </div>
   );
 }
 
 export function MobileLeadDetail({ leadId }: { leadId: string }) {
+  const router = useRouter();
   const user = useAuthStore((s) => s.user);
   const { apiCompanyId } = getActiveCompanyContext(user);
-  const { data: lead, isLoading, isError, refetch } = useLead(leadId, apiCompanyId ?? undefined, "/admin");
+  const { canReassignLeads, isAdmin } = useCrmPermissions();
+  // isPending (not isLoading): on the server the query is disabled, and both renders must show the loading state.
+  const { data: lead, isPending: isLoading, isError } = useLead(leadId, apiCompanyId ?? undefined, "/admin");
+  const { data: assignees = [] } = useCrmAssignees(apiCompanyId ?? undefined, "/admin");
   const updateLead = useUpdateLead(undefined, "/admin");
+  const deleteLead = useDeleteLead(undefined, "/admin");
   const addNote = useAddLeadNote(undefined, "/admin");
-  const [note, setNote] = useState("");
-  const [tab, setTab] = useState<"details" | "notes" | "activity">("details");
+  const addActivity = useAddLeadActivity(undefined, "/admin");
 
-  if (isLoading) {
-    return (
-      <>
-        <MobileHeader title="Lead" back="/crm/leads" />
-        <div className="px-5">
-          <SkeletonList rows={4} />
-        </div>
-      </>
-    );
-  }
+  const [editOpen, setEditOpen] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [noteInput, setNoteInput] = useState("");
+  const [activityType, setActivityType] = useState("call");
+  const [activityTitle, setActivityTitle] = useState("");
 
-  if (isError || !lead) {
-    return (
-      <>
-        <MobileHeader title="Lead" back="/crm/leads" />
-        <div className="px-5">
-          <EmptyState
-            icon={UserRound}
-            title="Lead not found"
-            body="It may have been deleted, or you're offline."
-            action={
-              <button type="button" onClick={() => void refetch()} className="p23-btn-ghost w-full">
-                Retry
-              </button>
-            }
-          />
-        </div>
-      </>
-    );
-  }
-
-  const current = normalizeLeadStage(lead.status);
-  const stage = getStageMeta(lead.status);
-  const phone = lead.phone || lead.contacts?.find((c) => c.phone)?.phone || null;
-  const email = lead.email || lead.company_email || lead.contacts?.find((c) => c.email)?.email || null;
-  const budget = formatLeadBudgetDisplay(lead);
-  const notes = lead.notes ?? [];
-  const activities = lead.activities ?? [];
+  const companyId = apiCompanyId ?? undefined;
+  const current = normalizeLeadStage(lead?.status);
+  const stage = getStageMeta(lead?.status);
 
   function changeStage(next: string) {
     if (!lead || next === current) return;
     updateLead.mutate(
-      { leadId: lead.id, payload: { company_id: apiCompanyId ?? undefined, status: next } },
+      { leadId: lead.id, payload: { company_id: companyId, status: next } },
       {
-        onSuccess: () => toast.success(`Moved to ${getStageMeta(next).label}`),
-        onError: () => toast.error("Couldn't update the stage"),
+        onSuccess: () => toast.success("Lead updated successfully"),
+        onError: () => toast.error("Could not update status"),
       },
     );
   }
 
-  function submitNote(event: React.FormEvent) {
-    event.preventDefault();
-    const text = note.trim();
-    if (!text || !lead) return;
+  function reassign(value: string) {
+    if (!lead) return;
+    updateLead.mutate(
+      { leadId: lead.id, payload: { company_id: companyId, assigned_to_user_id: value ? Number(value) : null } },
+      {
+        onSuccess: () => toast.success("Lead reassigned"),
+        onError: () => toast.error("Could not reassign lead"),
+      },
+    );
+  }
+
+  function handleAddNote() {
+    const text = noteInput.trim();
+    if (!lead || !text) return;
     addNote.mutate(
-      { leadId: lead.id, payload: { company_id: apiCompanyId ?? undefined, note: text } },
+      { leadId: lead.id, payload: { company_id: companyId, note: text } },
       {
         onSuccess: () => {
-          setNote("");
+          setNoteInput("");
           toast.success("Note added");
         },
-        onError: () => toast.error("Couldn't add the note"),
+        onError: () => toast.error("Could not add note"),
       },
     );
   }
 
-  const actions = [
-    { label: "Call", icon: Phone, href: phone ? `tel:${phone}` : null },
-    { label: "WhatsApp", icon: MessageCircle, href: phone ? whatsappHref(phone) : null },
-    { label: "Email", icon: Mail, href: email ? `mailto:${email}` : null },
-  ];
+  function handleLogActivity() {
+    const title = activityTitle.trim();
+    if (!lead || !title) return;
+    addActivity.mutate(
+      {
+        leadId: lead.id,
+        payload: { company_id: companyId, type: activityType, title, happened_at: new Date().toISOString() },
+      },
+      {
+        onSuccess: () => {
+          setActivityTitle("");
+          toast.success("Activity logged");
+        },
+        onError: () => toast.error("Could not log activity"),
+      },
+    );
+  }
+
+  function handleDelete() {
+    if (!lead) return;
+    deleteLead.mutate(
+      { leadId: lead.id, companyId },
+      {
+        onSuccess: () => {
+          toast.success("Lead deleted");
+          setConfirmDelete(false);
+          router.replace("/crm/leads");
+        },
+        onError: () => toast.error("Could not delete lead"),
+      },
+    );
+  }
+
+  const budget = lead ? formatLeadBudgetDisplay(lead) : null;
+  const notes = lead?.notes ?? [];
+  const activities = lead?.activities ?? [];
 
   return (
     <>
-      <MobileHeader title={lead.name} eyebrow="Lead" back="/crm/leads" />
-
-      <div className="flex flex-col gap-5 px-5">
-        <section className="p23-m-card flex flex-col gap-4 p-5">
-          <div className="flex items-center gap-4">
-            <Avatar name={lead.name} src={lead.logo_url} size={56} />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-lg font-bold">{lead.name}</p>
-              <p className="truncate text-sm text-white/60">
-                {[lead.position, lead.company_name].filter(Boolean).join(" · ") || getSourceLabel(lead.source)}
-              </p>
-            </div>
-            {lead.score != null ? (
-              <div className="flex flex-col items-center rounded-2xl bg-[#2ae9c9]/10 px-3 py-2">
-                <span className="text-lg font-bold leading-none text-[#2ae9c9]">{lead.score}</span>
-                <span className="mt-0.5 text-[9px] font-semibold uppercase tracking-wider text-white/50">Score</span>
-              </div>
-            ) : null}
-          </div>
-          <div className="grid grid-cols-3 gap-2">
-            {actions.map((a) =>
-              a.href ? (
-                <a
-                  key={a.label}
-                  href={a.href}
-                  target={a.href.startsWith("http") ? "_blank" : undefined}
-                  rel="noreferrer"
-                  className="flex flex-col items-center gap-1.5 rounded-2xl bg-white/[0.06] py-3 text-[11px] font-semibold active:scale-[0.97]"
-                >
-                  <a.icon size={18} className="text-[#2ae9c9]" />
-                  {a.label}
-                </a>
-              ) : (
-                <span key={a.label} className="flex flex-col items-center gap-1.5 rounded-2xl bg-white/[0.03] py-3 text-[11px] font-semibold text-white/30">
-                  <a.icon size={18} />
-                  {a.label}
-                </span>
-              ),
-            )}
-          </div>
-        </section>
-
-        <section aria-labelledby="stage-title">
-          <div className="mb-2 flex items-center justify-between">
-            <h2 id="stage-title" className="text-sm font-bold">
-              Stage
-            </h2>
-            {updateLead.isPending ? <Loader2 size={14} className="animate-spin text-[#2ae9c9]" /> : (
-              <span className="text-[11px] font-semibold" style={{ color: stage.color }}>{stage.label}</span>
-            )}
-          </div>
-          <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5">
-            {CRM_LEAD_STAGES.map((s) => {
-              const active = s.id === current;
-              return (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => changeStage(s.id)}
-                  disabled={updateLead.isPending}
-                  aria-pressed={active}
-                  className={`shrink-0 rounded-full border px-3.5 py-2 text-xs font-semibold ${
-                    active ? "border-transparent text-[#022228]" : "border-white/10 bg-white/5 text-white/70"
-                  }`}
-                  style={active ? { backgroundColor: s.color } : undefined}
-                >
-                  {s.label}
-                </button>
-              );
-            })}
-          </div>
-        </section>
-
-        <div className="grid grid-cols-3 rounded-2xl bg-white/5 p-1" role="tablist">
-          {(["details", "notes", "activity"] as const).map((t) => (
-            <button
-              key={t}
-              type="button"
-              role="tab"
-              aria-selected={tab === t}
-              onClick={() => setTab(t)}
-              className={`rounded-xl py-2 text-xs font-semibold capitalize ${tab === t ? "bg-[#2ae9c9] text-[#022228]" : "text-white/65"}`}
-            >
-              {t === "notes" ? `Notes${notes.length ? ` (${notes.length})` : ""}` : t}
-            </button>
-          ))}
-        </div>
-
-        {tab === "details" ? (
-          <ul className="p23-m-card divide-y divide-white/5">
-            <InfoRow icon={Mail} label="Email" value={email} href={email ? `mailto:${email}` : undefined} />
-            <InfoRow icon={Phone} label="Phone" value={phone} href={phone ? `tel:${phone}` : undefined} />
-            <InfoRow icon={Building2} label="Company" value={lead.company_name} />
-            <InfoRow icon={Globe} label="Website" value={lead.website} href={lead.website ? (lead.website.startsWith("http") ? lead.website : `https://${lead.website}`) : undefined} />
-            <InfoRow icon={MapPin} label="Location" value={lead.location} />
-            <InfoRow icon={Wallet} label="Budget" value={budget && budget !== "$ 0" ? budget : null} />
-            <InfoRow icon={Zap} label="Next action" value={lead.next_action} />
-            <InfoRow icon={UserRound} label="Assigned to" value={lead.assignee?.name} />
-            <InfoRow icon={StickyNote} label="Source" value={getSourceLabel(lead.source)} />
-          </ul>
-        ) : null}
-
-        {tab === "notes" ? (
-          <div className="flex flex-col gap-3">
-            <form onSubmit={submitNote} className="p23-m-card flex items-end gap-2 p-3">
-              <textarea
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                placeholder="Add a note…"
-                aria-label="New note"
-                rows={2}
-                className="min-h-[44px] flex-1 resize-none bg-transparent px-1 py-1.5 text-[16px] text-white outline-none placeholder:text-white/40"
-              />
-              <button
-                type="submit"
-                disabled={!note.trim() || addNote.isPending}
-                aria-label="Save note"
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#2ae9c9] text-[#022228] disabled:opacity-40"
-              >
-                {addNote.isPending ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
+      <MobileHeader
+        title={isLoading ? "Loading…" : lead?.name ?? "Lead Detail"}
+        back="/crm/leads"
+        actions={
+          !isLoading && lead ? (
+            <div className="flex shrink-0 items-center gap-2">
+              <button type="button" onClick={() => setEditOpen(true)} className="p23-btn-pill">
+                Edit
               </button>
-            </form>
-            {notes.length ? (
-              <ul className="flex flex-col gap-3">
-                {notes.map((n) => (
-                  <li key={n.id} className="p23-m-card p-4">
-                    <p className="whitespace-pre-wrap text-sm leading-relaxed">{n.note}</p>
-                    <p className="mt-2 text-[11px] text-white/45">
-                      {[n.creator?.name, relative(n.created_at)].filter(Boolean).join(" · ")}
-                    </p>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="py-6 text-center text-sm text-white/50">No notes yet.</p>
-            )}
-          </div>
-        ) : null}
-
-        {tab === "activity" ? (
-          activities.length ? (
-            <ol className="relative ml-2 flex flex-col gap-4 border-l border-white/10 pl-5">
-              {activities.map((a) => (
-                <li key={a.id} className="relative">
-                  <span className="absolute -left-[26px] top-1.5 h-2.5 w-2.5 rounded-full bg-[#2ae9c9]" />
-                  <p className="text-sm font-semibold">{a.title || a.type.replace(/_/g, " ")}</p>
-                  {a.description ? <p className="mt-0.5 text-xs leading-relaxed text-white/60">{a.description}</p> : null}
-                  <p className="mt-1 text-[11px] text-white/40">{relative(a.happened_at || a.created_at)}</p>
-                </li>
-              ))}
-            </ol>
+              {isAdmin ? (
+                <button
+                  type="button"
+                  onClick={() => setConfirmDelete(true)}
+                  title="Delete Lead"
+                  aria-label="Delete lead"
+                  className="rounded-full border border-rose-500/30 bg-rose-500/15 p-2 text-rose-400 hover:bg-rose-500/25"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              ) : null}
+            </div>
           ) : (
-            <p className="py-6 text-center text-sm text-white/50">No activity recorded yet.</p>
+            <span />
           )
-        ) : null}
+        }
+      />
+
+      <div className="relative z-10 flex-1 px-5">
+        {isLoading ? (
+          <Spinner />
+        ) : isError || !lead ? (
+          <div className="flex flex-col items-center justify-center gap-4 py-20 text-center">
+            <p className="text-sm text-white/60">Failed to load lead details.</p>
+            <button
+              type="button"
+              onClick={() => router.push("/crm/leads")}
+              className="rounded-full bg-white/[0.08] px-6 py-2 text-xs font-semibold text-[#44AFCD] transition-colors hover:bg-white/[0.12]"
+            >
+              Go Back
+            </button>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-4 pb-10">
+            {/* Header card with name and current status badge */}
+            <div className={CARD}>
+              <h3 className="mb-2 text-xl font-bold text-white">{lead.name}</h3>
+              <div className="mb-2 flex items-center gap-2 text-xs font-medium text-white/80">
+                <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: stage.color }} />
+                <span>{stage.label}</span>
+                {lead.score != null ? <span className="ml-auto text-[11px] font-bold text-[#44AFCD]">Score {lead.score}</span> : null}
+              </div>
+              {formatDate(lead.updated_at) ? (
+                <p className="text-[10px] text-white/40">Last updated: {formatDate(lead.updated_at)}</p>
+              ) : null}
+            </div>
+
+            {/* Status Picker */}
+            <div className={`relative ${CARD}`}>
+              <div className="flex flex-col">
+                <span className="p23-m-label mb-3">Select Status</span>
+                <div className="no-scrollbar flex select-none gap-2 overflow-x-auto pb-2">
+                  {CRM_LEAD_STAGES.map((s) => (
+                    <Pill key={s.id} active={s.id === current} color={s.color} onClick={() => changeStage(s.id)}>
+                      {s.label}
+                    </Pill>
+                  ))}
+                </div>
+              </div>
+              {updateLead.isPending ? (
+                <div className="absolute inset-0 flex items-center justify-center gap-2 rounded-2xl bg-black/40 backdrop-blur-[1px]">
+                  <div className="h-4 w-4 animate-spin rounded-full border-2 border-[#44AFCD] border-t-transparent" />
+                  <span className="text-xs font-medium text-[#44AFCD]">Saving…</span>
+                </div>
+              ) : null}
+            </div>
+
+            {/* Assignment & Owner */}
+            <div className={`${CARD} flex flex-col gap-3`}>
+              <div className="flex items-center justify-between">
+                <h4 className="text-sm font-bold text-white">Assignment &amp; Owner</h4>
+                {canReassignLeads ? <span className="text-[10px] font-semibold text-[#75ADAF]">Manager Control</span> : null}
+              </div>
+              {canReassignLeads ? (
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="m-assignee" className="p23-m-field-label">
+                    Assigned Representative
+                  </label>
+                  <select
+                    id="m-assignee"
+                    value={lead.assigned_to_user_id ?? ""}
+                    onChange={(e) => reassign(e.target.value)}
+                    disabled={updateLead.isPending}
+                    className="h-11 rounded-xl border border-white/15 bg-white/[0.08] px-3 text-xs font-semibold text-white focus:outline-none"
+                    style={{ backgroundColor: "#0B3343" }}
+                  >
+                    <option value="">Unassigned</option>
+                    {lead.assignee && !assignees.some((a) => a.id === lead.assignee?.id) ? (
+                      <option value={lead.assignee.id}>
+                        {lead.assignee.name} ({lead.assignee.email})
+                      </option>
+                    ) : null}
+                    {assignees.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.name} ({a.email})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ) : (
+                <InfoRow label="Assigned to" value={lead.assignee?.name ?? "Unassigned"} />
+              )}
+              <div className="flex flex-col">
+                <InfoRow label="Created by" value={lead.creator?.name} />
+                <InfoRow label="Pipeline" value={lead.pipeline?.name} />
+              </div>
+            </div>
+
+            {/* Lead Information */}
+            <div className={`${CARD} flex flex-col`}>
+              <h4 className="mb-4 text-sm font-bold text-white">Lead Information</h4>
+              <div className="flex flex-col gap-4">
+                <ContactCard lead={lead} />
+                <div className="flex flex-col border-t border-white/5 pt-3">
+                  <InfoRow label="Company" value={lead.company_name} />
+                  <InfoRow label="Source" value={getSourceLabel(lead.source)} />
+                  <InfoRow label="Budget" value={budget && budget !== "$ 0" ? budget : null} />
+                  <InfoRow label="Next action" value={lead.next_action} />
+                  <InfoRow label="Last interaction" value={lead.last_interaction} />
+                  <InfoRow label="Primary interest" value={lead.primary_interest?.name} />
+                </div>
+              </div>
+            </div>
+
+            {/* Notes & Activity Log */}
+            <div className={`${CARD} flex flex-col gap-4`}>
+              <h4 className="flex items-center gap-2 text-sm font-bold text-white">
+                <MessageSquarePlus className="h-4 w-4 text-[#75ADAF]" />
+                Notes &amp; Activity Log
+              </h4>
+
+              <div className="flex flex-col gap-2 min-[360px]:flex-row">
+                <input
+                  type="text"
+                  value={noteInput}
+                  onChange={(e) => setNoteInput(e.target.value)}
+                  placeholder="Write a note on this lead…"
+                  aria-label="New note"
+                  className="h-10 min-w-0 flex-1 rounded-xl border border-white/15 bg-white/[0.08] px-3 text-xs text-white placeholder-white/40 focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={handleAddNote}
+                  disabled={addNote.isPending || !noteInput.trim()}
+                  className="h-10 shrink-0 rounded-xl bg-[#75ADAF] px-3.5 text-xs font-bold text-[#0A1D25] disabled:opacity-50"
+                >
+                  Add Note
+                </button>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value={activityType}
+                  onChange={(e) => setActivityType(e.target.value)}
+                  aria-label="Activity type"
+                  className="h-10 shrink-0 rounded-xl border border-white/15 px-2.5 text-xs text-white focus:outline-none"
+                  style={{ backgroundColor: "#0B3343" }}
+                >
+                  <option value="call">Call</option>
+                  <option value="visit">Visit</option>
+                  <option value="email">Email</option>
+                  <option value="meeting">Meeting</option>
+                </select>
+                <input
+                  type="text"
+                  value={activityTitle}
+                  onChange={(e) => setActivityTitle(e.target.value)}
+                  placeholder="Log interaction summary…"
+                  aria-label="Activity summary"
+                  className="h-10 min-w-[140px] flex-1 rounded-xl border border-white/15 bg-white/[0.08] px-3 text-xs text-white placeholder-white/40 focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={handleLogActivity}
+                  disabled={addActivity.isPending || !activityTitle.trim()}
+                  className="flex h-10 shrink-0 items-center justify-center gap-1 rounded-xl bg-[#FD6046] px-3 text-xs font-bold text-white disabled:opacity-50"
+                >
+                  <Activity className="h-3.5 w-3.5" /> Log
+                </button>
+              </div>
+
+              {notes.length > 0 ? (
+                <div className="space-y-2 border-t border-white/10 pt-2">
+                  <span className="p23-m-field-label">Notes ({notes.length})</span>
+                  {notes.map((n) => (
+                    <div key={n.id} className="rounded-xl border border-white/5 bg-white/5 p-3">
+                      <p className="whitespace-pre-wrap text-xs text-white/90">{n.note}</p>
+                      <p className="mt-1 text-[10px] text-white/40">
+                        {n.creator?.name ?? "Team"} · {formatDateTime(n.created_at)}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+
+              {activities.length > 0 ? (
+                <div className="space-y-2 border-t border-white/10 pt-2">
+                  <span className="p23-m-field-label">Activities ({activities.length})</span>
+                  {activities.map((a) => (
+                    <div key={a.id} className="rounded-xl border border-white/5 bg-white/5 p-3">
+                      <p className="text-xs font-semibold capitalize text-white/90">
+                        {a.type.replace(/_/g, " ")}
+                        {a.title ? <span className="font-normal normal-case text-white/70"> · {a.title}</span> : null}
+                      </p>
+                      {a.description ? <p className="mt-0.5 text-[11px] text-white/60">{a.description}</p> : null}
+                      <p className="mt-1 text-[10px] text-white/40">
+                        {a.creator?.name ?? "Team"} · {formatDateTime(a.happened_at || a.created_at)}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+
+              {notes.length === 0 && activities.length === 0 ? (
+                <p className="text-xs italic text-white/40">No notes or activity yet.</p>
+              ) : null}
+            </div>
+          </div>
+        )}
       </div>
+
+      <AddLeadSheet open={editOpen} onClose={() => setEditOpen(false)} lead={lead} />
+
+      <BottomSheet
+        open={confirmDelete}
+        onClose={() => setConfirmDelete(false)}
+        title="Delete this lead?"
+        footer={
+          <div className="flex gap-3">
+            <button type="button" onClick={() => setConfirmDelete(false)} className="p23-btn-ghost flex-1">
+              Cancel
+            </button>
+            <button type="button" onClick={handleDelete} disabled={deleteLead.isPending} className="p23-btn-primary flex-1">
+              {deleteLead.isPending ? <span className="h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" /> : "Delete"}
+            </button>
+          </div>
+        }
+      >
+        <p className="text-sm leading-relaxed text-white/70">
+          {lead?.name} will be removed from your CRM. This can&apos;t be undone.
+        </p>
+      </BottomSheet>
     </>
   );
 }

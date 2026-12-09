@@ -32,28 +32,28 @@ function isSaved(signal: SocialSignalApi): boolean {
 
 function SignalCard({ signal, onOpen }: { signal: SocialSignalApi; onOpen: () => void }) {
   return (
-    <button type="button" onClick={onOpen} className="p23-m-card flex w-full flex-col gap-3 p-4 text-left active:scale-[0.99]">
+    <button type="button" onClick={onOpen} className="p23-m-list-card flex w-full flex-col gap-2.5 p-3.5 text-left active:scale-[0.99]">
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold">{signal.company || signal.persona || "Unknown"}</p>
-          <p className="truncate text-xs text-white/55">
+          <p className="truncate text-sm font-bold text-white">{signal.company || signal.persona || "Unknown"}</p>
+          <p className="truncate text-[11px] text-white/55">
             {[signal.persona && signal.company ? signal.persona : null, signal.platform || signal.source, ago(signal.posted_at)]
               .filter(Boolean)
               .join(" · ")}
           </p>
         </div>
-        <span className="shrink-0 rounded-full bg-[#2ae9c9]/12 px-2.5 py-1 text-[11px] font-bold text-[#2ae9c9]">{signal.score}</span>
+        <span className="shrink-0 rounded-[20px] bg-[#44AFCD]/20 px-2.5 py-1 text-[11px] font-semibold text-[#44AFCD]">{signal.score}</span>
       </div>
-      <p className="line-clamp-3 text-sm leading-relaxed text-white/85">{signal.summary || signal.signal}</p>
+      <p className="line-clamp-3 text-[12px] leading-snug text-white/70">{signal.summary || signal.signal}</p>
       <div className="flex flex-wrap items-center gap-2">
         {signal.intent ? (
-          <span className="rounded-full bg-white/[0.07] px-2 py-0.5 text-[10px] font-semibold text-white/75">{signal.intent}</span>
+          <span className="rounded-[20px] bg-white/[0.08] px-2.5 py-1 text-[10px] font-semibold text-white/60">{signal.intent}</span>
         ) : null}
         {signal.buyingStage ? (
-          <span className="rounded-full bg-white/[0.07] px-2 py-0.5 text-[10px] font-semibold text-white/75">{signal.buyingStage}</span>
+          <span className="rounded-[20px] bg-white/[0.08] px-2.5 py-1 text-[10px] font-semibold text-white/60">{signal.buyingStage}</span>
         ) : null}
         {isSaved(signal) ? (
-          <span className="ml-auto inline-flex items-center gap-1 text-[10px] font-semibold text-[#2ae9c9]">
+          <span className="ml-auto inline-flex items-center gap-1 text-[10px] font-semibold text-[#44AFCD]">
             <CheckCircle2 size={12} /> In CRM
           </span>
         ) : null}
@@ -141,8 +141,8 @@ export function MobileSignals() {
   return (
     <>
       <MobileHeader
-        eyebrow={isScanning ? "Scanning now…" : activeIcp?.name ? `ICP: ${activeIcp.name}` : "Social listening"}
         title="Signals"
+        subtitle={isScanning ? "Scanning now…" : activeIcp?.name ? `ICP: ${activeIcp.name}` : "Social listening"}
       />
 
       <div className="flex flex-col gap-4 px-5">
@@ -152,28 +152,28 @@ export function MobileSignals() {
             title="Set up your ideal customer"
             body="Signals are matched to an ICP profile. Create one in the full app to start listening."
             action={
-              <button type="button" onClick={() => openOnWeb("/social-listening")} className="p23-btn-primary w-full">
+              <button type="button" onClick={() => openOnWeb("/social-listening")} className="p23-btn-teal w-full">
                 Open ICP setup
               </button>
             }
           />
         ) : (
           <>
-            <div className="relative">
-              <Search size={16} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-white/40" />
+            <div className="flex h-12 items-center rounded-[28px] border border-transparent bg-white/[0.08] px-3.5 focus-within:border-[#44AFCD]/40">
+              <Search size={18} className="mr-2 shrink-0 text-white/60" />
               <input
                 type="search"
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
-                placeholder="Search signals"
+                placeholder="Search Signals"
                 aria-label="Search signals"
-                className="p23-m-input pl-11"
+                className="min-w-0 flex-1 border-none bg-transparent p-0 text-sm text-white placeholder-white/40 focus:outline-none"
               />
             </div>
 
             {isScanning ? (
-              <div className="p23-m-card flex items-center gap-3 p-4 text-sm text-white/75">
-                <Loader2 size={16} className="animate-spin text-[#2ae9c9]" />
+              <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 p-3.5 text-xs text-white/70">
+                <div className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-[#44AFCD] border-t-transparent" />
                 Scanning for new buying signals. New ones appear here automatically.
               </div>
             ) : null}
@@ -184,7 +184,7 @@ export function MobileSignals() {
                 title="Couldn't load signals"
                 body="Check your connection and try again."
                 action={
-                  <button type="button" onClick={() => void refetch()} className="p23-btn-ghost w-full">
+                  <button type="button" onClick={() => void refetch()} className="rounded-full bg-white/[0.08] px-6 py-2 text-xs font-semibold text-[#44AFCD]">
                     Retry
                   </button>
                 }
@@ -237,7 +237,7 @@ export function MobileSignals() {
                 <X size={16} /> Dismiss
               </button>
               {isSaved(selected) ? (
-                <span className="p23-btn-ghost flex-1 !text-[#2ae9c9]">
+                <span className="p23-btn-ghost flex-1 text-[#44AFCD]">
                   <CheckCircle2 size={16} /> In CRM
                 </span>
               ) : (
@@ -252,19 +252,19 @@ export function MobileSignals() {
       >
         {selected ? (
           <div className="flex flex-col gap-4 text-sm">
-            <p className="text-xs text-white/55">
+            <p className="text-xs text-white/50">
               {[selected.persona, selected.location, selected.platform || selected.source, ago(selected.posted_at)].filter(Boolean).join(" · ")}
             </p>
             <p className="leading-relaxed text-white/90">{selected.description || selected.summary || selected.signal}</p>
             {selected.problem ? (
               <div>
-                <p className="mb-1 text-xs font-semibold text-white/55">Problem</p>
+                <p className="p23-m-field-label mb-1">Problem</p>
                 <p className="leading-relaxed">{selected.problem}</p>
               </div>
             ) : null}
             {selected.reasons?.length ? (
               <div>
-                <p className="mb-1 text-xs font-semibold text-white/55">Why it matters</p>
+                <p className="p23-m-field-label mb-1">Why it matters</p>
                 <ul className="list-disc space-y-1 pl-5 text-white/85">
                   {selected.reasons.map((r) => (
                     <li key={r}>{r}</li>
@@ -273,18 +273,18 @@ export function MobileSignals() {
               </div>
             ) : null}
             {selected.suggestedMessage ? (
-              <div className="rounded-2xl border border-[#2ae9c9]/20 bg-[#2ae9c9]/5 p-4">
+              <div className="rounded-xl border border-white/5 bg-white/5 p-3">
                 <div className="mb-2 flex items-center justify-between">
-                  <p className="text-xs font-semibold text-[#2ae9c9]">Suggested message</p>
+                  <p className="p23-m-field-label">Suggested message</p>
                   <button type="button" onClick={() => void copyMessage(selected.suggestedMessage)} className="flex items-center gap-1 text-xs font-semibold text-white/70">
                     <Copy size={13} /> Copy
                   </button>
                 </div>
-                <p className="whitespace-pre-wrap leading-relaxed text-white/85">{selected.suggestedMessage}</p>
+                <p className="whitespace-pre-wrap text-xs leading-relaxed text-white/90">{selected.suggestedMessage}</p>
               </div>
             ) : null}
             {selected.post_url ? (
-              <a href={selected.post_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#2ae9c9]">
+              <a href={selected.post_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#44AFCD]">
                 View original post <ExternalLink size={14} />
               </a>
             ) : null}

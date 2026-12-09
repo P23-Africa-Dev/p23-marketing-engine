@@ -91,7 +91,7 @@ export function GetAppButton({ className, label = "Get the app", showIcon = true
                     >
                       <X size={18} />
                     </button>
-                    <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[#2ae9c9]/30 bg-[#2ae9c9]/10">
+                    <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[#75ADAF]/30 bg-[#75ADAF]/10">
                       <Image src="/brand/p23-africa-mark-v2.png" alt="" width={36} height={36} />
                     </div>
                     <h2 id="get-app-title" className="mt-4 text-xl font-bold">

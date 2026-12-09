@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Poppins, Montserrat } from "next/font/google";
+import { Montserrat } from "next/font/google";
 import "./globals.css";
 import "./outreach-dashboard.css";
 import "./sales-workspace.css";
@@ -13,15 +13,10 @@ import { MockProvider } from "@/mocks/mock-provider";
 import { Toaster } from "sonner";
 import { PwaRuntime } from "@/components/pwa/pwa-runtime";
 
-const poppins = Poppins({
+// Montserrat is the app font (dashboard + mobile app). The public landing page sets its own font.
+const montserrat = Montserrat({
   subsets: ["latin", "latin-ext"],
   weight: ["300", "400", "500", "600", "700", "800", "900"],
-  variable: "--font-poppins",
-});
-
-const montserrat = Montserrat({
-  subsets: ["latin"],
-  weight: ["700"],
   variable: "--font-montserrat",
 });
 
@@ -61,7 +56,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${poppins.variable} ${montserrat.variable} ${poppins.className} h-full antialiased scroll-smooth`}
+      className={`${montserrat.variable} ${montserrat.className} h-full antialiased scroll-smooth`}
       suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col" suppressHydrationWarning>

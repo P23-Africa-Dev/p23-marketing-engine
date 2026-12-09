@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useAuthStore } from "@/store/auth";
+import { useStoredUser } from "@/components/mobile/use-stored-user";
+import { resolveAvatarSrc } from "@/lib/avatar";
 
 function initials(name?: string | null): string {
   const parts = (name ?? "").trim().split(/\s+/).filter(Boolean);
@@ -13,46 +13,62 @@ function initials(name?: string | null): string {
 
 type MobileHeaderProps = {
   title: string;
-  eyebrow?: string;
+  subtitle?: string;
+  /** Show Factory's "‹" back button; a string is the fallback route. */
   back?: boolean | string;
-  action?: React.ReactNode;
+  /** Right-hand actions (e.g. Edit pill, delete button). Replaces the avatar. */
+  actions?: React.ReactNode;
+  /** Optional content between back button and actions (e.g. search bar). */
+  children?: React.ReactNode;
 };
 
-/** Sticky screen header: optional back button, eyebrow + title, avatar → More. */
-export function MobileHeader({ title, eyebrow, back, action }: MobileHeaderProps) {
+/** Factory agent PWA header: ‹ back, bold title, round actions on the right. */
+export function MobileHeader({ title, subtitle, back, actions, children }: MobileHeaderProps) {
   const router = useRouter();
-  const user = useAuthStore((s) => s.user);
+  const user = useStoredUser();
+
+  function goBack() {
+    if (typeof back === "string" && window.history.length <= 1) {
+      router.push(back);
+      return;
+    }
+    router.back();
+  }
 
   return (
-    <header className="p23-m-safe-top sticky top-0 z-30 bg-gradient-to-b from-[#022228] via-[#022228]/95 to-transparent px-5 pb-4">
-      <div className="flex items-center gap-3">
+    <header className="p23-m-safe-top relative z-10 mb-6 flex items-center justify-between gap-2 px-5">
+      <div className="flex min-w-0 flex-1 items-center gap-3">
         {back ? (
           <button
             type="button"
-            onClick={() => (typeof back === "string" ? router.push(back) : router.back())}
-            aria-label="Back"
-            className="-ml-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/5 text-white active:scale-95"
+            onClick={goBack}
+            aria-label="Go back"
+            className="flex h-10 w-10 shrink-0 items-center justify-center text-3xl font-light text-white/90 transition-colors hover:text-white focus:outline-none"
           >
-            <ArrowLeft size={18} />
+            ‹
           </button>
         ) : null}
-        <div className="min-w-0 flex-1">
-          {eyebrow ? (
-            <p className="truncate text-[11px] font-bold uppercase tracking-[0.16em] text-[#2ae9c9]">{eyebrow}</p>
-          ) : null}
-          <h1 className="truncate text-[24px] font-bold leading-tight tracking-tight">{title}</h1>
-        </div>
-        {action}
-        {!back ? (
-          <Link
-            href="/more"
-            aria-label="Account and more"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#2ae9c9]/40 bg-[#2ae9c9]/10 text-[13px] font-bold text-[#2ae9c9]"
-          >
-            {initials(user?.name)}
-          </Link>
-        ) : null}
+        {children ?? (
+          <div className="min-w-0">
+            <h2 className="truncate text-lg font-bold text-white">{title}</h2>
+            {subtitle ? <p className="truncate text-xs text-white/50">{subtitle}</p> : null}
+          </div>
+        )}
       </div>
+      {actions ?? (
+        <Link
+          href="/more"
+          aria-label="Account and more"
+          className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/[0.08] text-xs font-bold text-[#44AFCD] transition-all hover:bg-white/[0.12] active:scale-95"
+        >
+          {user?.avatar ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={resolveAvatarSrc(user.avatar)} alt="" className="h-full w-full rounded-full object-cover" />
+          ) : (
+            initials(user?.name)
+          )}
+        </Link>
+      )}
     </header>
   );
 }

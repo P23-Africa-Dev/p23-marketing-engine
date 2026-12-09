@@ -39,10 +39,10 @@ export function InstallView() {
   return (
     <div className="p23-mobile-canvas flex min-h-screen flex-col items-center justify-center px-6 py-12 text-white">
       <div className="w-full max-w-md text-center">
-        <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-[26px] border border-[#2ae9c9]/30 bg-[#2ae9c9]/10">
+        <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-[26px] border border-[#75ADAF]/30 bg-[#75ADAF]/10">
           <Image src="/brand/p23-africa-mark-v2.png" alt="" width={52} height={52} priority />
         </div>
-        <p className="mt-6 text-[11px] font-bold uppercase tracking-[0.16em] text-[#2ae9c9]">P23 Marketing Engine</p>
+        <p className="mt-6 text-[11px] font-bold uppercase tracking-[0.16em] text-[#75ADAF]">P23 Marketing Engine</p>
         <h1 className="mt-2 text-[26px] font-bold leading-tight">Take P23 with you</h1>
         <p className="mx-auto mt-3 max-w-sm text-sm leading-relaxed text-white/65">
           Leads, buying signals and your dashboard, full screen from your phone&apos;s home screen.
@@ -50,19 +50,19 @@ export function InstallView() {
 
         <div className="mt-8 rounded-3xl border border-white/10 bg-white/[0.04] p-6 text-left backdrop-blur">
           {!ready || isPhone === null ? (
-            <div className="mx-auto h-8 w-8 animate-spin rounded-full border-4 border-[#2ae9c9] border-t-transparent" />
+            <div className="mx-auto h-8 w-8 animate-spin rounded-full border-4 border-[#75ADAF] border-t-transparent" />
           ) : isInstalled ? (
             <div className="flex flex-col items-center gap-4 text-center">
-              <CheckCircle2 size={32} className="text-[#2ae9c9]" />
+              <CheckCircle2 size={32} className="text-[#75ADAF]" />
               <p className="text-sm text-white/80">The app is installed on this device.</p>
-              <Link href="/dashboard" className="p23-btn-primary w-full">
+              <Link href="/dashboard" className="p23-btn-teal w-full">
                 Open the app <ArrowRight size={16} />
               </Link>
             </div>
           ) : isPhone ? (
             canPrompt ? (
               <div className="flex flex-col gap-3">
-                <button type="button" onClick={() => void promptInstall()} className="p23-btn-primary w-full">
+                <button type="button" onClick={() => void promptInstall()} className="p23-btn-teal w-full">
                   <Smartphone size={16} /> Install the app
                 </button>
                 <p className="text-center text-xs text-white/50">Free. No app store needed.</p>
@@ -91,7 +91,7 @@ export function InstallView() {
 
         <Link
           href="/dashboard"
-          className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-[#2ae9c9] hover:underline"
+          className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-[#75ADAF] hover:underline"
         >
           Continue in the browser <ArrowRight size={14} />
         </Link>

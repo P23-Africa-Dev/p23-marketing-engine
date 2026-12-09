@@ -15,14 +15,15 @@ import {
   UsersRound,
   type LucideIcon,
 } from "lucide-react";
-import { useAuthStore } from "@/store/auth";
+import { useStoredUser } from "@/components/mobile/use-stored-user";
+import { resolveAvatarSrc } from "@/lib/avatar";
 import { isFeatureEnabled } from "@/lib/config/feature-flags";
 import { performLogout } from "@/lib/auth/logout";
 import { setViewPreference } from "@/lib/pwa/view-preference";
 import { usePwaInstall } from "@/hooks/use-pwa-install";
 import { MobileHeader } from "@/components/mobile/mobile-header";
-import { BottomSheet } from "@/components/mobile/bottom-sheet";
 import { Avatar } from "@/components/mobile/states";
+import { BottomSheet } from "@/components/mobile/bottom-sheet";
 import { IosInstallSteps } from "@/components/pwa/ios-install-steps";
 
 type Item = { label: string; hint?: string; icon: LucideIcon; href: string; show?: boolean };
@@ -30,23 +31,23 @@ type Item = { label: string; hint?: string; icon: LucideIcon; href: string; show
 function Row({ item }: { item: Item }) {
   const Icon = item.icon;
   return (
-    <li>
-      <Link href={item.href} className="flex items-center gap-3 px-4 py-3.5 active:bg-white/5">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.07] text-[#2ae9c9]">
-          <Icon size={18} />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-sm font-semibold">{item.label}</span>
-          {item.hint ? <span className="block truncate text-xs text-white/50">{item.hint}</span> : null}
-        </span>
-        <ChevronRight size={16} className="text-white/35" />
-      </Link>
-    </li>
+    <Link href={item.href} className="flex items-center gap-3 px-4 py-3 text-left text-sm text-white hover:bg-white/[0.04] focus:outline-none">
+      <Icon size={18} className="shrink-0 text-[#75ADAF]" />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-semibold">{item.label}</span>
+        {item.hint ? <span className="block truncate text-xs text-white/50">{item.hint}</span> : null}
+      </span>
+      <ChevronRight size={16} className="shrink-0 text-white/30" />
+    </Link>
   );
 }
 
+function Divider() {
+  return <div className="mx-3 h-px bg-white/5" />;
+}
+
 export function MobileMore() {
-  const user = useAuthStore((s) => s.user);
+  const user = useStoredUser();
   const { isInstalled, canPrompt, needsIosInstructions, promptInstall } = usePwaInstall();
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [iosHelp, setIosHelp] = useState(false);
@@ -76,78 +77,75 @@ export function MobileMore() {
 
   return (
     <>
-      <MobileHeader title="More" eyebrow="Account" />
+      <MobileHeader title="More" />
 
-      <div className="flex flex-col gap-5 px-5">
-        <section className="p23-m-card flex items-center gap-4 p-5">
-          <Avatar name={user?.name ?? "P23 User"} src={user?.avatar} size={56} />
-          <div className="min-w-0">
-            <p className="truncate text-base font-bold">{user?.name ?? "Signed in"}</p>
-            <p className="truncate text-xs text-white/55">{user?.email}</p>
-            {user?.access_role ? (
-              <span className="mt-1.5 inline-block rounded-full bg-[#2ae9c9]/12 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#2ae9c9]">
-                {user.access_role}
-              </span>
-            ) : null}
+      <div className="flex flex-col gap-4 px-5 pb-6">
+        {/* Profile — Factory home top-bar identity, inside a card */}
+        <div className="p23-m-card flex items-center gap-3 p-5">
+          <div className="relative h-14 w-14 shrink-0">
+            <Avatar name={user?.name ?? "P23"} src={user?.avatar ? resolveAvatarSrc(user.avatar) : null} size={56} />
+            <span className="absolute bottom-0.5 right-0.5 h-3 w-3 rounded-full border-2 border-[#0A1D25] bg-[#22C55E]" />
           </div>
-        </section>
-
-        <section aria-labelledby="more-workspace">
-          <h2 id="more-workspace" className="mb-2 px-1 text-xs font-bold uppercase tracking-[0.14em] text-white/45">
-            Workspace
-          </h2>
-          <ul className="p23-m-card divide-y divide-white/5 overflow-hidden">
-            {workspace.map((item) => (
-              <Row key={item.href} item={item} />
-            ))}
-          </ul>
-        </section>
-
-        <section aria-labelledby="more-app">
-          <h2 id="more-app" className="mb-2 px-1 text-xs font-bold uppercase tracking-[0.14em] text-white/45">
-            App
-          </h2>
-          <ul className="p23-m-card divide-y divide-white/5 overflow-hidden">
-            {!isInstalled && (canPrompt || needsIosInstructions) ? (
-              <li>
-                <button type="button" onClick={() => void handleInstall()} className="flex w-full items-center gap-3 px-4 py-3.5 text-left active:bg-white/5">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#2ae9c9] text-[#022228]">
-                    <Download size={18} />
-                  </span>
-                  <span className="flex-1">
-                    <span className="block text-sm font-semibold">Install the app</span>
-                    <span className="block text-xs text-white/50">Add P23 to your home screen</span>
-                  </span>
-                </button>
-              </li>
-            ) : null}
-            <li>
-              <button
-                type="button"
-                onClick={() => setViewPreference("web", "/dashboard")}
-                className="flex w-full items-center gap-3 px-4 py-3.5 text-left active:bg-white/5"
-              >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.07] text-[#2ae9c9]">
-                  <Monitor size={18} />
+          <div className="min-w-0">
+            <div className="flex items-center gap-1.5">
+              <span className="truncate text-lg font-bold tracking-tight text-white">{user?.name ?? "Signed in"}</span>
+              {user?.access_role ? (
+                <span className="shrink-0 rounded-full border border-[#75ADAF]/40 bg-[#75ADAF]/20 px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-[#75ADAF]">
+                  {user.access_role}
                 </span>
-                <span className="flex-1">
-                  <span className="block text-sm font-semibold">View desktop site</span>
-                  <span className="block text-xs text-white/50">Use the full web dashboard on this phone</span>
+              ) : null}
+            </div>
+            <p className="truncate text-xs text-white/50">{user?.email}</p>
+          </div>
+        </div>
+
+        <div className="p23-m-card overflow-hidden py-1.5">
+          <p className="p23-m-label px-4 pb-1 pt-3">Workspace</p>
+          {workspace.map((item, i) => (
+            <div key={item.href}>
+              {i > 0 ? <Divider /> : null}
+              <Row item={item} />
+            </div>
+          ))}
+        </div>
+
+        <div className="p23-m-card overflow-hidden py-1.5">
+          <p className="p23-m-label px-4 pb-1 pt-3">App</p>
+          {!isInstalled && (canPrompt || needsIosInstructions) ? (
+            <>
+              <button type="button" onClick={() => void handleInstall()} className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm text-white hover:bg-white/[0.04]">
+                <Download size={18} className="shrink-0 text-[#75ADAF]" />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold">Install the app</span>
+                  <span className="block text-xs text-white/50">Add P23 to your home screen</span>
                 </span>
               </button>
-            </li>
-            <li>
-              <button type="button" onClick={() => setConfirmLogout(true)} className="flex w-full items-center gap-3 px-4 py-3.5 text-left active:bg-white/5">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-500/15 text-rose-300">
-                  <LogOut size={18} />
-                </span>
-                <span className="text-sm font-semibold text-rose-200">Sign out</span>
-              </button>
-            </li>
-          </ul>
-        </section>
+              <Divider />
+            </>
+          ) : null}
+          <button
+            type="button"
+            onClick={() => setViewPreference("web", "/dashboard")}
+            className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm text-white hover:bg-white/[0.04]"
+          >
+            <Monitor size={18} className="shrink-0 text-[#75ADAF]" />
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold">View desktop site</span>
+              <span className="block text-xs text-white/50">Use the full web dashboard on this phone</span>
+            </span>
+          </button>
+          <Divider />
+          <button
+            type="button"
+            onClick={() => setConfirmLogout(true)}
+            className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm font-semibold text-[#EF4444] hover:bg-white/[0.04]"
+          >
+            <LogOut size={18} className="shrink-0" />
+            Sign out
+          </button>
+        </div>
 
-        <p className="pb-2 text-center text-[11px] text-white/35">P23 Marketing Engine · A P23 Africa product</p>
+        <p className="text-center text-[10px] text-white/30">P23 Marketing Engine · A P23 Africa product</p>
       </div>
 
       <BottomSheet
@@ -163,9 +161,9 @@ export function MobileMore() {
               type="button"
               onClick={() => void handleLogout()}
               disabled={loggingOut}
-              className="flex min-h-[3rem] flex-1 items-center justify-center gap-2 rounded-2xl bg-rose-500 text-sm font-bold text-white disabled:opacity-60"
+              className="p23-btn-primary flex-1"
             >
-              <LogOut size={16} /> Sign out
+              {loggingOut ? <span className="h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" /> : "Sign out"}
             </button>
           </div>
         }
