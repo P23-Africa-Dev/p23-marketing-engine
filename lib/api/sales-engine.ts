@@ -4,13 +4,18 @@ import { apiRequest } from "@/lib/api/onboarding";
 import { getAuthTokenFromDocument, getCompanyId } from "@/lib/auth/session";
 import {
   clearSalesEngineSession,
-  getSalesEngineOrgId,
   getSalesEngineToken,
   setSalesEngineSession,
 } from "@/lib/sales-engine/session";
 import { useAuthStore } from "@/store/auth";
 import type { IcpConfig, IcpProfile } from "@/components/sales-engine/icp-builder-modal";
 import { resolveSalesEngineApiUrl } from "@/lib/api/sales-engine-url";
+import {
+  MODULES_API_BASE_URL,
+  getModulesOrgId,
+  getModulesToken,
+  notifyModulesUnauthorized,
+} from "@/lib/sales-engine/modules-transport";
 
 export const SALES_ENGINE_API_BASE_URL = resolveSalesEngineApiUrl(
   process.env.NEXT_PUBLIC_SALES_ENGINE_API_URL,
@@ -202,12 +207,12 @@ export async function seRequest<T>({
   orgId?: string | null;
   timeoutMs?: number;
 }): Promise<T> {
-  const authToken = token ?? getSalesEngineToken();
+  const authToken = token ?? getModulesToken();
   if (!authToken) {
     throw new SalesEngineApiError("Sales Engine session is not ready.", 401);
   }
 
-  const organizationId = orgId ?? getSalesEngineOrgId();
+  const organizationId = orgId ?? getModulesOrgId();
   const headers: Record<string, string> = {
     Accept: "application/json",
     Authorization: `Bearer ${authToken}`,
@@ -228,7 +233,7 @@ export async function seRequest<T>({
 
   let response: Response;
   try {
-    response = await fetch(`${SALES_ENGINE_API_BASE_URL}${path}`, {
+    response = await fetch(`${MODULES_API_BASE_URL}${path}`, {
       method,
       headers,
       body: body !== undefined ? JSON.stringify(body) : undefined,
@@ -242,6 +247,7 @@ export async function seRequest<T>({
   } finally {
     if (timeoutId) window.clearTimeout(timeoutId);
   }
+  if (response.status === 401) notifyModulesUnauthorized();
 
   const payload = (await response.json().catch(() => null)) as
     | { message?: string; data?: T }
@@ -281,7 +287,7 @@ export async function seRequest<T>({
 }
 
 export async function ensureSalesEngineSession(): Promise<void> {
-  if (getSalesEngineToken()) return;
+  if (getModulesToken()) return;
   throw new SalesEngineApiError("Your Sales Engine session expired. Please sign in again.", 401);
 }
 
@@ -1701,12 +1707,12 @@ async function seRequestPaginated<T>({
   token?: string;
   orgId?: string | null;
 }): Promise<PaginatedResponse<T>> {
-  const authToken = token ?? getSalesEngineToken();
+  const authToken = token ?? getModulesToken();
   if (!authToken) {
     throw new SalesEngineApiError("Sales Engine session is not ready.", 401);
   }
 
-  const organizationId = orgId ?? getSalesEngineOrgId();
+  const organizationId = orgId ?? getModulesOrgId();
   const headers: Record<string, string> = {
     Accept: "application/json",
     Authorization: `Bearer ${authToken}`,
@@ -1719,11 +1725,12 @@ async function seRequestPaginated<T>({
     headers["X-Organization-Id"] = organizationId;
   }
 
-  const response = await fetch(`${SALES_ENGINE_API_BASE_URL}${path}`, {
+  const response = await fetch(`${MODULES_API_BASE_URL}${path}`, {
     method,
     headers,
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
+  if (response.status === 401) notifyModulesUnauthorized();
 
   const payload = (await response.json().catch(() => null)) as
     | { message?: string; data?: T[]; meta?: PaginatedMeta }
@@ -2241,14 +2248,14 @@ export function fetchOpportunities(
 
 /** The current list as a CSV file (same filters as the screen). */
 export async function downloadOpportunitiesCsv(filters: OpportunityFilters = {}): Promise<{ blob: Blob; filename: string }> {
-  const token = getSalesEngineToken();
+  const token = getModulesToken();
   if (!token) {
     throw new SalesEngineApiError("Sales Engine session is not ready.", 401);
   }
-  const orgId = getSalesEngineOrgId();
+  const orgId = getModulesOrgId();
   const { page: _page, ...rest } = filters;
   void _page;
-  const response = await fetch(`${SALES_ENGINE_API_BASE_URL}/opportunities/export${opportunityQuery(rest)}`, {
+  const response = await fetch(`${MODULES_API_BASE_URL}/opportunities/export${opportunityQuery(rest)}`, {
     method: "GET",
     headers: { Authorization: `Bearer ${token}`, Accept: "text/csv", ...(orgId ? { "X-Organization-Id": orgId } : {}) },
   });

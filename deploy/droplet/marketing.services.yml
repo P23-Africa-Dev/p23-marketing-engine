@@ -4,7 +4,7 @@
   marketing-redis:
     image: redis:7.2-alpine
     restart: unless-stopped
-    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
     volumes:
       - marketing-redis:/data
     networks: [apps]
@@ -42,6 +42,22 @@
     env_file: [env/marketing.env]
     entrypoint: ["/bin/sh", "/worker.sh"]
     command: ["php", "artisan", "queue:work", "redis", "--queue=default", "--sleep=3", "--tries=3", "--max-time=3600", "--timeout=120"]
+    depends_on: [marketing-php]
+    volumes:
+      - ./worker.sh:/worker.sh:ro
+      - marketing-storage:/var/www/html/storage
+    networks: [apps]
+
+  # Smart Leads / Social Listening jobs: discovery runs (up to 5 min), contact
+  # enrichment and social listening scans (up to 10 min). Kept off the default
+  # worker so long scans never delay emails and legacy sync jobs.
+  marketing-engine-queue:
+    image: registry.digitalocean.com/factory-reg/marketing-api:MARKETING_TAG
+    pull_policy: never
+    restart: unless-stopped
+    env_file: [env/marketing.env]
+    entrypoint: ["/bin/sh", "/worker.sh"]
+    command: ["php", "artisan", "queue:work", "redis", "--queue=discovery,research,enrichment,social", "--sleep=3", "--tries=1", "--max-time=3600", "--timeout=660", "--memory=512"]
     depends_on: [marketing-php]
     volumes:
       - ./worker.sh:/worker.sh:ro

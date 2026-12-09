@@ -2,7 +2,7 @@
 
 import { ApiRequestError } from "./onboarding";
 import { nativeCrmRequest } from "./native-crm";
-import { SALES_ENGINE_API_BASE_URL } from "./sales-engine";
+import { MODULES_API_BASE_URL } from "@/lib/sales-engine/modules-transport";
 import { updateLead } from "./crm";
 import type { DuplicateCheckResponse } from "./contracts/crm-lead";
 import type { ActivityEvent, CreateActivityPayload } from "./contracts/crm-activity";
@@ -55,7 +55,7 @@ async function withDummyFallback<T>(
   liveCall: () => Promise<T>,
   dummyCall: () => T | Promise<T>,
 ): Promise<T> {
-  if (!SALES_ENGINE_API_BASE_URL) {
+  if (!MODULES_API_BASE_URL) {
     markCrmFallbackActive();
     return await dummyCall();
   }

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\Crm\CrmController;
 use App\Http\Controllers\Api\HealthController;
 use App\Http\Controllers\Api\Legacy\AnalyticsController;
 use App\Http\Controllers\Api\Legacy\BrnSubmissionController;
@@ -12,6 +13,22 @@ use App\Http\Controllers\Api\Legacy\ResourceHubController;
 use App\Http\Controllers\Api\Legacy\SyncStatusController;
 use App\Http\Controllers\Api\Legacy\WebhookController;
 use App\Http\Controllers\Api\PasswordResetController;
+use App\Http\Controllers\Api\V1\ChatController;
+use App\Http\Controllers\Api\V1\CompanyController;
+use App\Http\Controllers\Api\V1\CountryController;
+use App\Http\Controllers\Api\V1\DiscoveryController;
+use App\Http\Controllers\Api\V1\GeoController;
+use App\Http\Controllers\Api\V1\IcpProfileController;
+use App\Http\Controllers\Api\V1\LeadFeedbackController;
+use App\Http\Controllers\Api\V1\MetricsController;
+use App\Http\Controllers\Api\V1\OpportunityController;
+use App\Http\Controllers\Api\V1\OutreachController;
+use App\Http\Controllers\Api\V1\OutreachSetupController;
+use App\Http\Controllers\Api\V1\RecentActivityController;
+use App\Http\Controllers\Api\V1\ReminderController;
+use App\Http\Controllers\Api\V1\SignalTypeController;
+use App\Http\Controllers\Api\V1\SocialListeningController;
+use App\Http\Controllers\Api\V1\UsageController;
 use App\Http\Middleware\EnsureEbookAccess;
 use App\Http\Middleware\VerifyLegacyWebhook;
 use Illuminate\Support\Facades\Route;
@@ -153,5 +170,159 @@ Route::prefix('legacy')->name('legacy.')->group(function () {
             Route::get('/', [AnalyticsController::class, 'expansion'])->name('index');
             Route::get('/export', [AnalyticsController::class, 'exportExpansion'])->name('export');
         });
+    });
+});
+
+/*
+| Smart Leads, Social Listening and CRM
+|
+| Same paths and response shapes as the Sales Engine API the dashboard was
+| built against (lib/api/sales-engine.ts, lib/api/crm.ts). Smart Leads and
+| Social Listening logic is ported from the Sales Engine; the CRM from the
+| Factory23 CRM. Every staff role can use them; CRM visibility is scoped in
+| CrmLeadService (staff see their own leads).
+*/
+Route::middleware(['auth:sanctum', 'active', 'role:admin|supervisor|staff', 'org.resolve'])->group(function () {
+    Route::get('/countries', [CountryController::class, 'index']);
+    Route::get('/geo/places', [GeoController::class, 'places'])->middleware('throttle:60,1');
+
+    // ICP profiles
+    Route::post('/icp-profiles/suggest-search-brief', [IcpProfileController::class, 'suggestSearchBrief'])->middleware('throttle:20,1');
+    Route::get('/icp-profiles/options', [IcpProfileController::class, 'options']);
+    Route::get('/icp-profiles/active', [IcpProfileController::class, 'active']);
+    Route::get('/icp-profiles', [IcpProfileController::class, 'index']);
+    Route::post('/icp-profiles', [IcpProfileController::class, 'store']);
+    Route::get('/icp-profiles/{id}', [IcpProfileController::class, 'show'])->whereNumber('id');
+    Route::patch('/icp-profiles/{id}', [IcpProfileController::class, 'update'])->whereNumber('id');
+    Route::delete('/icp-profiles/{id}', [IcpProfileController::class, 'destroy'])->whereNumber('id');
+    Route::post('/icp-profiles/{id}/activate', [IcpProfileController::class, 'activate'])->whereNumber('id');
+    Route::post('/icp-profiles/{id}/duplicate', [IcpProfileController::class, 'duplicate'])->whereNumber('id');
+
+    // Smart Leads chat + discovery
+    Route::post('/chat/sessions', [ChatController::class, 'storeSession']);
+    Route::get('/chat/sessions/current', [ChatController::class, 'currentSession']);
+    Route::get('/chat/sessions/{id}/messages', [ChatController::class, 'messages'])->whereNumber('id');
+    Route::delete('/chat/sessions/{id}/messages', [ChatController::class, 'clearMessages'])->whereNumber('id');
+    Route::post('/chat/sessions/{id}/messages', [ChatController::class, 'postMessage'])->whereNumber('id')->middleware('throttle:30,1');
+    Route::post('/chat/messages/{id}/feedback', [ChatController::class, 'feedback'])->whereNumber('id');
+
+    Route::post('/discovery/runs', [DiscoveryController::class, 'store'])->middleware('throttle:20,1');
+    Route::get('/discovery/runs/{id}', [DiscoveryController::class, 'show'])->whereNumber('id');
+    Route::post('/discovery/runs/{id}/cancel', [DiscoveryController::class, 'cancel'])->whereNumber('id')->middleware('throttle:30,1');
+
+    Route::get('/companies', [CompanyController::class, 'index']);
+    Route::get('/companies/{id}', [CompanyController::class, 'show'])->whereNumber('id');
+    Route::get('/leads', [CompanyController::class, 'leads']);
+    Route::post('/leads/feedback', [LeadFeedbackController::class, 'storeMany']);
+    Route::post('/leads/{id}/feedback', [LeadFeedbackController::class, 'store'])->whereNumber('id');
+
+    Route::get('/metrics', [MetricsController::class, 'index']);
+    Route::get('/metrics/trend', [MetricsController::class, 'trend']);
+    Route::get('/usage', [UsageController::class, 'show']);
+
+    Route::get('/opportunities', [OpportunityController::class, 'index']);
+    Route::get('/opportunities/export', [OpportunityController::class, 'export'])->middleware('throttle:10,1');
+    Route::get('/opportunities/{id}/recent-activity', [RecentActivityController::class, 'forOpportunity'])->whereNumber('id')->middleware('throttle:30,1');
+    Route::get('/leads/{id}/recent-activity', [RecentActivityController::class, 'forLead'])->whereNumber('id')->middleware('throttle:30,1');
+
+    // Outreach: AI drafts. Sending/domains/inboxes are not set up (draft-only).
+    Route::get('/outreach/recent', [OutreachController::class, 'recent']);
+    Route::post('/outreach/draft', [OutreachController::class, 'draft'])->middleware('throttle:30,1');
+    Route::get('/outreach/activities/{id}', [OutreachController::class, 'show'])->whereNumber('id');
+    Route::post('/outreach/activities/{id}/regenerate', [OutreachController::class, 'regenerate'])->whereNumber('id')->middleware('throttle:30,1');
+    Route::post('/outreach/activities/{id}/send', [OutreachController::class, 'sendActivity'])->whereNumber('id');
+    Route::delete('/outreach/activities/{id}', [OutreachController::class, 'destroy'])->whereNumber('id');
+    Route::get('/outreach/sender-settings', [OutreachSetupController::class, 'senderSettings']);
+    Route::put('/outreach/sender-settings', [OutreachSetupController::class, 'notAvailable']);
+    Route::get('/outreach/domain', [OutreachSetupController::class, 'domain']);
+    Route::post('/outreach/domain', [OutreachSetupController::class, 'notAvailable']);
+    Route::post('/outreach/domain/verify', [OutreachSetupController::class, 'notAvailable']);
+    Route::post('/outreach/domain/integrity-recheck', [OutreachSetupController::class, 'notAvailable']);
+    Route::delete('/outreach/domain', [OutreachSetupController::class, 'domain']);
+    Route::get('/outreach/inboxes', [OutreachSetupController::class, 'inboxes']);
+    Route::post('/outreach/inboxes', [OutreachSetupController::class, 'notAvailable']);
+    Route::post('/outreach/inboxes/{id}/{action}', [OutreachSetupController::class, 'notAvailable'])->whereIn('action', ['confirm', 'resend', 'default']);
+    Route::delete('/outreach/inboxes/{id}', [OutreachSetupController::class, 'notAvailable']);
+    Route::get('/outreach/setup-request', [OutreachSetupController::class, 'setupRequest']);
+    Route::post('/outreach/setup-request', [OutreachSetupController::class, 'notAvailable']);
+    Route::get('/integrations/factory23/status', [OutreachSetupController::class, 'factory23Status']);
+    Route::post('/integrations/factory23/ensure', [OutreachSetupController::class, 'factory23Status']);
+
+    // Social Listening
+    Route::get('/signal-types', [SignalTypeController::class, 'index']);
+    Route::get('/signal-types/manage', [SignalTypeController::class, 'manage']);
+    Route::post('/signal-types', [SignalTypeController::class, 'store']);
+    Route::put('/signal-types/{key}', [SignalTypeController::class, 'update']);
+    Route::delete('/signal-types/{key}', [SignalTypeController::class, 'destroy']);
+
+    Route::prefix('social-listening')->group(function () {
+        Route::get('/signals', [SocialListeningController::class, 'indexSignals']);
+        Route::get('/filters', [SocialListeningController::class, 'filters']);
+        Route::get('/signals/{id}', [SocialListeningController::class, 'showSignal'])->whereNumber('id');
+        Route::get('/metrics', [SocialListeningController::class, 'metrics']);
+        Route::get('/settings', [SocialListeningController::class, 'showSettings']);
+        Route::put('/settings', [SocialListeningController::class, 'updateSettings']);
+        Route::post('/runs', [SocialListeningController::class, 'storeRun'])->middleware('throttle:10,60');
+        Route::post('/runs/bootstrap', [SocialListeningController::class, 'bootstrapRun'])->middleware('throttle:10,60');
+        Route::get('/runs/{id}', [SocialListeningController::class, 'showRun'])->whereNumber('id');
+        Route::post('/signals/{id}/outreach', [SocialListeningController::class, 'createOutreach'])->whereNumber('id')->middleware('throttle:30,1');
+        Route::post('/signals/{id}/reminder', [SocialListeningController::class, 'setReminder'])->whereNumber('id');
+        Route::post('/signals/{id}/sync-to-crm', [SocialListeningController::class, 'syncToCrm'])->whereNumber('id');
+        Route::post('/signals/{id}/dismiss', [SocialListeningController::class, 'dismiss'])->whereNumber('id');
+    });
+
+    Route::get('/reminders', [ReminderController::class, 'index']);
+    Route::patch('/reminders/{id}', [ReminderController::class, 'update'])->whereNumber('id');
+    Route::delete('/reminders/{id}', [ReminderController::class, 'destroy'])->whereNumber('id');
+
+    // CRM (envelope: { success, message, errors, data })
+    Route::prefix('crm')->name('crm.')->controller(CrmController::class)->group(function () {
+        Route::get('/discovery-pending', 'pending');
+        Route::post('/leads/from-discovery', 'saveDiscovery')->middleware('throttle:30,1');
+        Route::post('/leads/from-social-signal', 'saveSignals')->middleware('throttle:30,1');
+
+        Route::get('/assignees', 'assignees');
+        Route::get('/leads', 'index');
+        Route::post('/leads', 'store');
+        Route::get('/leads/check-duplicate', 'checkDuplicate');
+        Route::patch('/leads/bulk', 'bulkUpdate');
+        Route::post('/leads/bulk-delete', 'bulkDestroy');
+        Route::get('/leads/pipeline', 'pipeline');
+        Route::get('/leads/analytics', 'analytics');
+        Route::get('/leads/agent-uploads-overview', 'uploads');
+        Route::post('/leads/import/preview', 'importPreview');
+        Route::post('/leads/import', 'import');
+        Route::get('/leads/export', 'export')->middleware('throttle:10,1');
+        Route::get('/leads/{id}', 'show')->whereNumber('id');
+        Route::patch('/leads/{id}/native', 'update')->whereNumber('id');
+        Route::patch('/leads/{id}', 'update')->whereNumber('id');
+        Route::delete('/leads/{id}', 'destroy')->whereNumber('id');
+        Route::post('/leads/{id}/notes', 'storeNote')->whereNumber('id');
+        Route::post('/leads/{id}/activities', 'storeActivity')->whereNumber('id');
+        Route::get('/leads/{id}/timeline', 'timeline')->whereNumber('id');
+        Route::post('/leads/{id}/timeline', 'storeTimeline')->whereNumber('id');
+
+        Route::get('/pipelines', 'pipelines');
+        Route::post('/pipelines', 'storePipeline');
+        Route::patch('/pipelines/{id}', 'updatePipeline')->whereNumber('id');
+        Route::post('/pipelines/{id}/delete', 'deletePipeline')->whereNumber('id');
+        Route::post('/pipelines/{id}/set-default', 'setDefaultPipeline')->whereNumber('id');
+        Route::get('/preferences', 'preferences');
+        Route::put('/preferences/preferred-pipeline', 'setPreferredPipeline');
+
+        Route::get('/labels', 'labels');
+        Route::post('/labels', 'storeLabel');
+        Route::post('/labels/reorder', 'reorderLabels');
+        Route::patch('/labels/{id}', 'updateLabel')->whereNumber('id');
+        Route::post('/labels/{id}/delete', 'deleteLabel')->whereNumber('id');
+
+        Route::get('/automation/dashboard', 'automationDashboard');
+        Route::post('/automation/reminders/{id}/complete', 'completeReminder')->whereNumber('id');
+        Route::patch('/automation/reminders/{id}', 'rescheduleReminder')->whereNumber('id');
+        Route::post('/automation/hot-leads/{id}/claim', 'claimHotLead')->whereNumber('id');
+        Route::post('/automation/recovery/{id}/start', 'startRecovery')->whereNumber('id');
+        Route::get('/automation/settings', 'automationSettings');
+        Route::put('/automation/settings', 'updateAutomationSettings');
+        Route::get('/analytics/dashboard', 'analyticsDashboard');
     });
 });

@@ -88,6 +88,35 @@ Marketing Engine accounts get "Invalid credentials".
    docker exec factory-marketing-php-1 php artisan legacy:backfill    # initial import
    ```
 
+## Smart Leads, Social Listening and CRM
+
+These dashboard tabs are served by this API (no Sales Engine needed). One-time setup:
+
+1. Add to `env/marketing.env`:
+   ```
+   SERPER_API_KEY=<serper.dev key>
+   GLM_API_KEY=<z.ai key with credit>
+   GLM_BASE_URL=https://api.z.ai/api/paas/v4
+   ```
+   (Model names and caps have defaults; see `backend/.env.example`.)
+2. Append the `marketing-engine-queue` service from `marketing.services.yml` to the
+   droplet's compose file. It runs the long Smart Leads / Social Listening jobs
+   (`--queue=discovery,research,enrichment,social --timeout=660`); the default
+   `marketing-queue` worker stops jobs after 120 s and would kill them.
+3. Recreate the services so they read the new env (marketing-nginx last, as always):
+   ```
+   docker compose up -d --force-recreate --no-deps marketing-php marketing-queue marketing-scheduler marketing-engine-queue
+   docker compose up -d --force-recreate --no-deps marketing-nginx
+   ```
+
+Redis `maxmemory` is raised from 64mb to 256mb in `marketing.services.yml`: Smart
+Leads caches search results and queues larger jobs, and with `allkeys-lru` a full
+Redis could evict queued jobs. Recreate `marketing-redis` once to apply it.
+
+The scheduler runs `social-listening:dispatch-due` daily at 03:00. Outreach is
+draft-only (no sending domain/inboxes). Deploys recreate `marketing-engine-queue`
+automatically once it is in the compose file.
+
 ## Rollback
 
 Backups are taken before every manual change: `docker-compose.yml.bak-marketing-*`,

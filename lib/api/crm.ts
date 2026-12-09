@@ -2,8 +2,7 @@
 
 import { ApiEnvelope, ApiRequestError } from "./onboarding";
 import { nativeCrmRequest as apiRequest } from "./native-crm";
-import { SALES_ENGINE_API_BASE_URL } from "./sales-engine";
-import { getSalesEngineToken, getSalesEngineOrgId } from "@/lib/sales-engine/session";
+import { MODULES_API_BASE_URL, getModulesOrgId, getModulesToken } from "@/lib/sales-engine/modules-transport";
 
 
 export type ApiRoleBasePath = "/admin" | "/agent";
@@ -755,10 +754,10 @@ export async function downloadCrmLeadsExport(
         query.set(key, String(value));
     });
 
-    const orgId = getSalesEngineOrgId();
-    const response = await fetch(`${SALES_ENGINE_API_BASE_URL}/crm/leads/export?${query.toString()}`, {
+    const orgId = getModulesOrgId();
+    const response = await fetch(`${MODULES_API_BASE_URL}/crm/leads/export?${query.toString()}`, {
         method: "GET",
-        headers: { Authorization: `Bearer ${getSalesEngineToken() || token}`, ...(orgId ? { "X-Organization-Id": orgId } : {}), Accept: "text/csv" },
+        headers: { Authorization: `Bearer ${getModulesToken() || token}`, ...(orgId ? { "X-Organization-Id": orgId } : {}), Accept: "text/csv" },
     });
 
     if (!response.ok) {
