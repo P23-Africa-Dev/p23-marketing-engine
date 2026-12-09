@@ -1,9 +1,9 @@
-import { SALES_ENGINE_API_BASE_URL, SalesEngineApiError } from "./sales-engine";
-import { getSalesEngineToken } from "@/lib/sales-engine/session";
-import { getAuthTokenFromDocument } from "@/lib/auth/session";
+import { ApiRequestError } from "./onboarding";
+import { nativeCrmRequest } from "./native-crm";
+import { SalesEngineApiError } from "./sales-engine";
+import { MODULES_API_BASE_URL, MODULES_USE_MARKETING_API } from "@/lib/sales-engine/modules-transport";
 import type { DuplicateReview } from "./contracts/duplicate";
 import type { CrmLead } from "./contracts/crm-lead";
-import type { ApiEnvelope } from "./contracts/envelope";
 import {
   dummyDismissDuplicateReview,
   dummyFetchDuplicateReviews,
@@ -13,13 +13,13 @@ import {
 } from "@/lib/crm/dummy-store";
 
 function shouldFallback(error: unknown): boolean {
-  if (error instanceof SalesEngineApiError) {
-    return (
-      error.status === 0 ||
-      error.status === 404 ||
-      error.status === 405 ||
-      error.status === 501
-    );
+  // The Marketing Engine API serves the duplicate queue itself: never show
+  // demo records there, surface the real error instead.
+  if (MODULES_USE_MARKETING_API) return false;
+  const status =
+    error instanceof ApiRequestError || error instanceof SalesEngineApiError ? error.status : null;
+  if (status !== null) {
+    return status === 0 || status === 404 || status === 405 || status === 501;
   }
   return error instanceof TypeError;
 }
@@ -31,41 +31,20 @@ async function duplicateApiRequest<T>(
     body?: unknown;
   } = {}
 ): Promise<T> {
-  if (!SALES_ENGINE_API_BASE_URL) {
-    throw new SalesEngineApiError("API base URL not configured", 0);
-  }
-
-  const token = getSalesEngineToken() || getAuthTokenFromDocument();
-  const url = `${SALES_ENGINE_API_BASE_URL}${path}`;
-
-  const res = await fetch(url, {
+  // nativeCrmRequest maps /admin/crm/* to /crm/* on the configured CRM API.
+  const res = await nativeCrmRequest<T>({
     method: options.method ?? "GET",
-    headers: {
-      Accept: "application/json",
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-    body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+    path,
+    body: options.body,
   });
-
-  const payload: ApiEnvelope<T> = await res.json().catch(() => ({
-    success: false,
-    message: "Failed to parse response",
-    data: null as unknown as T,
-  }));
-
-  if (!res.ok || payload.success === false) {
-    throw new SalesEngineApiError(payload.message || `Request failed with status ${res.status}`, res.status);
-  }
-
-  return payload.data;
+  return res.data;
 }
 
 async function withDuplicateFallback<T>(
   liveCall: () => Promise<T>,
   dummyCall: () => T,
 ): Promise<T> {
-  if (!SALES_ENGINE_API_BASE_URL) {
+  if (!MODULES_API_BASE_URL && !MODULES_USE_MARKETING_API) {
     markCrmFallbackActive();
     return dummyCall();
   }

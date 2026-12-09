@@ -7,6 +7,7 @@ use App\Http\Resources\LeadResource;
 use App\Models\Crm\CrmLead;
 use App\Models\Lead;
 use App\Services\Crm\CrmAutomationService;
+use App\Services\Crm\CrmDuplicateService;
 use App\Services\Crm\CrmLeadService;
 use App\Support\OrgContext;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -491,6 +492,30 @@ class CrmController extends Controller
         }
 
         return $this->ok(['synced' => $synced, 'errors' => $errors, 'failed' => $failed]);
+    }
+
+    // --- Duplicate Review Queue ------------------------------------------
+
+    public function duplicateReviews(Request $request): JsonResponse
+    {
+        return $this->ok(app(CrmDuplicateService::class)->pending($request->user()));
+    }
+
+    public function mergeDuplicate(Request $request, int $id): JsonResponse
+    {
+        return $this->ok(app(CrmDuplicateService::class)->merge($request->user(), $id), 200, 'Duplicate merged.');
+    }
+
+    public function keepBothDuplicate(Request $request, int $id): JsonResponse
+    {
+        return $this->ok(app(CrmDuplicateService::class)->keepBoth($request->user(), $id), 200, 'Both records kept.');
+    }
+
+    public function dismissDuplicate(Request $request, int $id): JsonResponse
+    {
+        app(CrmDuplicateService::class)->dismiss($request->user(), $id);
+
+        return $this->ok(null, 200, 'Alert dismissed.');
     }
 
     // --- Automation & analytics ------------------------------------------

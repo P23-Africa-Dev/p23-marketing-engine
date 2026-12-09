@@ -316,6 +316,11 @@ Route::middleware(['auth:sanctum', 'active', 'role:admin|supervisor|staff', 'org
         Route::patch('/labels/{id}', 'updateLabel')->whereNumber('id');
         Route::post('/labels/{id}/delete', 'deleteLabel')->whereNumber('id');
 
+        Route::get('/duplicates', 'duplicateReviews');
+        Route::post('/duplicates/{id}/merge', 'mergeDuplicate')->whereNumber('id');
+        Route::post('/duplicates/{id}/keep-both', 'keepBothDuplicate')->whereNumber('id');
+        Route::delete('/duplicates/{id}', 'dismissDuplicate')->whereNumber('id');
+
         Route::get('/automation/dashboard', 'automationDashboard');
         Route::post('/automation/reminders/{id}/complete', 'completeReminder')->whereNumber('id');
         Route::patch('/automation/reminders/{id}', 'rescheduleReminder')->whereNumber('id');

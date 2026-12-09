@@ -310,6 +310,45 @@ class CrmApiTest extends TestCase
         $this->assertSame('new', CrmLead::query()->find($lead['id'])->status);
     }
 
+    public function test_duplicate_queue_lists_real_collisions_and_resolves_them(): void
+    {
+        $this->as($this->user());
+        $this->getJson('/api/v1/crm/duplicates')->assertOk()->assertExactJson([
+            'success' => true, 'message' => '', 'errors' => null, 'data' => [],
+        ]);
+
+        $original = $this->createLead(['name' => 'Adaeze Nwosu', 'email' => 'adaeze@lagosfintech.io', 'phone' => '+2348012345678']);
+        $this->postJson("/api/v1/crm/leads/{$original['id']}/notes", ['note' => 'Original note'])->assertCreated();
+        $byPhone = $this->createLead(['name' => 'Adaeze N.', 'email' => 'a.nwosu@lagosfintech.io', 'phone' => '0801 234 5678', 'position' => 'Operations Lead']);
+        $byEmail = $this->createLead(['name' => 'Other', 'email' => 'other@example.com', 'phone' => null]);
+        $twin = $this->createLead(['name' => 'Other Twin', 'email' => 'OTHER@example.com', 'phone' => null]);
+        $this->postJson("/api/v1/crm/leads/{$byPhone['id']}/notes", ['note' => 'Incoming note'])->assertCreated();
+
+        $reviews = collect($this->getJson('/api/v1/crm/duplicates')->assertOk()->json('data'));
+        $this->assertCount(2, $reviews);
+        $phoneReview = $reviews->firstWhere('match_field', 'phone');
+        $emailReview = $reviews->firstWhere('match_field', 'email');
+        $this->assertSame($original['id'], $phoneReview['existing_lead_id']);
+        $this->assertSame('Adaeze N.', $phoneReview['candidate_lead']['name']);
+        $this->assertStringContainsString('Exact phone number match', $phoneReview['match_reason']);
+        $this->assertSame($byEmail['id'], $emailReview['existing_lead_id']);
+
+        // Keep both: the pair is resolved and never comes back.
+        $this->postJson("/api/v1/crm/duplicates/{$emailReview['id']}/keep-both")->assertOk()
+            ->assertJsonPath('data.id', $twin['id']);
+
+        // Merge: the newer lead folds into the existing one and is archived.
+        $this->postJson("/api/v1/crm/duplicates/{$phoneReview['id']}/merge")->assertOk()
+            ->assertJsonPath('data.id', $original['id'])
+            ->assertJsonPath('data.position', 'Operations Lead');
+
+        $this->assertSoftDeleted('crm_leads', ['id' => $byPhone['id']]);
+        $this->assertSame(2, CrmLead::query()->find($original['id'])->notes()->count());
+        $this->assertDatabaseHas('crm_lead_activities', ['crm_lead_id' => $original['id'], 'type' => 'merge']);
+        $this->getJson('/api/v1/crm/duplicates')->assertOk()->assertJsonCount(0, 'data');
+        $this->postJson("/api/v1/crm/duplicates/{$phoneReview['id']}/merge")->assertNotFound();
+    }
+
     public function test_discovery_lead_saves_to_crm_and_dedupes_by_email(): void
     {
         $user = $this->user();
