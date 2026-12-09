@@ -28,6 +28,21 @@ or push to `main` (paths `backend/**`) — `.github/workflows/deploy-marketing-a
 tests, builds in Actions and ships the image. It needs the repository secret
 `DROPLET_SSH_KEY` (same key the Factory23 / Sales Engine workflows use).
 
+## ⚠ Recreating marketing-php? Recreate marketing-nginx too
+
+`marketing-nginx` runs inside `marketing-php`'s network namespace
+(`network_mode: service:marketing-php`). Whenever `marketing-php` is recreated (env
+change, new image), nginx stays attached to the old, dead namespace: Caddy then gets
+`connection refused` and the API answers **502** for everything (the frontend shows
+"Could not reach the Marketing Engine API"). Fix / prevent:
+
+```bash
+docker compose up -d --force-recreate --no-deps marketing-nginx
+curl -s https://api.marketing.p23africa.com/api/v1/health   # must say "ok"
+```
+
+The deploy script and the GitHub workflow already do this.
+
 ## Useful commands (on the droplet, in /opt/factory)
 
 ```bash
@@ -68,6 +83,7 @@ Marketing Engine accounts get "Invalid credentials".
 3. Droplet: set `LEGACY_BRIDGE_ENABLED=true` in `env/marketing.env`, then
    ```bash
    docker compose up -d --force-recreate --no-deps marketing-php marketing-queue marketing-scheduler
+   docker compose up -d --force-recreate --no-deps marketing-nginx   # ALWAYS after marketing-php (see below)
    docker exec factory-marketing-php-1 php artisan legacy:status      # "Old site reachable"
    docker exec factory-marketing-php-1 php artisan legacy:backfill    # initial import
    ```
