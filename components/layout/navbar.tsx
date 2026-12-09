@@ -25,6 +25,7 @@ import {
   FileSpreadsheet,
   Sparkles,
   Archive,
+  Smartphone,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils/sample";
@@ -34,6 +35,7 @@ import { useCurrentUser } from "@/hooks/use-current-user";
 import { useP23Theme } from "@/components/providers/theme-provider";
 import { isFeatureEnabled, type FeatureFlagKey } from "@/lib/config/feature-flags";
 import { P23BrandMark } from "@/components/brand/p23-brand-mark";
+import { setViewPreference } from "@/lib/pwa/view-preference";
 import { CommandPaletteModal } from "./command-palette";
 
 type NavItem = {
@@ -548,6 +550,18 @@ export function Navbar() {
                     <Settings size={15} />
                     <span>Settings</span>
                   </Link>
+                  {/* Phones only: switch back to the mobile app after "View desktop site". */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsMobileMenuOpen(false);
+                      setViewPreference("mobile");
+                    }}
+                    className="sm:hidden w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs font-semibold opacity-80 hover:opacity-100 hover:bg-current/5 transition-colors"
+                  >
+                    <Smartphone size={15} />
+                    <span>Open mobile app</span>
+                  </button>
                   <button
                     type="button"
                     onClick={() => {

@@ -934,3 +934,108 @@
     transition: none;
   }
 }
+
+/* ── Get the app (mobile PWA) ─────────────────────────────────────────── */
+.se-get-app {
+  display: none;
+}
+.se-get-app svg,
+.se-app-btn svg {
+  width: 1rem;
+  height: 1rem;
+}
+@media (min-width: 900px) {
+  .se-get-app {
+    display: inline-flex;
+  }
+}
+
+.se-menu-app,
+.se-footer-app {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+.se-menu-app {
+  font-weight: 600;
+  color: var(--se-primary);
+}
+.se-footer-app:hover {
+  text-decoration: underline;
+}
+
+.se-app-band {
+  padding: 1.5rem 0 1rem;
+}
+.se-app-card {
+  display: grid;
+  gap: 2rem;
+  align-items: center;
+  overflow: hidden;
+  border-radius: 28px;
+  padding: 2rem 1.5rem;
+  color: #fff;
+  background: linear-gradient(135deg, #022228 0%, #09353f 55%, #143028 100%);
+  box-shadow: 0 24px 48px -24px rgba(2, 34, 40, 0.55);
+}
+.se-app-eyebrow {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #2ae9c9;
+}
+.se-app-copy h2 {
+  margin: 0.4rem 0 0.6rem;
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.se-app-copy p:not(.se-app-eyebrow) {
+  margin: 0 0 1.4rem;
+  max-width: 34rem;
+  color: rgba(255, 255, 255, 0.72);
+  line-height: 1.6;
+}
+.se-app-btn {
+  background: #2ae9c9;
+  color: #022228;
+  font-weight: 800;
+}
+.se-app-btn:hover {
+  background: #4ff0d4;
+}
+.se-app-visual {
+  display: flex;
+  justify-content: center;
+}
+.se-app-phone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  width: 9.5rem;
+  height: 17rem;
+  border-radius: 2rem;
+  border: 6px solid rgba(255, 255, 255, 0.14);
+  background: rgba(2, 34, 40, 0.6);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.85);
+}
+.se-app-icon {
+  border-radius: 1.1rem;
+  box-shadow: 0 10px 24px -8px rgba(42, 233, 201, 0.35);
+}
+@media (min-width: 768px) {
+  .se-app-card {
+    grid-template-columns: 1.4fr 1fr;
+    padding: 3rem 3.25rem;
+  }
+}

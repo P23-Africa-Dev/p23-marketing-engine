@@ -1,5 +1,6 @@
 import Link from "next/link";
 import SalesEngineMark from "@/components/brand/sales-engine-mark";
+import { GetAppButton } from "@/components/pwa/get-app-button";
 
 export function SiteFooter() {
   return (
@@ -13,6 +14,7 @@ export function SiteFooter() {
           <Link href="/login">Sign in</Link>
           <Link href="/register">Register</Link>
           <Link href="/privacy">Privacy</Link>
+          <GetAppButton className="se-footer-app" showIcon={false} />
         </nav>
       </div>
     </footer>

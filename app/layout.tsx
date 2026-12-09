@@ -5,11 +5,13 @@ import "./outreach-dashboard.css";
 import "./sales-workspace.css";
 import "./outreach-activities.css";
 import "./p23-dashboard-theme.css";
+import "./p23-mobile.css";
 import QueryProvider from "@/components/providers/query-provider";
 import AuthInitializer from "@/components/providers/auth-initializer";
 import { P23ThemeProvider } from "@/components/providers/theme-provider";
 import { MockProvider } from "@/mocks/mock-provider";
 import { Toaster } from "sonner";
+import { PwaRuntime } from "@/components/pwa/pwa-runtime";
 
 const poppins = Poppins({
   subsets: ["latin", "latin-ext"],
@@ -34,7 +36,7 @@ export const metadata: Metadata = {
       { url: "/favicon.ico?v=2", sizes: "any" },
     ],
     shortcut: "/brand/p23-africa-mark-v2.png",
-    apple: "/apple-icon",
+    apple: "/icons/apple-touch-icon.png",
   },
   appleWebApp: {
     capable: true,
@@ -44,7 +46,11 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#143028",
+  themeColor: "#022228",
+  width: "device-width",
+  initialScale: 1,
+  // Lets the mobile app draw under the notch / home indicator (safe areas handled in CSS).
+  viewportFit: "cover",
 };
 
 export default function RootLayout({
@@ -68,6 +74,7 @@ export default function RootLayout({
             </QueryProvider>
           </MockProvider>
         </P23ThemeProvider>
+        <PwaRuntime />
         <Toaster position="top-center" richColors />
       </body>
     </html>

@@ -1,0 +1,108 @@
+/* ==========================================================================
+   P23 Mobile PWA — Factory-style dark shell in P23 colours
+   Used by app/m/* (mobile app), /install and the Get-the-app modal.
+   ========================================================================== */
+
+.p23-mobile-canvas {
+  --m-ink: #022228;
+  --m-card: rgba(9, 53, 63, 0.72);
+  --m-card-solid: #0b3a44;
+  --m-card-border: rgba(255, 255, 255, 0.08);
+  --m-accent: #2ae9c9;
+  --m-accent-strong: #14b8a6;
+  --m-text: #ffffff;
+  --m-muted: rgba(255, 255, 255, 0.62);
+  --m-faint: rgba(255, 255, 255, 0.4);
+  background: linear-gradient(180deg, #022228 0%, #09353f 55%, #143028 100%);
+  background-attachment: fixed;
+  color: var(--m-text);
+  color-scheme: dark;
+}
+
+/* Component classes live in the components layer so Tailwind utilities (pl-11, w-full…) can override them. */
+@layer components {
+  .p23-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 3rem;
+    padding: 0 1.25rem;
+    border-radius: 1rem;
+    background: linear-gradient(90deg, #2ae9c9 0%, #14b8a6 100%);
+    color: #022228;
+    font-size: 0.875rem;
+    font-weight: 800;
+    box-shadow: 0 10px 24px -10px rgba(42, 233, 201, 0.45);
+    transition: transform 120ms ease, filter 120ms ease;
+  }
+  .p23-btn-primary:active { transform: scale(0.98); }
+  .p23-btn-primary:disabled { opacity: 0.55; }
+
+  .p23-btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0 1rem;
+    border-radius: 1rem;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.04);
+    color: #fff;
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+  .p23-btn-ghost:active { transform: scale(0.98); }
+
+  .p23-m-card {
+    background: var(--m-card);
+    border: 1px solid var(--m-card-border);
+    border-radius: 1.5rem;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
+
+  .p23-m-input {
+    width: 100%;
+    height: 3rem;
+    border-radius: 1rem;
+    border: 1.5px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.05);
+    color: #fff;
+    padding: 0 1rem;
+    font-size: 16px; /* prevents iOS zoom-on-focus */
+    outline: none;
+    transition: border-color 150ms;
+  }
+  .p23-m-input::placeholder { color: rgba(255, 255, 255, 0.4); }
+  .p23-m-input:focus { border-color: #2ae9c9; }
+
+  .p23-m-safe-top { padding-top: max(0.75rem, env(safe-area-inset-top)); }
+}
+
+/* Install banner sits above the bottom nav inside the mobile app. */
+html.p23-has-bottom-nav .p23-install-banner {
+  bottom: calc(96px + env(safe-area-inset-bottom));
+}
+
+/* Mobile hygiene (ported from The Factory PWA). */
+@media screen and (max-width: 767px) {
+  .p23-mobile-canvas input,
+  .p23-mobile-canvas select,
+  .p23-mobile-canvas textarea {
+    font-size: 16px;
+  }
+}
+
+.p23-mobile-canvas [role="dialog"] {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.p23-mobile-canvas input:-webkit-autofill,
+.p23-mobile-canvas input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 9999px #0c2f37 inset !important;
+  -webkit-text-fill-color: #fff !important;
+  caret-color: #fff;
+}
