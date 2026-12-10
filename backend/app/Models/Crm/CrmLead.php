@@ -2,12 +2,15 @@
 
 namespace App\Models\Crm;
 
+use App\Models\Customers\Customer;
 use App\Models\Lead;
 use App\Models\User;
+use App\Services\Customers\CustomerConversionService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
 
 /**
  * A CRM lead: the deal and the company in one row, with people as child
@@ -22,7 +25,7 @@ class CrmLead extends Model
     public const RECOVERY_STATUSES = ['eligible', 'in_progress', 'recovered', 'exhausted'];
 
     protected $fillable = [
-        'organization_id', 'company_id', 'pipeline_id', 'discovery_lead_id', 'social_signal_id', 'created_by_user_id',
+        'organization_id', 'company_id', 'pipeline_id', 'engine', 'customer_id', 'discovery_lead_id', 'social_signal_id', 'created_by_user_id',
         'assigned_to_user_id', 'name', 'email', 'phone', 'location', 'company_name', 'company_email',
         'website', 'position', 'industry', 'profile_urls', 'source', 'capture_method', 'channel', 'status',
         'priority', 'budget_amount', 'budget_currency', 'next_action', 'last_interaction',
@@ -100,6 +103,23 @@ class CrmLead extends Model
 
             $lead->last_activity_at ??= now();
         });
+
+        // Customers: a deal entering or leaving a won stage creates or cancels
+        // its customer engagement, once the surrounding transaction commits
+        // (contacts are written after the lead row).
+        static::saved(function (CrmLead $lead) {
+            $changed = $lead->wasRecentlyCreated ? $lead->converted_at !== null : $lead->wasChanged('converted_at');
+            if (! $changed) {
+                return;
+            }
+            $id = $lead->id;
+            DB::afterCommit(function () use ($id) {
+                $fresh = CrmLead::query()->find($id);
+                if ($fresh) {
+                    app(CustomerConversionService::class)->syncFromLead($fresh);
+                }
+            });
+        });
     }
 
     /**
@@ -134,6 +154,11 @@ class CrmLead extends Model
     public function discoveryLead(): BelongsTo
     {
         return $this->belongsTo(Lead::class, 'discovery_lead_id');
+    }
+
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class, 'customer_id');
     }
 
     public function contacts(): HasMany

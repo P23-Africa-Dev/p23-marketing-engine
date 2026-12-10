@@ -19,6 +19,14 @@ export const queryKeys = {
     all: ["duplicates"] as const,
     list: () => [...queryKeys.duplicates.all, "list"] as const,
   },
+  customers: {
+    all: ["customers"] as const,
+    list: (filters?: Record<string, unknown>) => ["customers", "list", filters] as const,
+    overview: (periodDays?: number) => ["customers", "overview", periodDays] as const,
+    detail: (id: number | string) => ["customers", "detail", String(id)] as const,
+    timeline: (id: number | string) => ["customers", "timeline", String(id)] as const,
+    owners: () => ["customers", "owners"] as const,
+  },
   crm: {
     all: ["crm"] as const,
     leads: (filters?: Record<string, unknown>) =>

@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class CrmPipeline extends Model
 {
-    protected $fillable = ['organization_id', 'company_id', 'name', 'currency_code', 'sort_order', 'is_default'];
+    protected $fillable = ['organization_id', 'company_id', 'name', 'currency_code', 'engine', 'sort_order', 'is_default'];
 
     /** Factory23-compatible alias for organization_id. */
     public function setCompanyIdAttribute(mixed $value): void
@@ -40,6 +40,7 @@ class CrmPipeline extends Model
             'company_id' => $this->organization_id,
             'name' => $this->name,
             'currency_code' => $this->currency_code,
+            'engine' => $this->engine,
             'sort_order' => $this->sort_order,
             'is_default' => $this->is_default,
         ];

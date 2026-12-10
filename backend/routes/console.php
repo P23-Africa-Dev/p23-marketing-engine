@@ -30,3 +30,16 @@ Schedule::command('social-listening:dispatch-due')
 Schedule::command('crm:sync-gmail')
     ->everyTenMinutes()
     ->withoutOverlapping(30);
+
+/*
+| Customers — time moves health and status (renewals approach, silence grows),
+| fires renewal-window / inactivity automation events, then stores the KPI
+| snapshot the Customers page trends compare against.
+*/
+Schedule::command('customers:recompute-health')
+    ->dailyAt('02:30')
+    ->withoutOverlapping(60);
+
+Schedule::command('customers:snapshot-metrics')
+    ->dailyAt('23:55')
+    ->withoutOverlapping(30);

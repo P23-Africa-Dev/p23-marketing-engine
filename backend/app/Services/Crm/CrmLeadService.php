@@ -15,8 +15,10 @@ use App\Models\Organization;
 use App\Models\SocialSignal;
 use App\Models\User;
 use App\Services\Company\CompanyContextService;
+use App\Services\Customers\CustomerConversionService;
 use App\Services\Intent\SignalToLeadService;
 use App\Support\CompanyLogo;
+use App\Support\CustomerEngines;
 use App\Support\LeadCustomFieldValues;
 use App\Support\OrgContext;
 use App\Support\Roles;
@@ -53,7 +55,7 @@ class CrmLeadService
         'name', 'email', 'phone', 'location', 'company_name', 'company_email', 'website', 'position',
         'industry', 'profile_urls', 'source', 'capture_method', 'channel', 'status', 'priority',
         'budget_amount', 'budget_currency', 'next_action', 'last_interaction', 'last_interaction_at',
-        'summary', 'assigned_to_user_id', 'pipeline_id', 'converted_at',
+        'summary', 'assigned_to_user_id', 'pipeline_id', 'converted_at', 'engine',
     ];
 
     public const EXPORT_COLUMNS = [
@@ -250,6 +252,7 @@ class CrmLeadService
             'organization_id' => $this->org()->id,
             'name' => trim($data['name']),
             'currency_code' => strtoupper($data['currency_code'] ?? 'USD'),
+            'engine' => CustomerEngines::normalize($data['engine'] ?? null),
             'sort_order' => (int) $this->pipelines()->max('sort_order') + 1,
             'is_default' => false,
         ]);
@@ -264,7 +267,10 @@ class CrmLeadService
         if (isset($data['currency_code'])) {
             $data['currency_code'] = strtoupper($data['currency_code']);
         }
-        $pipeline->update(Arr::only($data, ['name', 'currency_code', 'sort_order']));
+        if (array_key_exists('engine', $data)) {
+            $data['engine'] = CustomerEngines::normalize($data['engine']);
+        }
+        $pipeline->update(Arr::only($data, ['name', 'currency_code', 'engine', 'sort_order']));
 
         return $pipeline;
     }
@@ -365,9 +371,17 @@ class CrmLeadService
             }
             if (array_key_exists('is_won', $data)) {
                 $label->is_won = (bool) $data['is_won'];
+                $affected = CrmLead::query()->where('organization_id', $this->org()->id)->where('status', $label->slug)
+                    ->when($label->is_won, fn (Builder $q) => $q->whereNull('converted_at'), fn (Builder $q) => $q->whereNotNull('converted_at'))
+                    ->pluck('id')->all();
                 CrmLead::query()->where('organization_id', $this->org()->id)->where('status', $label->slug)
                     ->when($label->is_won, fn (Builder $q) => $q->whereNull('converted_at')->update(['converted_at' => now()]),
                         fn (Builder $q) => $q->update(['converted_at' => null]));
+                // The bulk update skips model events: sync the customers side explicitly.
+                DB::afterCommit(function () use ($affected) {
+                    CrmLead::query()->whereIn('id', $affected)->get()
+                        ->each(fn (CrmLead $lead) => app(CustomerConversionService::class)->syncFromLead($lead));
+                });
             }
             $label->save();
 
@@ -470,7 +484,7 @@ class CrmLeadService
      */
     public function relations(): array
     {
-        return ['pipeline', 'creator', 'assignee', 'contacts'];
+        return ['pipeline', 'creator', 'assignee', 'contacts', 'customer:id,name'];
     }
 
     /**
@@ -1871,6 +1885,9 @@ class CrmLeadService
             'recovery_status' => $lead->recovery_status,
             'discovery_lead_id' => $lead->discovery_lead_id,
             'social_signal_id' => $lead->social_signal_id,
+            'engine' => $lead->engine ?? $lead->pipeline?->engine,
+            'customer_id' => $lead->customer_id,
+            'customer' => $lead->customer ? ['id' => $lead->customer->id, 'name' => $lead->customer->name] : null,
             'created_at' => $lead->created_at?->toIso8601String(),
             'updated_at' => $lead->updated_at?->toIso8601String(),
         ];

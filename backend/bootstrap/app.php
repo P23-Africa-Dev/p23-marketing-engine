@@ -56,11 +56,11 @@ return Application::configure(basePath: dirname(__DIR__))
             }
         });
 
-        // CRM and mailbox endpoints (ported from Factory23) answer validation
+        // CRM, Customers and mailbox endpoints (ported from Factory23) answer validation
         // errors in their envelope: { success: false, message, data, errors },
         // with every message joined so the dashboard toast shows the reason.
         $exceptions->render(function (ValidationException $e, Request $request) {
-            if (! $request->is('api/v1/crm/*', 'api/v1/email-accounts', 'api/v1/email-accounts/*')) {
+            if (! $request->is('api/v1/crm/*', 'api/v1/email-accounts', 'api/v1/email-accounts/*', 'api/v1/customers', 'api/v1/customers/*')) {
                 return null;
             }
 

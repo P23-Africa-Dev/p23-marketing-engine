@@ -15,6 +15,20 @@ import {
 import { EmailAutomationView } from "./email-automation-view";
 import { CampaignsView } from "@/components/campaigns/campaigns-view";
 import { CustomersView } from "@/components/customers/customers-view";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+
+vi.mock("@/lib/api/customers", () => ({
+  listCustomers: vi.fn(async () => ({
+    items: [],
+    pagination: { per_page: 10, current_page: 1, last_page: 1, total: 0, from: null, to: null },
+    facets: { engines: { all: 0, b2b_market_entry: 0, membership: 0, paid_programmes: 0 }, statuses: {}, countries: [] },
+  })),
+  getCustomersOverview: vi.fn(async () => null),
+  listCustomerOwners: vi.fn(async () => []),
+  getCustomer: vi.fn(),
+  getCustomerTimeline: vi.fn(),
+  downloadCustomersExport: vi.fn(),
+}));
 
 const mockPush = vi.fn();
 vi.mock("next/navigation", () => ({
@@ -254,7 +268,11 @@ describe("Epic: Email Marketing Automation Module & AI Integration (Tickets 1–
     });
 
     it("exposes 'View Email Automation' entry point in Customers", () => {
-      render(<CustomersView />);
+      render(
+        <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+          <CustomersView />
+        </QueryClientProvider>,
+      );
 
       const entryBtn = screen.getByTestId(
         "customers-view-email-automation-btn"

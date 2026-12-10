@@ -9,6 +9,7 @@ use App\Models\Lead;
 use App\Services\Crm\CrmAutomationService;
 use App\Services\Crm\CrmDuplicateService;
 use App\Services\Crm\CrmLeadService;
+use App\Support\CustomerEngines;
 use App\Support\OrgContext;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
@@ -70,6 +71,7 @@ class CrmController extends Controller
             'last_interaction_at' => ['sometimes', 'nullable', 'date'],
             'assigned_to_user_id' => ['sometimes', 'nullable', 'integer', 'exists:users,id'],
             'converted_at' => ['sometimes', 'nullable', 'date'],
+            'engine' => ['sometimes', 'nullable', 'string', Rule::in(CustomerEngines::slugs())],
             'meta' => ['sometimes', 'nullable', 'array'],
             'primary_interest' => ['sometimes', 'nullable', 'array'],
             'interests' => ['sometimes', 'nullable', 'array'],
@@ -286,7 +288,11 @@ class CrmController extends Controller
     public function storePipeline(Request $request): JsonResponse
     {
         $this->crm->assertCanManage($request->user());
-        $data = $request->validate(['name' => ['required', 'string', 'max:120'], 'currency_code' => ['sometimes', 'string', 'size:3']]);
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'currency_code' => ['sometimes', 'string', 'size:3'],
+            'engine' => ['sometimes', 'nullable', 'string', Rule::in(CustomerEngines::slugs())],
+        ]);
 
         return $this->ok(['pipeline' => $this->crm->createPipeline($data)->toApi()], 201);
     }
@@ -297,6 +303,7 @@ class CrmController extends Controller
         $data = $request->validate([
             'name' => ['sometimes', 'string', 'max:120'],
             'currency_code' => ['sometimes', 'string', 'size:3'],
+            'engine' => ['sometimes', 'nullable', 'string', Rule::in(CustomerEngines::slugs())],
             'sort_order' => ['sometimes', 'integer', 'min:0'],
         ]);
 

@@ -2,7 +2,9 @@
 
 namespace App\Legacy\Sync;
 
+use App\Jobs\ProcessLegacyIntakeJob;
 use App\Legacy\LegacyResources;
+use App\Services\Customers\LegacyIntakeService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -66,6 +68,13 @@ class LegacyUpserter
 
             foreach (array_chunk($fresh, 200) as $chunk) {
                 DB::table($table)->upsert($chunk, ['legacy_id'], $update);
+            }
+
+            // Customers / CRM intake for the resources it maps (see LegacyIntakeService).
+            if (in_array($resource, app(LegacyIntakeService::class)->enabledResources(), true)) {
+                foreach (array_chunk(array_map('intval', array_column($fresh, 'legacy_id')), 500) as $ids) {
+                    ProcessLegacyIntakeJob::dispatch($resource, $ids);
+                }
             }
         }
 
