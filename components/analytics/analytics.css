@@ -533,3 +533,267 @@ html[data-p23-theme="light"] .an-page {
 .an-method-link:hover {
   text-decoration: underline;
 }
+
+/* ==========================================================================
+   Green-Teal Workspace Canvas (.se-workspace) Overrides
+   Matches the Executive Dashboard's mint-lemon hero, dark-teal elevated cards,
+   and var(--se-raised-shadow) luminous halo while keeping dense table data crisp.
+   ========================================================================== */
+.se-workspace .an-page {
+  padding: 28px 0 12px;
+  --an-axis-stroke: rgba(255, 255, 255, 0.58);
+}
+
+.se-workspace .an-page .an-eyebrow-pill {
+  background: rgba(42, 233, 201, 0.16);
+  border-color: rgba(42, 233, 201, 0.35);
+  color: #2ae9c9;
+}
+
+.se-workspace .an-page .an-heading h1 {
+  color: #ffffff;
+}
+
+.se-workspace .an-page .an-heading p {
+  color: rgba(255, 255, 255, 0.74);
+}
+
+.se-workspace .an-page .an-control-label {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.se-workspace .an-page .an-heading .an-toggle-group {
+  background: #022228;
+  border-color: #294f5d;
+  box-shadow: 0 -2px 8px rgb(255 255 255 / 14%), 0 4px 10px rgb(0 0 0 / 35%);
+}
+
+.se-workspace .an-page .an-heading .an-toggle-btn {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.se-workspace .an-page .an-heading .an-toggle-btn:hover:not(.is-active) {
+  color: #ffffff;
+}
+
+.se-workspace .an-page .an-heading .an-toggle-btn.is-active {
+  background: #2ae9c9;
+  color: #022228;
+}
+
+.se-workspace .an-page .an-heading .an-select {
+  background: #022228;
+  border-color: #294f5d;
+  color: #ffffff;
+  box-shadow: 0 -2px 8px rgb(255 255 255 / 14%), 0 4px 10px rgb(0 0 0 / 35%);
+}
+
+.se-workspace .an-page .an-heading .an-select option {
+  background: #022228;
+  color: #ffffff;
+}
+
+/* KPI Row: Mix Mint-Lemon Hero + Dark-Teal Glass + Deep Emerald-Teal Cards */
+.se-workspace .an-page .an-kpi-card {
+  border-radius: 24px;
+}
+
+/* Card 1: Dashboard Mint-Lemon Hero Card + Deeper Grounding Shadow */
+.se-workspace .an-page .an-kpi-card-mint {
+  background: linear-gradient(135deg, #2ae9c9 0%, #6ef3b8 54%, #c4f88c 100%);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: #022228;
+  box-shadow:
+    0 18px 40px -8px rgba(0, 0, 0, 0.68),
+    0 8px 18px -4px rgba(2, 18, 22, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.se-workspace .an-page .an-kpi-card-mint span,
+.se-workspace .an-page .an-kpi-card-mint strong {
+  color: #022228;
+}
+
+/* Cards 2 & 3: Dashboard Dark-Teal Glass Cards + var(--se-raised-shadow) */
+.se-workspace .an-page .an-kpi-card-violet,
+.se-workspace .an-page .an-kpi-card-amber {
+  background: rgba(2, 34, 40, 0.82);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(71, 120, 147, 0.32);
+  color: #ffffff;
+  box-shadow: var(--se-raised-shadow);
+}
+
+.se-workspace .an-page .an-kpi-card-violet:hover,
+.se-workspace .an-page .an-kpi-card-amber:hover {
+  border-color: rgba(42, 233, 201, 0.45);
+}
+
+/* Card 4: Deep Emerald-Teal Accent Card + var(--se-raised-shadow) */
+.se-workspace .an-page .an-kpi-card-rose {
+  background: linear-gradient(135deg, rgba(6, 56, 60, 0.92) 0%, rgba(12, 82, 76, 0.88) 100%);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(42, 233, 201, 0.32);
+  color: #ffffff;
+  box-shadow: var(--se-raised-shadow);
+}
+
+.se-workspace .an-page .an-kpi-card-rose:hover {
+  border-color: rgba(184, 247, 142, 0.55);
+}
+
+.se-workspace .an-page .an-kpi-card-violet span,
+.se-workspace .an-page .an-kpi-card-amber span,
+.se-workspace .an-page .an-kpi-card-rose span {
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.se-workspace .an-page .an-kpi-card-violet strong,
+.se-workspace .an-page .an-kpi-card-amber strong,
+.se-workspace .an-page .an-kpi-card-rose strong {
+  color: #ffffff;
+}
+
+/* Main Chart, Funnel & Link Cards: Dashboard Dark-Teal Glass + var(--se-raised-shadow) */
+.se-workspace .an-page .an-chart-card {
+  background: rgba(2, 34, 40, 0.82);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #ffffff;
+  border: 1px solid rgba(71, 120, 147, 0.3);
+  border-radius: 26px;
+  box-shadow: var(--se-raised-shadow);
+}
+
+.se-workspace .an-page .an-chart-card:hover {
+  border-color: rgba(42, 233, 201, 0.35);
+}
+
+.se-workspace .an-page .an-chart-card .an-chart-card-header h3 {
+  color: #ffffff;
+}
+
+.se-workspace .an-page .an-chart-card .an-chart-card-header p {
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.se-workspace .an-page .an-chart-card .an-pill-hint {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.se-workspace .an-page .an-chart-card .an-donut-center-value {
+  color: #ffffff;
+}
+
+.se-workspace .an-page .an-chart-card .an-donut-center-label {
+  color: rgba(255, 255, 255, 0.58);
+}
+
+.se-workspace .an-page .an-chart-card .an-legend-item {
+  background: rgba(255, 255, 255, 0.045);
+  border-color: rgba(71, 120, 147, 0.28);
+}
+
+.se-workspace .an-page .an-chart-card .an-legend-item:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(42, 233, 201, 0.42);
+}
+
+.se-workspace .an-page .an-chart-card .an-legend-name {
+  color: #ffffff;
+}
+
+.se-workspace .an-page .an-chart-card .an-legend-count {
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.se-workspace .an-page .an-chart-card .an-legend-pct {
+  color: #022228;
+  background: #b8f78e;
+  border-color: transparent;
+}
+
+/* Funnel Step Inner Cards on Dark-Teal Surface */
+.se-workspace .an-page .an-method-card {
+  background: linear-gradient(145deg, rgba(8, 48, 56, 0.78) 0%, rgba(4, 28, 34, 0.88) 100%);
+  border: 1px solid rgba(71, 120, 147, 0.3);
+  box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.4);
+  --method-accent: #2ae9c9;
+  --method-badge-bg: rgba(42, 233, 201, 0.16);
+  --method-badge-border: rgba(42, 233, 201, 0.32);
+  --method-track: rgba(255, 255, 255, 0.1);
+  --method-fill: linear-gradient(90deg, #2ae9c9 0%, #6ef3b8 55%, #b8f78e 100%);
+  --method-divider: rgba(255, 255, 255, 0.1);
+}
+
+.se-workspace .an-page .an-method-card:hover {
+  border-color: rgba(42, 233, 201, 0.48);
+}
+
+.se-workspace .an-page .an-method-card-sky {
+  --method-accent: #38bdf8;
+  --method-badge-bg: rgba(56, 189, 248, 0.16);
+  --method-badge-border: rgba(56, 189, 248, 0.32);
+  --method-fill: linear-gradient(90deg, #0ea5e9 0%, #38bdf8 55%, #2ae9c9 100%);
+}
+
+.se-workspace .an-page .an-method-card-violet {
+  --method-accent: #c4b5fd;
+  --method-badge-bg: rgba(167, 139, 250, 0.18);
+  --method-badge-border: rgba(167, 139, 250, 0.34);
+  --method-fill: linear-gradient(90deg, #8b5cf6 0%, #a78bfa 60%, #c4b5fd 100%);
+}
+
+.se-workspace .an-page .an-method-card-rose {
+  --method-accent: #f472b6;
+  --method-badge-bg: rgba(244, 114, 182, 0.16);
+  --method-badge-border: rgba(244, 114, 182, 0.34);
+  --method-fill: linear-gradient(90deg, #ec4899 0%, #f472b6 55%, #fb923c 100%);
+}
+
+.se-workspace .an-page .an-method-title {
+  color: #ffffff;
+}
+
+.se-workspace .an-page .an-method-footer {
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.se-workspace .an-page .an-method-note {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+/* Dense Workflow Report Table Card: Crisp Elevated White Surface */
+.se-workspace .an-page .an-chart-card.an-chart-card-light {
+  background: #ffffff;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  color: #070b16;
+  border-color: #e8e5e5;
+  box-shadow: var(--se-raised-shadow);
+}
+
+.se-workspace .an-page .an-chart-card.an-chart-card-light .an-chart-card-header h3 {
+  color: #022228;
+}
+
+.se-workspace .an-page .an-chart-card.an-chart-card-light .an-chart-card-header p {
+  color: #425e63;
+}
+
+.se-workspace .an-page .an-chart-card.an-chart-card-light .an-select {
+  background: #ffffff;
+  border-color: rgba(2, 34, 40, 0.14);
+  color: #022228;
+  box-shadow: 0 2px 6px rgba(2, 34, 40, 0.06);
+}
+
+.se-workspace .an-page .an-chart-card.an-chart-card-light .an-select option {
+  background: #ffffff;
+  color: #022228;
+}
