@@ -30,10 +30,10 @@ export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [
-      { url: "/brand/p23-africa-mark-v2.png", type: "image/png" },
-      { url: "/favicon.ico?v=2", sizes: "any" },
+      { url: "/icon?v=3", type: "image/png" },
+      { url: "/favicon.ico?v=3", sizes: "any" },
     ],
-    shortcut: "/brand/p23-africa-mark-v2.png",
+    shortcut: "/icon?v=3",
     apple: "/apple-icon",
   },
   appleWebApp: {
