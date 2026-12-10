@@ -20,8 +20,6 @@ import {
   Users,
   Search,
   Bell,
-  Sun,
-  Moon,
   FileSpreadsheet,
   Sparkles,
   Archive,
@@ -36,26 +34,26 @@ import { useP23Theme } from "@/components/providers/theme-provider";
 import { isFeatureEnabled, type FeatureFlagKey } from "@/lib/config/feature-flags";
 import { P23BrandMark } from "@/components/brand/p23-brand-mark";
 import { setViewPreference } from "@/lib/pwa/view-preference";
+import { NavItemIcon, type NavIconName } from "./nav-icons";
 import { CommandPaletteModal } from "./command-palette";
 
 type NavItem = {
   name: string;
   href: string;
-  icon: string;
+  icon: NavIconName;
   adminOnly?: boolean;
   hasChevron?: boolean;
   featureFlag?: FeatureFlagKey;
 };
 
 const primaryNavItems: NavItem[] = [
-  { name: "Dashboard", href: "/dashboard", icon: "/dashboard-design/469fa.svg", featureFlag: "dashboard" },
-  { name: "Smart Leads", href: "/smart-leads", icon: "/dashboard-design/8ea52.svg", featureFlag: "smartLeads" },
-  { name: "Social Listening", href: "/social-listening", icon: "/dashboard-design/d3b09.svg", featureFlag: "socialListening" },
-  { name: "CRM", href: "/crm", icon: "/dashboard-design/f4304.svg", featureFlag: "crm" },
-  { name: "Customers", href: "/customers", icon: "/dashboard-design/934c3.svg", featureFlag: "customers" },
-  { name: "Campaigns", href: "/campaigns", icon: "/dashboard-design/8ea52.svg", hasChevron: true, featureFlag: "campaigns" },
-  { name: "Analytics", href: "/analytics", icon: "/dashboard-design/26ef3.svg", adminOnly: true, featureFlag: "analytics" },
-  { name: "Reports", href: "/reports", icon: "/dashboard-design/26ef3.svg", featureFlag: "reports" },
+  { name: "Dashboard", href: "/dashboard", icon: "dashboard", featureFlag: "dashboard" },
+  { name: "Smart Leads", href: "/smart-leads", icon: "smartLeads", featureFlag: "smartLeads" },
+  { name: "Social Listening", href: "/social-listening", icon: "socialListening", featureFlag: "socialListening" },
+  { name: "CRM", href: "/crm", icon: "crm", featureFlag: "crm" },
+  { name: "Customers", href: "/customers", icon: "customers", featureFlag: "customers" },
+  { name: "Campaigns", href: "/campaigns", icon: "campaigns", hasChevron: true, featureFlag: "campaigns" },
+  { name: "Reports", href: "/reports", icon: "reports", featureFlag: "reports" },
 ];
 
 const RECENT_NOTIFICATIONS = [
@@ -160,21 +158,20 @@ export function Navbar() {
         className="w-full max-w-[1640px] mx-auto px-4 sm:px-6 lg:px-10 py-3.5 flex items-center justify-between gap-4 relative"
         data-testid="p23-navbar"
       >
-        {/* Left: Official P23 Africa Logo */}
-        <Link href="/dashboard" className="flex items-center gap-2.5 shrink-0 group">
+        {/* Left: Official P23 Africa Wordmark */}
+        <Link
+          href="/dashboard"
+          aria-label="P23 Africa Dashboard"
+          className="flex items-center shrink-0 group"
+        >
           <P23BrandMark
-            size={42}
-            className="transition-transform duration-200 group-hover:scale-105"
+            height={32}
+            className="transition-opacity duration-200 group-hover:opacity-90"
           />
-          <span className="text-[18px] font-bold tracking-tight text-white leading-none">
-            P23 Africa
-          </span>
         </Link>
 
-        {/* Center: Floating Pill Navigation Dock */}
-        <div
-          className="hidden xl:flex items-center gap-1 px-2 py-1.5 rounded-full border border-[#294f5d]/60 bg-[#0c2a32]/85 backdrop-blur-md shadow-lg transition-colors"
-        >
+        {/* Center: Primary Navigation Links (Factory-style hairline left icons, no outer dock) */}
+        <div className="hidden xl:flex items-center gap-1.5 2xl:gap-2">
           {visibleNavItems.map((item) => {
             const isActive =
               item.href === "/dashboard"
@@ -190,15 +187,23 @@ export function Navbar() {
                 key={item.name}
                 href={item.href}
                 className={cn(
-                  "px-3.5 py-1.5 rounded-full text-[12.5px] font-medium transition-all flex items-center gap-1.5 whitespace-nowrap",
+                  "group px-3.5 py-1.5 rounded-full text-[13px] font-medium transition-all duration-200 flex items-center gap-2 whitespace-nowrap",
                   isActive
                     ? "bg-[#2ae9c9] text-[#022228] font-semibold shadow-xs"
-                    : "text-white/75 hover:text-white hover:bg-white/[0.08]"
+                    : "text-white/60 hover:text-white hover:bg-white/[0.06]"
                 )}
               >
-                {isActive && (
-                  <span className="w-1.5 h-1.5 rounded-full shrink-0 bg-[#022228]" />
-                )}
+                <NavItemIcon
+                  name={item.icon}
+                  size={18}
+                  strokeWidth={isActive ? 1.25 : 0.85}
+                  className={cn(
+                    "shrink-0 transition-opacity duration-200",
+                    isActive
+                      ? "opacity-100"
+                      : "opacity-65 group-hover:opacity-100"
+                  )}
+                />
                 <span>{item.name}</span>
                 {item.hasChevron && (
                   <ChevronDown
@@ -367,10 +372,15 @@ export function Navbar() {
                           <Link
                             href="/analytics"
                             onClick={() => setProfileOpen(false)}
-                            className="w-full flex items-center gap-3 px-3 py-2 rounded-xl opacity-85 hover:opacity-100 hover:bg-current/5 transition-colors text-xs font-medium"
+                            className={cn(
+                              "w-full flex items-center gap-3 px-3 py-2 rounded-xl transition-colors text-xs font-medium",
+                              pathname.startsWith("/analytics")
+                                ? "bg-[#2ae9c9]/15 text-[#2ae9c9] font-semibold"
+                                : "opacity-85 hover:opacity-100 hover:bg-current/5"
+                            )}
                           >
-                            <BarChart3 size={14} />
-                            Analytics Review
+                            <BarChart3 size={14} className="text-[#2ae9c9]" />
+                            Analytics
                           </Link>
                         )}
                         {isFeatureEnabled("userManagement") && (
@@ -463,13 +473,11 @@ export function Navbar() {
                 <div className="flex justify-between items-center">
                   <Link
                     href="/dashboard"
+                    aria-label="P23 Africa Dashboard"
                     onClick={() => setIsMobileMenuOpen(false)}
-                    className="flex items-center gap-2.5"
+                    className="flex items-center"
                   >
-                    <P23BrandMark size={36} />
-                    <span className="text-[17px] font-bold tracking-tight text-white">
-                      P23 Africa
-                    </span>
+                    <P23BrandMark height={28} />
                   </Link>
                   <button
                     type="button"
@@ -507,14 +515,23 @@ export function Navbar() {
                         href={item.href}
                         onClick={() => setIsMobileMenuOpen(false)}
                         className={cn(
-                          "flex items-center gap-3.5 px-4 py-3 rounded-xl text-sm font-semibold transition-all",
+                          "group flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all",
                           isActive
-                            ? isLight
-                              ? "bg-[#2ae9c9] text-[#022228]"
-                              : "bg-white text-[#09090f]"
-                            : "opacity-70 hover:opacity-100 hover:bg-current/5"
+                            ? "bg-[#2ae9c9] text-[#022228]"
+                            : "text-white/70 hover:text-white hover:bg-white/[0.06]"
                         )}
                       >
+                        <NavItemIcon
+                          name={item.icon}
+                          size={18}
+                          strokeWidth={isActive ? 1.25 : 0.85}
+                          className={cn(
+                            "shrink-0 transition-opacity duration-200",
+                            isActive
+                              ? "opacity-100"
+                              : "opacity-65 group-hover:opacity-100"
+                          )}
+                        />
                         <span>{item.name}</span>
                       </Link>
                     );
@@ -522,6 +539,21 @@ export function Navbar() {
                 </div>
 
                 <div className="mt-auto pt-4 border-t border-current/10 space-y-2">
+                  {isAdminOrOwner && isFeatureEnabled("analytics") && (
+                    <Link
+                      href="/analytics"
+                      onClick={() => setIsMobileMenuOpen(false)}
+                      className={cn(
+                        "w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs font-semibold transition-colors",
+                        pathname.startsWith("/analytics")
+                          ? "bg-[#2ae9c9]/15 text-[#2ae9c9]"
+                          : "opacity-80 hover:opacity-100 hover:bg-current/5"
+                      )}
+                    >
+                      <BarChart3 size={15} className="text-[#2ae9c9]" />
+                      <span>Analytics</span>
+                    </Link>
+                  )}
                   {isAdminOrOwner && isFeatureEnabled("userManagement") && (
                     <Link
                       href="/users"

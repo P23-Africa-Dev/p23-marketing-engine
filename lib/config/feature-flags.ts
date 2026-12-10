@@ -9,7 +9,8 @@ export const FEATURE_FLAGS = {
   crm: true,
   customers: true,
   campaigns: false,
-  analytics: false,
+  /** Profile menu → Analytics (admin/owner surface, not in primary top nav). */
+  analytics: true,
   reports: false,
   websiteEnquiryDemo: false,
   outreachWorkspace: false,

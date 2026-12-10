@@ -9,14 +9,14 @@ export const size = {
   height: 180,
 };
 
-function getP23IconDataUri(): string {
-  const filePath = path.join(process.cwd(), "public", "brand", "p23-africa-icon.png");
+function getP23LogoDataUri(): string {
+  const filePath = path.join(process.cwd(), "public", "brand", "p23-africa-logo.png");
   const base64 = readFileSync(filePath).toString("base64");
   return `data:image/png;base64,${base64}`;
 }
 
 export default function AppleIcon() {
-  const src = getP23IconDataUri();
+  const src = getP23LogoDataUri();
   return new ImageResponse(
     (
       <div
@@ -28,6 +28,7 @@ export default function AppleIcon() {
           justifyContent: "center",
           background: "#081e24",
           borderRadius: "40px",
+          padding: "16px",
           overflow: "hidden",
         }}
       >
@@ -35,9 +36,9 @@ export default function AppleIcon() {
         <img
           src={src}
           alt="P23 Africa"
-          width={180}
-          height={180}
-          style={{ objectFit: "cover" }}
+          width={148}
+          height={74}
+          style={{ objectFit: "contain" }}
         />
       </div>
     ),

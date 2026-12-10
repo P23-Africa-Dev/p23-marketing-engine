@@ -9,14 +9,14 @@ export const size = {
   height: 512,
 };
 
-function getP23MarkDataUri(): string {
-  const filePath = path.join(process.cwd(), "public", "brand", "p23-africa-mark-v2.png");
+function getP23LogoDataUri(): string {
+  const filePath = path.join(process.cwd(), "public", "brand", "p23-africa-logo.png");
   const base64 = readFileSync(filePath).toString("base64");
   return `data:image/png;base64,${base64}`;
 }
 
 export default function Icon() {
-  const src = getP23MarkDataUri();
+  const src = getP23LogoDataUri();
   return new ImageResponse(
     (
       <div
@@ -26,15 +26,17 @@ export default function Icon() {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          background: "transparent",
+          background: "#081e24",
+          borderRadius: "112px",
+          padding: "48px",
         }}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={src}
           alt="P23 Africa"
-          width={512}
-          height={512}
+          width={416}
+          height={208}
           style={{ objectFit: "contain" }}
         />
       </div>
