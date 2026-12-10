@@ -508,6 +508,8 @@ export function Navbar() {
                         ? pathname === "/dashboard"
                         : item.href === "/crm"
                         ? pathname.startsWith("/crm") || pathname.startsWith("/duplicates")
+                        : item.href === "/campaigns"
+                        ? pathname.startsWith("/campaigns") || pathname.startsWith("/email-automation")
                         : pathname.startsWith(item.href);
                     return (
                       <Link
