@@ -1,4 +1,3 @@
-import { Plus_Jakarta_Sans } from "next/font/google";
 import { CloseCta } from "@/components/landing/close-cta";
 import { HeroStage } from "@/components/landing/hero-stage";
 import { HowItWorks } from "@/components/landing/how-it-works";
@@ -8,16 +7,9 @@ import { SiteHeader } from "@/components/landing/site-header";
 import { ValueBento } from "@/components/landing/value-bento";
 import "@/components/landing/landing.css";
 
-const sans = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-  variable: "--font-se-sans",
-  display: "swap",
-});
-
 export default function SalesEngineHome() {
   return (
-    <div className={`${sans.variable} ${sans.className} se-landing min-h-screen`}>
+    <div className="se-landing font-sans min-h-screen">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-[#0f6e78] focus:px-4 focus:py-2 focus:text-white"
