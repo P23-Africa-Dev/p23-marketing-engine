@@ -322,10 +322,7 @@ function AvatarModal({
         >
           {/* Header */}
           <div className="flex items-center justify-between px-6 py-4 border-b border-black/5">
-            <h3
-              className="text-base font-bold text-gray-900"
-              style={{ fontFamily: "var(--font-montserrat)" }}
-            >
+            <h3 className="text-base font-bold text-gray-900 font-display">
               Change Profile Photo
             </h3>
             <button
@@ -739,10 +736,7 @@ export function ProfilePage() {
                 </div>
 
                 <div className="flex flex-col items-center gap-3 text-center">
-                  <h1
-                    className="text-3xl font-bold text-[#09232D] leading-tight"
-                    style={{ fontFamily: "var(--font-montserrat)" }}
-                  >
+                  <h1 className="text-3xl font-bold text-[#09232D] leading-tight font-display">
                     {profile?.identity.full_name}
                   </h1>
                   <div className="flex flex-wrap items-center justify-center gap-2">
