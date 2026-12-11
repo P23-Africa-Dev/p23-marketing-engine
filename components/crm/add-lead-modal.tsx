@@ -150,7 +150,7 @@ function SearchableCurrencySelect({
         ref={triggerRef}
         type="button"
         onClick={(e) => { e.stopPropagation(); calcPos(); setOpen(true); setSearch(""); }}
-        className="h-full flex items-center gap-1.5 pl-3 pr-2.5 text-[10px] font-light text-[#616263] bg-transparent border-r border-gray-200 outline-none cursor-pointer shrink-0 hover:bg-gray-50 transition-colors"
+        className="h-full flex items-center gap-1.5 pl-3 pr-2.5 text-[10px] font-normal text-[#616263] bg-transparent border-r border-gray-200 outline-none cursor-pointer shrink-0 hover:bg-gray-50 transition-colors"
       >
         <span className="whitespace-nowrap">{selected?.label ?? value}</span>
         <ChevronDown size={12} className={`text-gray-400 transition-transform duration-150 shrink-0 ${open ? "rotate-180" : ""}`} />
@@ -714,7 +714,7 @@ export function AddLeadModal({
                     value={budgetAmount}
                     onChange={(e) => setBudgetAmount(e.target.value)}
                     placeholder="E.g 10,000"
-                    className="flex-1 h-full px-3 text-[10px] font-light text-[#616263] placeholder:text-[10px] bg-transparent outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                    className="flex-1 h-full px-3 text-[10px] font-normal text-[#616263] placeholder:text-[10px] bg-transparent outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                   />
                 </div>
               </FormRow>

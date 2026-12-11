@@ -19,7 +19,7 @@
   background: #022228; border: 1px solid #294f5d; color: var(--se-mint);
   font-size: 11px; font-weight: 500; letter-spacing: 0; line-height: 1;
 }
-.oa-subtitle { margin: 0 0 calc(22 * var(--ds)) calc(30 * var(--ds)); font-size: 13px; font-weight: 300; color: rgb(255 255 255 / 65%); }
+.oa-subtitle { margin: 0 0 calc(22 * var(--ds)) calc(30 * var(--ds)); font-size: 13px; font-weight: 400; color: rgb(255 255 255 / 65%); }
 
 /* Dark pill buttons (same treatment as the dashboard toolbar) */
 .oa-pill {
@@ -122,13 +122,13 @@
 .oa-channel-dot.is-email { background: var(--se-mint); }
 .oa-channel-dot.is-whatsapp { background: var(--se-purple); }
 .oa-person h3 { font-size: 14px; font-weight: 700; line-height: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.oa-meta { display: flex; align-items: center; gap: 6px; font-size: 10px; font-weight: 300; color: #3d565b; }
+.oa-meta { display: flex; align-items: center; gap: 6px; font-size: 10px; font-weight: 400; color: #3d565b; }
 .oa-meta span:first-child { text-transform: capitalize; font-weight: 500; }
 .oa-preview { margin-top: 14px; padding: 12px 14px; border-radius: 16px; background: white; border: 1px solid #e8e5e5; font-size: 12px; }
 .oa-preview-subject { display: flex; align-items: baseline; gap: 6px; margin-bottom: 6px; }
 .oa-preview-subject span { flex-shrink: 0; font-size: 9px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #8a9a9e; }
 .oa-preview-subject p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-.oa-preview > p:last-child { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.6; color: #3d565b; font-weight: 300; }
+.oa-preview > p:last-child { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.6; color: #3d565b; font-weight: 400; }
 .oa-bounce { margin-top: 8px; font-size: 11px; font-weight: 500; color: #be123c; }
 .oa-card-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; padding-top: 12px; border-top: 1px solid #e3e3e3; }
 .oa-mint-btn {
@@ -164,7 +164,7 @@
 .oa-table tbody tr:hover .oa-icon-btn { color: #d9d9d9; }
 .oa-table tbody tr:hover .oa-icon-btn:hover { background: #123942; color: white; }
 .oa-table tbody tr:hover .oa-chip { background: #123942; border-color: #294f5d; color: white; }
-.oa-muted { color: #3d565b; font-weight: 300; }
+.oa-muted { color: #3d565b; font-weight: 400; }
 .oa-chip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 999px; border: 1px solid #d5d5d5; background: white; font-size: 11px; font-weight: 500; text-transform: capitalize; }
 .oa-chip .is-email { color: #0f9f87; }
 .oa-chip .is-whatsapp { color: #a24fd0; }
