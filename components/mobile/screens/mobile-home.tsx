@@ -32,9 +32,10 @@ import { RevenueBreakdownModal, RevenueForecastModal } from "@/components/dashbo
 import { Avatar } from "@/components/mobile/states";
 import { useStoredUser } from "@/components/mobile/use-stored-user";
 import { AddLeadSheet } from "@/components/mobile/screens/add-lead-sheet";
+import { MobileNotificationButton } from "@/components/mobile/mobile-top-bar";
 
 /* ── Shared web-dashboard styling ─────────────────────────────────────────── */
-const CARD = "rounded-[22px] border border-[#477893]/30 bg-[#022228]/80 shadow-[var(--se-raised-shadow)] backdrop-blur-md";
+const CARD = "rounded-[20px] border border-[#477893]/20 bg-[#022228]/85 shadow-[0_6px_16px_-6px_rgba(0,0,0,0.55)] backdrop-blur-md";
 const HERO_GRADIENT = "linear-gradient(135deg, #2ae9c9 0%, #6ef3b8 54%, #c4f88c 100%)";
 const ENGINE_GRADIENTS: Record<BusinessEngineItem["iconType"], string> = {
   b2b: "linear-gradient(135deg, #f97316 0%, #fb7185 100%)",
@@ -66,7 +67,7 @@ function DeltaPill({ delta, small }: { delta: number; small?: boolean }) {
   const positive = delta >= 0;
   return (
     <span
-      className={`inline-flex shrink-0 items-center rounded-full font-bold tabular-nums ${small ? "px-2 py-0.5 text-[10px]" : "px-2.5 py-0.5 text-[11px]"} ${
+      className={`inline-flex shrink-0 items-center rounded-full font-bold tabular-nums ${small ? "px-1.5 py-0.5 text-[9.5px]" : "px-2.5 py-0.5 text-[11px]"} ${
         positive ? "bg-[#b8f78e] text-[#022228]" : "bg-[#f87171]/90 text-white"
       }`}
     >
@@ -150,13 +151,13 @@ function KpiGrid({ kpis }: { kpis: ExecutiveDashboardData["kpis"] }) {
     { label: "Programmes", value: kpis.programmes.formatted, delta: kpis.programmes.deltaPercent, accent: "#c974f4" },
   ];
   return (
-    <div className="grid grid-cols-2 gap-2.5">
+    <div className="grid grid-cols-2 gap-3">
       {tiles.map((t) => (
-        <div key={t.label} className={`${CARD} relative overflow-hidden p-3.5`}>
-          <span aria-hidden="true" className="absolute left-0 top-3.5 h-6 w-1 rounded-r-full" style={{ backgroundColor: t.accent }} />
-          <p className="truncate text-[11px] font-medium text-white/65">{t.label}</p>
-          <p className="mt-1 text-[21px] font-bold leading-none text-white tabular-nums">{t.value}</p>
-          <div className="mt-2">
+        <div key={t.label} className={`${CARD} relative overflow-hidden px-3 py-2.5`}>
+          <span aria-hidden="true" className="absolute left-0 top-2.5 h-4 w-[3px] rounded-r-full opacity-80" style={{ backgroundColor: t.accent }} />
+          <p className="truncate text-[11px] font-medium text-white/60">{t.label}</p>
+          <div className="mt-1.5 flex items-baseline justify-between gap-1.5">
+            <p className="truncate text-[19px] font-bold leading-none text-white tabular-nums">{t.value}</p>
             <DeltaPill delta={t.delta} small />
           </div>
         </div>
@@ -210,12 +211,12 @@ function HotLeadsRow({ hotLeads }: { hotLeads: ExecutiveDashboardData["hotLeads"
   return (
     <section>
       <SectionHeader title="Hot Leads" count={hotLeads.totalCount} href="/crm/leads" linkLabel="Manage" />
-      <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-4 pb-1">
+      <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1">
         {hotLeads.items.map((lead) => (
           <Link
             key={lead.id}
             href={lead.leadId ? `/crm/leads/${lead.leadId}` : "/crm/leads"}
-            className={`${CARD} flex w-[42%] shrink-0 snap-start flex-col gap-2 p-3`}
+            className={`${CARD} flex w-[44%] shrink-0 snap-start flex-col gap-2 p-3`}
           >
             <div className="flex items-center justify-between">
               <span
@@ -418,48 +419,55 @@ export function MobileHome() {
 
   return (
     <>
-      <div className="flex flex-col gap-4 px-4 pt-4">
-        {/* Heading */}
-        <div className="flex items-end justify-between gap-3">
-          <div className="min-w-0">
+      <div className="flex flex-col gap-4 px-4 pt-[calc(1rem+env(safe-area-inset-top))]">
+        {/* Heading + integrated notification bell */}
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0 flex-1">
             <p className="truncate text-[11px] font-bold uppercase tracking-[0.16em] text-[#2ae9c9]">
               {/* Time-based text only after mount (server time zone differs from the phone's). */}
               {user ? `${greeting()}${firstName ? `, ${firstName}` : ""}` : "Welcome back"}
             </p>
-            <h1 className="mt-0.5 text-[26px] font-bold leading-tight tracking-tight text-white">Dashboard</h1>
+            <div className="mt-0.5 flex items-center gap-2">
+              <h1 className="truncate text-[26px] font-bold leading-tight tracking-tight text-white">Dashboard</h1>
+              {roleLabel ? (
+                <span className="shrink-0 rounded-full border border-[#2ae9c9]/35 bg-[#2ae9c9]/12 px-2 py-0.5 text-[9.5px] font-extrabold uppercase tracking-wider text-[#2ae9c9]">
+                  {roleLabel}
+                </span>
+              ) : null}
+            </div>
           </div>
-          {roleLabel ? (
-            <span className="mb-1.5 shrink-0 rounded-full border border-[#2ae9c9]/40 bg-[#2ae9c9]/15 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#2ae9c9]">
-              {roleLabel}
-            </span>
-          ) : null}
+          <MobileNotificationButton />
         </div>
 
-        {/* Range — swipeable pills */}
-        <div className="no-scrollbar -mx-4 overflow-x-auto px-4" role="tablist" aria-label="Dashboard timeframe">
-          <div className="inline-flex gap-1 rounded-full border border-[#294f5d] bg-[#022228] p-1">
-            {RANGES.map((r) => {
-              const selected = range === r.value;
-              return (
-                <button
-                  key={r.value}
-                  type="button"
-                  role="tab"
-                  aria-selected={selected}
-                  onClick={() => setRange(r.value)}
-                  className={`shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-[12px] font-bold transition-colors ${
-                    selected ? "bg-[#2ae9c9] text-[#022228] shadow-[0_6px_16px_-6px_rgba(42,233,201,0.8)]" : "text-white/65"
-                  }`}
-                >
-                  {r.label}
-                </button>
-              );
-            })}
-          </div>
+        {/* Range — balanced full-width segmented control */}
+        <div
+          className="grid w-full grid-cols-4 gap-1 rounded-full border border-[#294f5d]/70 bg-[#022228]/90 p-1"
+          role="tablist"
+          aria-label="Dashboard timeframe"
+        >
+          {RANGES.map((r) => {
+            const selected = range === r.value;
+            return (
+              <button
+                key={r.value}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                onClick={() => setRange(r.value)}
+                className={`flex items-center justify-center whitespace-nowrap rounded-full px-1.5 py-2 text-[11px] font-bold transition-colors ${
+                  selected
+                    ? "bg-[#2ae9c9] text-[#022228] shadow-[0_4px_12px_-4px_rgba(42,233,201,0.55)]"
+                    : "text-white/65 hover:text-white/85"
+                }`}
+              >
+                {r.label}
+              </button>
+            );
+          })}
         </div>
 
         {/* Actions — two equal tiles */}
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-2 gap-3">
           <Link href="/email-automation?source=dashboard" className={`${CARD} flex h-[60px] items-center gap-2 px-2.5 active:scale-[0.98]`}>
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#2ae9c9]/15 text-[#2ae9c9]">
               <Mail size={16} />
@@ -506,25 +514,23 @@ export function MobileHome() {
             <KpiGrid kpis={data.kpis} />
 
             {/* Quick actions */}
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
                 onClick={() => setAddOpen(true)}
-                className="flex h-12 items-center justify-center gap-2 rounded-2xl text-[13px] font-bold text-white shadow-[0_12px_26px_-10px_rgba(249,115,22,0.8)] active:scale-[0.97]"
-                style={{ background: ENGINE_GRADIENTS.b2b }}
+                className="flex h-11 items-center justify-center gap-2 rounded-2xl bg-[#2ae9c9] text-[13px] font-bold text-[#022228] shadow-[0_6px_16px_-6px_rgba(0,0,0,0.45)] transition-colors hover:bg-[#4ff0d4] active:scale-[0.98]"
               >
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/25">
-                  <Plus size={14} />
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#022228]/15">
+                  <Plus size={13} strokeWidth={2.5} />
                 </span>
                 Add Lead
               </button>
               <Link
                 href="/smart-leads"
-                className="flex h-12 items-center justify-center gap-2 rounded-2xl text-[13px] font-bold text-white shadow-[0_12px_26px_-10px_rgba(139,92,246,0.8)] active:scale-[0.97]"
-                style={{ background: ENGINE_GRADIENTS.programmes }}
+                className="flex h-11 items-center justify-center gap-2 rounded-2xl border border-[#2ae9c9]/35 bg-[#0c2a32] text-[13px] font-bold text-white shadow-[0_6px_16px_-6px_rgba(0,0,0,0.45)] transition-colors hover:border-[#2ae9c9]/60 active:scale-[0.98]"
               >
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/25">
-                  <Sparkles size={13} />
+                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#2ae9c9]/15 text-[#2ae9c9]">
+                  <Sparkles size={12} />
                 </span>
                 Smart Leads
               </Link>

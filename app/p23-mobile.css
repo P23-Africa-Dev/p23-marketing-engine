@@ -23,8 +23,7 @@
 .p23-mobile-app {
   color: #ffffff;
   color-scheme: dark;
-  --se-raised-shadow: 0 0 12px 2px rgb(241 241 241 / 14%), 0 0 22px 4px rgb(71 120 147 / 22%),
-    0 5px 10px 1px rgb(0 0 0 / 25%), 0 2px 4px rgb(0 0 0 / 18%);
+  --se-raised-shadow: 0 6px 16px -6px rgb(0 0 0 / 55%), 0 1px 2px rgb(0 0 0 / 30%);
 }
 
 @layer components {
