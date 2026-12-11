@@ -309,6 +309,7 @@ html[data-p23-theme="light"] .an-page {
   padding: 5px 12px;
   border-radius: 9999px;
   white-space: nowrap;
+  max-width: 100%;
 }
 
 .an-chart-container {
@@ -796,4 +797,12 @@ html[data-p23-theme="light"] .an-page {
 .se-workspace .an-page .an-chart-card.an-chart-card-light .an-select option {
   background: #ffffff;
   color: #022228;
+}
+
+/* Phones: long hint pills wrap instead of pushing the page wider than the screen. */
+@media (max-width: 639px) {
+  .an-pill-hint {
+    white-space: normal;
+    line-height: 1.35;
+  }
 }

@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import "@/lib/pwa/install-prompt-store";
 import { PwaInstallBanner } from "@/components/pwa/pwa-install-banner";
+import { ViewportModeSync } from "@/components/pwa/viewport-mode-sync";
 
 const MOCKING = process.env.NEXT_PUBLIC_API_MOCKING === "enabled";
 const SHOULD_REGISTER =
@@ -42,5 +43,10 @@ export function PwaRuntime() {
     };
   }, []);
 
-  return <PwaInstallBanner />;
+  return (
+    <>
+      <ViewportModeSync />
+      <PwaInstallBanner />
+    </>
+  );
 }

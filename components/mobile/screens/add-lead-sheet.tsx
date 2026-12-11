@@ -50,7 +50,7 @@ function fromLead(lead: LeadApiItem): FormState {
   };
 }
 
-/** Factory form field: #75ADAF label over a white/5 input. */
+/** Factory form field: #2ae9c9 label over a white/5 input. */
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="flex flex-col">

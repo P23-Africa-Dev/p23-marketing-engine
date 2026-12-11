@@ -1,5 +1,2 @@
-import { MobileSignals } from "@/components/mobile/screens/mobile-signals";
-
-export default function MobileSignalsPage() {
-  return <MobileSignals />;
-}
+// Mobile PWA route: renders the web page as-is (served on phones via proxy.ts).
+export { default } from "@/app/(dashboard)/social-listening/page";

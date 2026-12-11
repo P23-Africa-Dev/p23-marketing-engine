@@ -2,250 +2,611 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ChevronRight, Flame, Plus, Radar, Sparkles, TrendingDown, TrendingUp, Users } from "lucide-react";
-import { useStoredUser } from "@/components/mobile/use-stored-user";
+import {
+  ArrowUpRight,
+  Briefcase,
+  CheckCircle2,
+  ChevronRight,
+  Download,
+  GraduationCap,
+  Mail,
+  Plus,
+  Sparkles,
+  TrendingUp,
+  Users,
+} from "lucide-react";
 import { useExecutiveDashboard } from "@/hooks/use-executive-dashboard";
 import { useLeads } from "@/hooks/use-crm";
+import { useAuthStore } from "@/store/auth";
 import { getActiveCompanyContext } from "@/lib/company-context";
 import { getStageMeta } from "@/lib/crm/stages";
-import { resolveAvatarSrc } from "@/lib/avatar";
-import type { DashboardTimeRange } from "@/lib/api/contracts/executive-dashboard";
-import { Avatar, Spinner } from "@/components/mobile/states";
-import { ScreenBackdrop } from "@/components/mobile/screen-backdrop";
+import type {
+  BusinessEngineItem,
+  DashboardTimeRange,
+  ExecutiveDashboardData,
+  RealtimeActivityItem,
+  RevenueTimeframe,
+} from "@/lib/api/contracts/executive-dashboard";
+import { RevenueFlowCard } from "@/components/dashboard/executive/widgets/revenue-flow-card";
+import { RevenueBreakdownModal, RevenueForecastModal } from "@/components/dashboard/executive/revenue-modals";
+import { Avatar } from "@/components/mobile/states";
+import { useStoredUser } from "@/components/mobile/use-stored-user";
 import { AddLeadSheet } from "@/components/mobile/screens/add-lead-sheet";
 
+/* ── Shared web-dashboard styling ─────────────────────────────────────────── */
+const CARD = "rounded-[22px] border border-[#477893]/30 bg-[#022228]/80 shadow-[var(--se-raised-shadow)] backdrop-blur-md";
+const HERO_GRADIENT = "linear-gradient(135deg, #2ae9c9 0%, #6ef3b8 54%, #c4f88c 100%)";
+const ENGINE_GRADIENTS: Record<BusinessEngineItem["iconType"], string> = {
+  b2b: "linear-gradient(135deg, #f97316 0%, #fb7185 100%)",
+  membership: "linear-gradient(135deg, #2ae9c9 0%, #6ef3b8 55%, #b8f78e 100%)",
+  programmes: "linear-gradient(135deg, #8b5cf6 0%, #c974f4 55%, #6366f1 100%)",
+};
+const CATEGORY_STYLES: Record<RealtimeActivityItem["category"], { dot: string; pill: string }> = {
+  Opportunity: { dot: "#c974f4", pill: "bg-[#c974f4]/20 text-[#e0aaff] border-[#c974f4]/30" },
+  Deal: { dot: "#b8f78e", pill: "bg-[#b8f78e] text-[#022228] border-[#b8f78e]" },
+  Lead: { dot: "#2ae9c9", pill: "bg-[#2ae9c9]/20 text-[#2ae9c9] border-[#2ae9c9]/30" },
+  Programme: { dot: "#fbbf24", pill: "bg-amber-400/20 text-amber-200 border-amber-400/30" },
+};
+
 const RANGES: Array<{ value: DashboardTimeRange; label: string }> = [
-  { value: "7d", label: "7D" },
-  { value: "30d", label: "30D" },
-  { value: "90d", label: "90D" },
-  { value: "1y", label: "1Y" },
+  { value: "7d", label: "7 days" },
+  { value: "30d", label: "30 days" },
+  { value: "90d", label: "90 days" },
+  { value: "1y", label: "12 months" },
 ];
 
-function Delta({ value }: { value: number }) {
-  const up = value >= 0;
-  const Icon = up ? TrendingUp : TrendingDown;
+function greeting(): string {
+  const hour = new Date().getHours();
+  if (hour < 12) return "Good morning";
+  if (hour < 17) return "Good afternoon";
+  return "Good evening";
+}
+
+function DeltaPill({ delta, small }: { delta: number; small?: boolean }) {
+  const positive = delta >= 0;
   return (
-    <span className={`mt-0.5 inline-flex items-center gap-1 text-[11px] ${up ? "text-[#75ADAF]" : "text-[#FD6046]"}`}>
-      <Icon size={12} />
-      {up ? "+" : ""}
-      {value}%
+    <span
+      className={`inline-flex shrink-0 items-center rounded-full font-bold tabular-nums ${small ? "px-2 py-0.5 text-[10px]" : "px-2.5 py-0.5 text-[11px]"} ${
+        positive ? "bg-[#b8f78e] text-[#022228]" : "bg-[#f87171]/90 text-white"
+      }`}
+    >
+      {positive ? `+${delta}%` : `${delta}%`}
     </span>
   );
 }
 
-function SectionTitle({ icon: Icon, title, href }: { icon: typeof Users; title: string; href?: string }) {
+function SectionHeader({ title, count, href, linkLabel = "See all" }: { title: string; count?: number; href?: string; linkLabel?: string }) {
   return (
-    <div className="mb-4 flex items-center justify-between">
-      <div className="flex items-center gap-2">
-        <Icon size={16} className="text-[#75ADAF]" />
-        <h3 className="text-base font-bold text-white">{title}</h3>
+    <div className="mb-3 flex items-center justify-between gap-2 px-0.5">
+      <div className="flex items-baseline gap-1.5">
+        <h2 className="text-[15px] font-semibold text-white">{title}</h2>
+        {count != null ? <span className="text-[11px] font-bold tabular-nums text-white/45">{count}</span> : null}
       </div>
       {href ? (
-        <Link href={href} className="flex items-center px-2 py-1 text-xs font-semibold text-white/50 hover:text-white">
-          View all <ChevronRight size={14} />
+        <Link href={href} className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-white/65">
+          {linkLabel} <ChevronRight size={13} />
         </Link>
       ) : null}
     </div>
   );
 }
 
+/* ── Sections ─────────────────────────────────────────────────────────────── */
+
+function RevenueHero({
+  revenue,
+  onBreakdown,
+  onForecast,
+}: {
+  revenue: ExecutiveDashboardData["kpis"]["totalRevenue"];
+  onBreakdown: () => void;
+  onForecast: () => void;
+}) {
+  return (
+    <div
+      className="relative overflow-hidden rounded-[22px] p-4 text-[#022228] shadow-[0_14px_32px_-10px_rgba(0,0,0,0.7),inset_0_1px_0_rgba(255,255,255,0.35)]"
+      style={{ background: HERO_GRADIENT }}
+    >
+      <div aria-hidden="true" className="pointer-events-none absolute -bottom-10 -right-8 h-32 w-32 rotate-12 rounded-[30px] bg-[#022228]/[0.07]" />
+      <div className="relative flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-[12px] font-semibold text-[#022228]/75">Total Revenue</p>
+          <p className="mt-1 flex items-baseline gap-1">
+            <span className="text-[30px] font-bold leading-none tracking-tight tabular-nums">{revenue.formatted}</span>
+            <span className="text-[12px] font-bold text-[#022228]/60">{revenue.currency}</span>
+          </p>
+          <p className="mt-1.5 truncate text-[11px] font-medium text-[#022228]/70">
+            {revenue.subtext.includes(revenue.deltaAmountFormatted) ? revenue.subtext : `${revenue.deltaAmountFormatted} ${revenue.subtext}`}
+          </p>
+        </div>
+        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#022228]/10 px-2 py-0.5 text-[11px] font-bold">
+          <ArrowUpRight size={12} />+{revenue.deltaPercent}%
+        </span>
+      </div>
+      <div className="relative mt-3.5 flex gap-2">
+        <button type="button" onClick={onBreakdown} className="h-9 flex-1 rounded-full bg-[#022228] text-[12px] font-semibold text-white active:scale-[0.97]">
+          View Breakdown
+        </button>
+        <button
+          type="button"
+          onClick={onForecast}
+          className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full bg-white/95 text-[12px] font-semibold text-[#022228] active:scale-[0.97]"
+        >
+          Forecast
+          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#022228]/10">
+            <TrendingUp size={11} />
+          </span>
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function KpiGrid({ kpis }: { kpis: ExecutiveDashboardData["kpis"] }) {
+  const tiles = [
+    { label: "Qualified Leads", value: kpis.qualifiedLeads.formatted, delta: kpis.qualifiedLeads.deltaPercent, accent: "#2ae9c9" },
+    { label: "Conversion Rate", value: kpis.conversionRate.formatted, delta: kpis.conversionRate.deltaPercent, accent: "#b8f78e" },
+    { label: "Active Opps", value: kpis.activeOpps.formatted, delta: kpis.activeOpps.deltaPercent, accent: "#38bdf8" },
+    { label: "Programmes", value: kpis.programmes.formatted, delta: kpis.programmes.deltaPercent, accent: "#c974f4" },
+  ];
+  return (
+    <div className="grid grid-cols-2 gap-2.5">
+      {tiles.map((t) => (
+        <div key={t.label} className={`${CARD} relative overflow-hidden p-3.5`}>
+          <span aria-hidden="true" className="absolute left-0 top-3.5 h-6 w-1 rounded-r-full" style={{ backgroundColor: t.accent }} />
+          <p className="truncate text-[11px] font-medium text-white/65">{t.label}</p>
+          <p className="mt-1 text-[21px] font-bold leading-none text-white tabular-nums">{t.value}</p>
+          <div className="mt-2">
+            <DeltaPill delta={t.delta} small />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function EngineIcon({ type }: { type: BusinessEngineItem["iconType"] }) {
+  if (type === "b2b") return <Briefcase size={14} />;
+  if (type === "membership") return <Users size={14} />;
+  return <GraduationCap size={14} />;
+}
+
+function EnginesCarousel({ engines }: { engines: ExecutiveDashboardData["businessEngines"] }) {
+  return (
+    <section>
+      <SectionHeader title="Business Engines" count={engines.totalCount} />
+      <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1">
+        {engines.items.map((item) => {
+          const light = item.iconType === "membership";
+          return (
+            <div
+              key={item.id}
+              className={`w-[78%] shrink-0 snap-start rounded-[20px] p-4 shadow-[0_12px_26px_-10px_rgba(0,0,0,0.7),inset_0_1px_0_rgba(255,255,255,0.3)] ${light ? "text-[#022228]" : "text-white"}`}
+              style={{ background: ENGINE_GRADIENTS[item.iconType] }}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex min-w-0 items-center gap-1.5 text-[13px] font-bold">
+                  <EngineIcon type={item.iconType} />
+                  <span className="truncate">{item.name}</span>
+                </span>
+                <span className="text-[13px] font-extrabold tabular-nums">{item.percentage}%</span>
+              </div>
+              <div className="mt-3 rounded-2xl border border-white/15 bg-[#022228]/35 px-3 py-2.5 text-white backdrop-blur-md">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="text-[17px] font-bold tabular-nums">${item.revenueContributionUsd.toLocaleString()}</span>
+                  <span className="text-[10px] font-semibold text-[#2ae9c9]">{item.activeDeals} active deals</span>
+                </div>
+                <p className="mt-0.5 line-clamp-1 text-[10px] text-white/75">{item.description}</p>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function HotLeadsRow({ hotLeads }: { hotLeads: ExecutiveDashboardData["hotLeads"] }) {
+  return (
+    <section>
+      <SectionHeader title="Hot Leads" count={hotLeads.totalCount} href="/crm/leads" linkLabel="Manage" />
+      <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-4 pb-1">
+        {hotLeads.items.map((lead) => (
+          <Link
+            key={lead.id}
+            href={lead.leadId ? `/crm/leads/${lead.leadId}` : "/crm/leads"}
+            className={`${CARD} flex w-[42%] shrink-0 snap-start flex-col gap-2 p-3`}
+          >
+            <div className="flex items-center justify-between">
+              <span
+                className="flex h-9 w-9 items-center justify-center rounded-full text-[11px] font-bold"
+                style={{ backgroundColor: lead.avatarBg, color: lead.avatarText }}
+              >
+                {lead.initials}
+              </span>
+              <span className="text-[13px] font-bold tabular-nums text-[#2ae9c9]">{lead.matchScore}%</span>
+            </div>
+            <div className="min-w-0">
+              <p className="truncate text-[12px] font-semibold text-white">{lead.company}</p>
+              <p className="truncate text-[10px] text-white/50">{lead.intentLabel}</p>
+            </div>
+            <span className="w-fit rounded-full border border-white/10 bg-white/[0.06] px-2 py-0.5 text-[10px] font-semibold text-white/70">
+              {lead.temperature}
+            </span>
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function LeadSourceCard({ leadSources }: { leadSources: ExecutiveDashboardData["leadSources"] }) {
+  const radius = 50;
+  const circumference = 2 * Math.PI * radius;
+  const arcs = leadSources.segments.reduce<Array<{ seg: (typeof leadSources.segments)[number]; dash: number; offset: number }>>(
+    (acc, seg) => {
+      const prev = acc[acc.length - 1];
+      acc.push({ seg, dash: (seg.percentage / 100) * circumference, offset: prev ? prev.offset + prev.dash : 0 });
+      return acc;
+    },
+    [],
+  );
+  return (
+    <div className={`${CARD} p-4`}>
+      <div className="mb-3 flex items-center justify-between">
+        <div>
+          <h2 className="text-[15px] font-semibold text-white">Lead source split</h2>
+          <p className="text-[11px] text-white/55">Acquisition channel share</p>
+        </div>
+        <span className="rounded-full border border-white/15 bg-white/[0.06] px-2.5 py-0.5 text-[11px] font-semibold text-white/80">
+          {leadSources.monthLabel}
+        </span>
+      </div>
+      <div className="flex items-center gap-4">
+        <div className="relative h-[112px] w-[112px] shrink-0">
+          <svg viewBox="0 0 128 128" className="h-full w-full -rotate-90">
+            <circle cx="64" cy="64" r={radius} fill="transparent" stroke="rgba(255,255,255,0.08)" strokeWidth="15" />
+            {arcs.map(({ seg, dash, offset }) => (
+              <circle
+                key={seg.id}
+                cx="64"
+                cy="64"
+                r={radius}
+                fill="transparent"
+                stroke={seg.color}
+                strokeWidth="15"
+                strokeDasharray={`${Math.max(2, dash - 2.5)} ${circumference}`}
+                strokeDashoffset={-offset}
+                strokeLinecap="round"
+              />
+            ))}
+          </svg>
+          <div className="absolute inset-0 flex flex-col items-center justify-center">
+            <span className="text-[9px] font-medium text-white/55">Total</span>
+            <span className="text-[16px] font-bold tabular-nums text-white">{leadSources.totalLeadsFormatted}</span>
+          </div>
+        </div>
+        <ul className="min-w-0 flex-1 space-y-1.5">
+          {leadSources.segments.map((seg) => (
+            <li key={seg.id} className="flex items-center gap-2">
+              <span className="h-3 w-1 shrink-0 rounded-full" style={{ backgroundColor: seg.color }} />
+              <span className="min-w-0 flex-1 truncate text-[11px] text-white/70">{seg.name}</span>
+              <span className="text-[12px] font-bold tabular-nums text-white">{seg.percentage}%</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+function FunnelCard({ funnel }: { funnel: ExecutiveDashboardData["conversionFunnel"] }) {
+  return (
+    <div className={`${CARD} p-4`}>
+      <div className="mb-3 flex items-center justify-between">
+        <h2 className="text-[15px] font-semibold text-white">Conversion Funnel</h2>
+        <span className="text-[11px] text-white/50">Stage progression</span>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        {funnel.stages.map((st) => (
+          <div key={st.id} className="rounded-xl border border-white/[0.06] bg-white/[0.04] px-3 py-2">
+            <div className="flex items-center justify-between text-[11px]">
+              <span className="font-medium text-white/70">{st.stage}</span>
+              <span className="font-bold tabular-nums text-white">{st.percentage}%</span>
+            </div>
+            <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/10">
+              <div className="h-full rounded-full" style={{ width: `${Math.max(8, st.percentage)}%`, backgroundColor: st.color }} />
+            </div>
+            <p className="mt-1 text-[10px] tabular-nums text-white/50">{st.count.toLocaleString()} leads</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ActivityCard({ activity }: { activity: ExecutiveDashboardData["realtimeActivity"] }) {
+  return (
+    <div className={`${CARD} p-4`}>
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <h2 className="text-[15px] font-semibold text-white">Recent activity</h2>
+          <span className="text-[11px] font-semibold tabular-nums text-white/45">{activity.items.length}</span>
+          {activity.isLive ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#2ae9c9]/15 px-2 py-0.5 text-[10px] font-bold text-[#2ae9c9]">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#2ae9c9]" />
+              Live
+            </span>
+          ) : null}
+        </div>
+        <Link href="/crm/leads" className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-white/65">
+          See all <ChevronRight size={13} />
+        </Link>
+      </div>
+      <ul className="divide-y divide-white/[0.06]">
+        {activity.items.map((item) => {
+          const style = CATEGORY_STYLES[item.category];
+          return (
+            <li key={item.id} className="flex items-center gap-3 py-2.5">
+              <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: style.dot }} />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[12px] font-semibold text-white">{item.title}</p>
+                <p className="truncate text-[10px] text-white/50">
+                  {item.actor.includes(item.relativeTime)
+                    ? item.actor.replace(/^by\s+/i, "")
+                    : `${item.actor.replace(/^by\s+/i, "")} · ${item.relativeTime}`}
+                </p>
+              </div>
+              <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[9px] font-bold ${style.pill}`}>{item.category}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+/* ── Screen ───────────────────────────────────────────────────────────────── */
+
 export function MobileHome() {
   const user = useStoredUser();
-  const { apiCompanyId } = getActiveCompanyContext(user);
+  const storeUser = useAuthStore((s) => s.user);
+  const { apiCompanyId } = getActiveCompanyContext(storeUser);
   const [range, setRange] = useState<DashboardTimeRange>("30d");
+  const [revPeriod, setRevPeriod] = useState<RevenueTimeframe>("30D");
+  const [breakdownOpen, setBreakdownOpen] = useState(false);
+  const [forecastOpen, setForecastOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
-  const { data } = useExecutiveDashboard(range);
+  const [exportToast, setExportToast] = useState<string | null>(null);
+
+  const { data, isLoading } = useExecutiveDashboard(range, revPeriod);
   const { data: recent, isLoading: recentLoading } = useLeads(
     { company_id: apiCompanyId ?? undefined, per_page: 5, page: 1 },
     "/admin",
   );
 
-  const firstName = user?.name?.trim().split(/\s+/)[0] ?? "there";
-  const roleLabel = user?.access_role ?? "Member";
-  const kpis = data?.kpis;
-  const tiles = kpis
-    ? [
-        { label: "Qualified Leads", value: kpis.qualifiedLeads.formatted, delta: kpis.qualifiedLeads.deltaPercent },
-        { label: "Conversion Rate", value: kpis.conversionRate.formatted, delta: kpis.conversionRate.deltaPercent },
-        { label: "Active Opps", value: kpis.activeOpps.formatted, delta: kpis.activeOpps.deltaPercent },
-        { label: "Programmes", value: kpis.programmes.formatted, delta: kpis.programmes.deltaPercent },
-      ]
-    : [];
+  const firstName = user?.name?.trim().split(/\s+/)[0] ?? "";
+  const roleLabel = user?.access_role ?? "";
+
+  function handleExportCsv() {
+    if (!data) return;
+    const filename = `p23-executive-growth-report-${range}.csv`;
+    const rows = [
+      ["Metric", "Value", "Delta"],
+      ["Total Revenue", data.kpis.totalRevenue.formatted, `${data.kpis.totalRevenue.deltaPercent}%`],
+      ["Qualified Leads", data.kpis.qualifiedLeads.formatted, `${data.kpis.qualifiedLeads.deltaPercent}%`],
+      ["Conversion Rate", data.kpis.conversionRate.formatted, `${data.kpis.conversionRate.deltaPercent}%`],
+      ["Active Opportunities", data.kpis.activeOpps.formatted, `${data.kpis.activeOpps.deltaPercent}%`],
+      ["Programmes", data.kpis.programmes.formatted, `${data.kpis.programmes.deltaPercent}%`],
+    ];
+    const csv = rows.map((r) => r.map((c) => `"${c}"`).join(",")).join("\n");
+    try {
+      const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch {
+      // ignore
+    }
+    setExportToast(`Exported ${filename}`);
+    window.setTimeout(() => setExportToast(null), 3500);
+  }
 
   return (
-    <div className="relative flex flex-1 flex-col">
-      <ScreenBackdrop />
-
-      <div className="relative z-10 flex flex-1 flex-col px-5 pt-[calc(env(safe-area-inset-top,0px)+12px)]">
-        {/* ─── Top Bar (Factory manager home) ─── */}
-        <div className="mb-5 flex items-center justify-between py-2">
-          <Link href="/more" className="flex items-center gap-2.5 text-left">
-            <div className="relative h-11 w-11">
-              <Avatar name={user?.name ?? "P23"} src={user?.avatar ? resolveAvatarSrc(user.avatar) : null} size={44} />
-              <span className="absolute bottom-0.5 right-0.5 h-3 w-3 rounded-full border-2 border-[#0A1D25] bg-[#22C55E]" />
-            </div>
-            <div className="flex flex-col">
-              <div className="flex items-center gap-1.5">
-                <span className="text-lg font-bold tracking-tight text-white">Hi, {firstName}</span>
-                <span className="rounded-full border border-[#75ADAF]/40 bg-[#75ADAF]/20 px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-[#75ADAF]">
-                  {roleLabel}
-                </span>
-              </div>
-              <span className="text-[10px] text-white/50">P23 Marketing Engine</span>
-            </div>
-          </Link>
-        </div>
-
-        <div className="flex flex-col gap-5">
-          {/* Range switch (Factory segmented control) */}
-          <div className="flex gap-2 rounded-xl bg-black/25 p-1" role="group" aria-label="Time range">
-            {RANGES.map((r) => (
-              <button
-                key={r.value}
-                type="button"
-                onClick={() => setRange(r.value)}
-                aria-pressed={range === r.value}
-                className={`flex-1 rounded-lg py-2 text-xs font-bold transition-colors ${
-                  range === r.value ? "bg-[#75ADAF] text-[#0A1D25]" : "text-white/60"
-                }`}
-              >
-                {r.label}
-              </button>
-            ))}
+    <>
+      <div className="flex flex-col gap-4 px-4 pt-4">
+        {/* Heading */}
+        <div className="flex items-end justify-between gap-3">
+          <div className="min-w-0">
+            <p className="truncate text-[11px] font-bold uppercase tracking-[0.16em] text-[#2ae9c9]">
+              {/* Time-based text only after mount (server time zone differs from the phone's). */}
+              {user ? `${greeting()}${firstName ? `, ${firstName}` : ""}` : "Welcome back"}
+            </p>
+            <h1 className="mt-0.5 text-[26px] font-bold leading-tight tracking-tight text-white">Dashboard</h1>
           </div>
-
-          {/* Revenue */}
-          <div className="p23-m-card p-5">
-            <p className="p23-m-label">Total Revenue</p>
-            {kpis ? (
-              <>
-                <p className="mt-2 text-[28px] font-extrabold leading-none text-white">{kpis.totalRevenue.formatted}</p>
-                <div className="mt-2 flex items-center gap-2">
-                  <Delta value={kpis.totalRevenue.deltaPercent} />
-                  <span className="text-[10px] text-white/40">{kpis.totalRevenue.subtext}</span>
-                </div>
-              </>
-            ) : (
-              <Spinner className="py-6" />
-            )}
-          </div>
-
-          {/* KPI tiles */}
-          <div className="grid grid-cols-2 gap-2.5">
-            {tiles.map((tile) => (
-              <div key={tile.label} className="rounded-2xl border border-white/10 bg-white/5 p-3.5">
-                <p className="text-[10px] uppercase tracking-wider text-white/50">{tile.label}</p>
-                <p className="mt-1 text-xl font-extrabold text-white">{tile.value}</p>
-                <Delta value={tile.delta} />
-              </div>
-            ))}
-          </div>
-
-          {/* Actions */}
-          <div className="grid grid-cols-2 gap-2.5">
-            <button
-              type="button"
-              onClick={() => setAddOpen(true)}
-              className="flex h-11 w-full items-center justify-center gap-2 rounded-2xl bg-[#FD6046] text-xs font-bold text-white transition-transform active:scale-95"
-            >
-              <Plus size={15} /> Add Lead
-            </button>
-            <Link
-              href="/social-listening"
-              className="flex h-11 w-full items-center justify-center gap-2 rounded-2xl bg-[#75ADAF] text-xs font-extrabold text-[#0A1D25] transition-transform active:scale-95"
-            >
-              <Radar size={15} /> View Signals
-            </Link>
-          </div>
-
-          {/* Hot leads */}
-          {data?.hotLeads.items.length ? (
-            <div className="p23-m-card p-5">
-              <SectionTitle icon={Flame} title="Hot Leads" />
-              <div className="flex flex-col">
-                {data.hotLeads.items.slice(0, 4).map((lead) => {
-                  const row = (
-                    <>
-                      <Avatar name={lead.company} size={38} />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold text-white">{lead.company}</p>
-                        <p className="truncate text-xs text-white/50">{lead.intentLabel}</p>
-                      </div>
-                      <span className="text-xs font-bold text-[#44AFCD]">{lead.matchScore}%</span>
-                    </>
-                  );
-                  return lead.leadId ? (
-                    <Link
-                      key={lead.id}
-                      href={`/crm/leads/${lead.leadId}`}
-                      className="flex w-full items-center gap-3 rounded-lg border-b border-white/5 px-2 py-2.5 text-left transition-colors last:border-none hover:bg-white/5"
-                    >
-                      {row}
-                    </Link>
-                  ) : (
-                    <div key={lead.id} className="flex w-full items-center gap-3 border-b border-white/5 px-2 py-2.5 last:border-none">
-                      {row}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+          {roleLabel ? (
+            <span className="mb-1.5 shrink-0 rounded-full border border-[#2ae9c9]/40 bg-[#2ae9c9]/15 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#2ae9c9]">
+              {roleLabel}
+            </span>
           ) : null}
-
-          {/* Recent leads */}
-          <div className="p23-m-card p-5">
-            <SectionTitle icon={Users} title="Recent Leads" href="/crm/leads" />
-            {recentLoading ? (
-              <Spinner className="py-6" />
-            ) : recent?.leads.length ? (
-              <div className="flex flex-col">
-                {recent.leads.map((lead) => {
-                  const stage = getStageMeta(lead.status);
-                  return (
-                    <Link
-                      key={lead.id}
-                      href={`/crm/leads/${lead.id}`}
-                      className="flex w-full items-center gap-3 rounded-lg border-b border-white/5 px-2 py-2.5 text-left transition-colors last:border-none hover:bg-white/5"
-                    >
-                      <Avatar name={lead.name} src={lead.logo_url} size={38} />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold text-white">{lead.name}</p>
-                        <p className="truncate text-xs text-white/50">{lead.company_name || lead.email || "—"}</p>
-                      </div>
-                      <span
-                        className="shrink-0 rounded-[20px] px-2.5 py-1 text-[11px] font-semibold"
-                        style={{ backgroundColor: `${stage.color}22`, color: stage.color }}
-                      >
-                        {stage.shortLabel}
-                      </span>
-                    </Link>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="rounded-xl bg-white/5 p-4 text-center">
-                <p className="text-xs text-white/50">No leads yet.</p>
-              </div>
-            )}
-          </div>
-
-          <Link
-            href="/smart-leads"
-            className="flex items-center rounded-xl bg-white/5 p-3 transition-colors hover:bg-white/10"
-          >
-            <span className="mr-3 flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full border border-[#44AFCD]/20 bg-[#1B3A4B] text-[#44AFCD]">
-              <Sparkles size={17} />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-semibold text-white">Smart Leads</span>
-              <span className="block truncate text-xs text-white/50">Review generated leads waiting for approval</span>
-            </span>
-            <ChevronRight size={16} className="shrink-0 text-white/30" />
-          </Link>
         </div>
+
+        {/* Range — swipeable pills */}
+        <div className="no-scrollbar -mx-4 overflow-x-auto px-4" role="tablist" aria-label="Dashboard timeframe">
+          <div className="inline-flex gap-1 rounded-full border border-[#294f5d] bg-[#022228] p-1">
+            {RANGES.map((r) => {
+              const selected = range === r.value;
+              return (
+                <button
+                  key={r.value}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => setRange(r.value)}
+                  className={`shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-[12px] font-bold transition-colors ${
+                    selected ? "bg-[#2ae9c9] text-[#022228] shadow-[0_6px_16px_-6px_rgba(42,233,201,0.8)]" : "text-white/65"
+                  }`}
+                >
+                  {r.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Actions — two equal tiles */}
+        <div className="grid grid-cols-2 gap-2.5">
+          <Link href="/email-automation?source=dashboard" className={`${CARD} flex h-[60px] items-center gap-2 px-2.5 active:scale-[0.98]`}>
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#2ae9c9]/15 text-[#2ae9c9]">
+              <Mail size={16} />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-[12px] font-bold leading-tight text-white">Email Automation</span>
+              <span className="block truncate text-[10px] text-white/50">Sequences &amp; stats</span>
+            </span>
+          </Link>
+          <button type="button" onClick={handleExportCsv} className={`${CARD} flex h-[60px] items-center gap-2 px-2.5 text-left active:scale-[0.98]`}>
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#c974f4]/20 text-[#e0aaff]">
+              <Download size={16} />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-[12px] font-bold leading-tight text-white">Export Report</span>
+              <span className="block truncate text-[10px] text-white/50">Download CSV</span>
+            </span>
+          </button>
+        </div>
+
+        {exportToast ? (
+          <div className="inline-flex items-center gap-2 self-center rounded-full border border-[#2ae9c9]/40 bg-[#022228] px-4 py-2 text-[12px] font-semibold text-[#2ae9c9] shadow-lg">
+            <CheckCircle2 size={14} />
+            <span className="truncate">{exportToast}</span>
+          </div>
+        ) : null}
+
+        {isLoading && !data ? (
+          <div className="flex animate-pulse flex-col gap-4">
+            <div className="h-[150px] rounded-[22px] bg-white/10" />
+            <div className="grid grid-cols-2 gap-2.5">
+              <div className="h-[92px] rounded-[22px] bg-white/10" />
+              <div className="h-[92px] rounded-[22px] bg-white/10" />
+            </div>
+          </div>
+        ) : data ? (
+          <>
+            <RevenueHero
+              revenue={data.kpis.totalRevenue}
+              onBreakdown={() => setBreakdownOpen(true)}
+              onForecast={() => setForecastOpen(true)}
+            />
+
+            <KpiGrid kpis={data.kpis} />
+
+            {/* Quick actions */}
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => setAddOpen(true)}
+                className="flex h-12 items-center justify-center gap-2 rounded-2xl text-[13px] font-bold text-white shadow-[0_12px_26px_-10px_rgba(249,115,22,0.8)] active:scale-[0.97]"
+                style={{ background: ENGINE_GRADIENTS.b2b }}
+              >
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/25">
+                  <Plus size={14} />
+                </span>
+                Add Lead
+              </button>
+              <Link
+                href="/smart-leads"
+                className="flex h-12 items-center justify-center gap-2 rounded-2xl text-[13px] font-bold text-white shadow-[0_12px_26px_-10px_rgba(139,92,246,0.8)] active:scale-[0.97]"
+                style={{ background: ENGINE_GRADIENTS.programmes }}
+              >
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/25">
+                  <Sparkles size={13} />
+                </span>
+                Smart Leads
+              </Link>
+            </div>
+
+            <EnginesCarousel engines={data.businessEngines} />
+            <HotLeadsRow hotLeads={data.hotLeads} />
+
+            <RevenueFlowCard
+              performance={data.revenuePerformance}
+              revPeriod={revPeriod}
+              onPeriodChange={setRevPeriod}
+              onOpenBreakdown={() => setBreakdownOpen(true)}
+            />
+
+            <LeadSourceCard leadSources={data.leadSources} />
+            <FunnelCard funnel={data.conversionFunnel} />
+            <ActivityCard activity={data.realtimeActivity} />
+
+            {/* Recent CRM leads (live data) */}
+            <div className={`${CARD} p-4`}>
+              <SectionHeader title="Recent leads" href="/crm/leads" />
+              {recentLoading ? (
+                <div className="h-20 animate-pulse rounded-2xl bg-white/[0.04]" />
+              ) : recent?.leads.length ? (
+                <ul className="divide-y divide-white/[0.06]">
+                  {recent.leads.map((lead) => {
+                    const stage = getStageMeta(lead.status);
+                    return (
+                      <li key={lead.id}>
+                        <Link href={`/crm/leads/${lead.id}`} className="flex items-center gap-2.5 py-2.5">
+                          <Avatar name={lead.name} size={32} />
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-[12px] font-semibold text-white">{lead.name}</p>
+                            <p className="truncate text-[10px] text-white/50">{lead.company_name || lead.email || "—"}</p>
+                          </div>
+                          <span
+                            className="shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-bold"
+                            style={{ backgroundColor: `${stage.color}26`, color: stage.color, borderColor: `${stage.color}4d` }}
+                          >
+                            {stage.shortLabel}
+                          </span>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <p className="rounded-2xl bg-white/[0.04] px-4 py-4 text-center text-[12px] text-white/55">
+                  No leads yet.{" "}
+                  <button type="button" onClick={() => setAddOpen(true)} className="font-semibold text-[#2ae9c9]">
+                    Add your first lead
+                  </button>
+                </p>
+              )}
+            </div>
+          </>
+        ) : null}
       </div>
 
+      {/* Web revenue modals, above the bottom nav. */}
+      {data ? (
+        <div className="p23-m-modal-host relative z-[100]">
+          <RevenueBreakdownModal
+            open={breakdownOpen}
+            onClose={() => setBreakdownOpen(false)}
+            totalRevenueFormatted={data.kpis.totalRevenue.formatted}
+            regions={data.breakdownModal.regions}
+            engines={data.businessEngines.items}
+          />
+          <RevenueForecastModal
+            open={forecastOpen}
+            onClose={() => setForecastOpen(false)}
+            projectedNext90DaysUsd={data.forecastModal.projectedNext90DaysUsd}
+            growthRateAssumedPercent={data.forecastModal.growthRateAssumedPercent}
+            pipelineCoverageRatio={data.forecastModal.pipelineCoverageRatio}
+            quarters={data.forecastModal.quarters}
+          />
+        </div>
+      ) : null}
+
       <AddLeadSheet open={addOpen} onClose={() => setAddOpen(false)} />
-    </div>
+    </>
   );
 }

@@ -58,10 +58,27 @@ describe("shouldServeMobile", () => {
     expect(shouldServeMobile(UA.desktopChrome)).toBe(false);
   });
 
-  it("honours the manual override cookie", () => {
+  it("honours the manual override cookie on phones and tablets", () => {
     expect(shouldServeMobile(UA.iphone, null, "web")).toBe(false);
-    expect(shouldServeMobile(UA.desktopChrome, null, "mobile")).toBe(true);
+    expect(shouldServeMobile(UA.galaxyTab, null, "mobile")).toBe(true);
     expect(shouldServeMobile(UA.iphone, null, "garbage")).toBe(true);
+  });
+
+  it("never serves the phone app to a wide desktop, even with a mobile override", () => {
+    expect(shouldServeMobile(UA.desktopChrome, null, "mobile")).toBe(false);
+    expect(shouldServeMobile(UA.desktopChrome, "?0", "mobile", "wide")).toBe(false);
+    expect(shouldServeMobile(UA.ipadModern, null, "mobile")).toBe(false);
+  });
+
+  it("follows the window width on desktops and tablets", () => {
+    expect(shouldServeMobile(UA.desktopChrome, null, null, "narrow")).toBe(true);
+    expect(shouldServeMobile(UA.desktopChrome, null, null, "wide")).toBe(false);
+    expect(shouldServeMobile(UA.galaxyTab, null, null, "narrow")).toBe(true);
+    expect(shouldServeMobile(UA.galaxyTab, null, null, "wide")).toBe(false);
+    // "View desktop site" wins over a narrow window.
+    expect(shouldServeMobile(UA.desktopChrome, null, "web", "narrow")).toBe(false);
+    // Phones get the app whatever the width.
+    expect(shouldServeMobile(UA.iphone, null, null, "wide")).toBe(true);
   });
 });
 
@@ -72,8 +89,13 @@ describe("mobile routes", () => {
     expect(hasMobileScreen("/crm/leads/42")).toBe(true);
     expect(hasMobileScreen("/smart-leads")).toBe(true);
     expect(hasMobileScreen("/social-listening")).toBe(true);
-    expect(hasMobileScreen("/crm/automation")).toBe(false);
-    expect(hasMobileScreen("/legacy/events")).toBe(false);
+    expect(hasMobileScreen("/crm/automation")).toBe(true);
+    expect(hasMobileScreen("/legacy/events")).toBe(true);
+    expect(hasMobileScreen("/customers")).toBe(true);
+    expect(hasMobileScreen("/users")).toBe(true);
+    expect(hasMobileScreen("/campaigns")).toBe(false);
+    expect(hasMobileScreen("/reports")).toBe(false);
+    expect(hasMobileScreen("/onboarding")).toBe(false);
     expect(hasMobileScreen("/login")).toBe(false);
     expect(hasMobileScreen("/")).toBe(false);
   });

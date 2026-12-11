@@ -34,6 +34,12 @@ import { useP23Theme } from "@/components/providers/theme-provider";
 import { isFeatureEnabled, type FeatureFlagKey } from "@/lib/config/feature-flags";
 import { P23BrandMark } from "@/components/brand/p23-brand-mark";
 import { setViewPreference } from "@/lib/pwa/view-preference";
+import { classifyDevice } from "@/lib/pwa/device";
+
+/** Phones/tablets only — the mobile drawer renders client-side, so no hydration mismatch. */
+function isTouchDevice(): boolean {
+  return typeof navigator !== "undefined" && classifyDevice(navigator.userAgent) !== "desktop";
+}
 import { NavItemIcon, type NavIconName } from "./nav-icons";
 import { CommandPaletteModal } from "./command-palette";
 
@@ -63,7 +69,7 @@ const RECENT_NOTIFICATIONS = [
   { id: "n4", title: "Duplicate collision detected", detail: "Phone match in review queue · 1h ago", badge: "Review", href: "/duplicates" },
 ];
 
-export function Navbar() {
+export function Navbar({ inMobileApp = false }: { inMobileApp?: boolean } = {}) {
   const pathname = usePathname();
   const router = useRouter();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -152,7 +158,9 @@ export function Navbar() {
   return (
     <>
       <header
-        className="sticky top-0 z-50 w-full backdrop-blur-md transition-colors bg-[#081e24]/95 border-b border-white/[0.08]"
+        className={`sticky top-0 z-50 w-full backdrop-blur-md transition-colors bg-[#081e24]/95 border-b border-white/[0.08] ${
+          inMobileApp ? "pt-[env(safe-area-inset-top)]" : ""
+        }`}
       >
       <nav
         className="w-full max-w-[1640px] mx-auto px-4 sm:px-6 lg:px-10 py-3.5 flex items-center justify-between gap-4 relative"
@@ -585,6 +593,7 @@ export function Navbar() {
                     <span>Settings</span>
                   </Link>
                   {/* Phones only: switch back to the mobile app after "View desktop site". */}
+                  {!inMobileApp && isTouchDevice() ? (
                   <button
                     type="button"
                     onClick={() => {
@@ -596,6 +605,7 @@ export function Navbar() {
                     <Smartphone size={15} />
                     <span>Open mobile app</span>
                   </button>
+                  ) : null}
                   <button
                     type="button"
                     onClick={() => {

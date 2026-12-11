@@ -8,13 +8,21 @@
 export const MOBILE_PREFIX = "/m";
 
 const MOBILE_ROUTE_PATTERNS: RegExp[] = [
+  // Mobile-specific screens
   /^\/dashboard\/?$/,
-  /^\/crm\/?$/,
   /^\/crm\/leads\/?$/,
   /^\/crm\/leads\/[^/]+\/?$/,
+  /^\/more\/?$/,
+  // Web pages rendered inside the mobile shell (app/m/* re-exports)
+  /^\/crm(\/(automation|analytics))?\/?$/,
   /^\/social-listening\/?$/,
   /^\/smart-leads\/?$/,
-  /^\/more\/?$/,
+  /^\/customers\/?$/,
+  /^\/email-automation\/?$/,
+  /^\/settings\/?$/,
+  /^\/sales-engine(\/(outreach|pending-review))?\/?$/,
+  /^\/legacy(\/(brn|clicks|consultations|contacts|ebooks|events|expansion|resource-hub))?\/?$/,
+  /^\/(analytics|users|duplicates)\/?$/,
 ];
 
 export function hasMobileScreen(pathname: string): boolean {

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { formatDistanceToNowStrict, parseISO } from "date-fns";
 import { Flame, Plus, Search, Users, X } from "lucide-react";
 import { useAuthStore } from "@/store/auth";
@@ -26,7 +26,7 @@ function relativeTime(value?: string | null): string {
   }
 }
 
-/** Factory LeadCard: #0B3343 two-column card with coral "Open Details". */
+/** Factory LeadCard: #022228 two-column card with coral "Open Details". */
 function LeadCard({ lead }: { lead: LeadApiItem }) {
   const stage = getStageMeta(lead.status);
   const hot = Boolean(lead.is_hot || (lead.score ?? 0) >= 80);
@@ -45,21 +45,21 @@ function LeadCard({ lead }: { lead: LeadApiItem }) {
           {subtitle ? <p className="mb-1.5 line-clamp-2 text-[11px] leading-snug text-white/55">{subtitle}</p> : null}
           {lead.location ? (
             <div className="mb-2">
-              <span className="mb-0.5 block text-[11px] font-semibold text-[#44AFCD]">Location</span>
+              <span className="mb-0.5 block text-[11px] font-semibold text-[#2ae9c9]">Location</span>
               <p className="line-clamp-2 text-[11px] leading-snug text-white/70 underline decoration-white/40">{lead.location}</p>
             </div>
           ) : null}
         </div>
         <Link
           href={`/crm/leads/${lead.id}`}
-          className="self-start rounded-[20px] bg-[#FD6046] px-3.5 py-1.5 text-[11px] font-semibold text-white transition-colors duration-150 hover:bg-[#E0533C] active:scale-95"
+          className="self-start rounded-full bg-[#2ae9c9] px-3.5 py-1.5 text-[11px] font-bold text-[#022228] transition-colors duration-150 hover:bg-[#4ff0d4] active:scale-95"
         >
           Open Details
         </Link>
       </div>
 
       {/* Vertical Divider */}
-      <div className="mx-1 w-[0.5px] bg-white/[0.12]" />
+      <div className="mx-1 w-px bg-[#477893]/30" />
 
       {/* Right Section */}
       <div className="flex min-w-0 flex-[0.85] flex-col justify-between pl-2.5">
@@ -90,7 +90,14 @@ function LeadCard({ lead }: { lead: LeadApiItem }) {
 
 export function MobileLeads() {
   const searchParams = useSearchParams();
+  const router = useRouter();
   const user = useAuthStore((s) => s.user);
+
+  // Web links use /crm/leads?leadId=… — open the mobile lead detail instead.
+  const leadIdParam = searchParams.get("leadId");
+  useEffect(() => {
+    if (leadIdParam) router.replace(`/crm/leads/${encodeURIComponent(leadIdParam)}`);
+  }, [leadIdParam, router]);
   const { apiCompanyId } = getActiveCompanyContext(user);
 
   const [searchInput, setSearchInput] = useState("");
@@ -138,15 +145,15 @@ export function MobileLeads() {
   const hasMore = Boolean(data?.pagination.next_page_url);
   const total = data?.pagination.total;
   const showLoading = isLoading || ((isFetching || isPlaceholderData) && items.length === 0);
-  const stagePills = useMemo(() => [{ id: "all", label: "All", color: "#44AFCD" }, ...CRM_LEAD_STAGES], []);
+  const stagePills = useMemo(() => [{ id: "all", label: "All", color: "#2ae9c9" }, ...CRM_LEAD_STAGES], []);
 
   return (
     <>
       <MobileHeader title="Leads">
         {/* Factory search bar */}
         <div
-          className={`flex h-12 min-w-0 flex-1 items-center rounded-[28px] border bg-white/[0.08] px-3.5 transition-all ${
-            isSearchFocused ? "border-[#44AFCD]/40" : "border-transparent"
+          className={`flex h-12 min-w-0 flex-1 items-center rounded-full border bg-[#022228] px-3.5 transition-all ${
+            isSearchFocused ? "border-[#2ae9c9]/60" : "border-[#294f5d]"
           }`}
         >
           <Search size={18} className="mr-2 shrink-0 text-white/60" />
@@ -190,7 +197,7 @@ export function MobileLeads() {
             title="Failed to load leads"
             body="Check your connection and try again."
             action={
-              <button type="button" onClick={() => void refetch()} className="rounded-full bg-white/[0.08] px-6 py-2 text-xs font-semibold text-[#44AFCD]">
+              <button type="button" onClick={() => void refetch()} className="rounded-full border border-[#294f5d] bg-[#0c2a32] px-6 py-2 text-xs font-semibold text-[#2ae9c9]">
                 Retry
               </button>
             }
@@ -230,7 +237,7 @@ export function MobileLeads() {
         type="button"
         onClick={() => setAddOpen(true)}
         aria-label="Add lead"
-        className="fixed bottom-[calc(116px+env(safe-area-inset-bottom))] right-[max(1.25rem,calc(50vw-224px+1.25rem))] z-40 flex h-14 w-14 items-center justify-center rounded-full bg-[#FD6046] text-white shadow-[0_16px_36px_rgba(253,96,70,0.6)] transition-transform active:scale-95"
+        className="fixed bottom-[calc(116px+env(safe-area-inset-bottom))] right-[max(1.25rem,calc(50vw-224px+1.25rem))] z-40 flex h-14 w-14 items-center justify-center rounded-full bg-[#2ae9c9] text-[#022228] shadow-[0_16px_36px_-8px_rgba(42,233,201,0.7)] transition-transform active:scale-95"
       >
         <Plus size={26} />
       </button>

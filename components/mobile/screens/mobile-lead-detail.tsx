@@ -46,7 +46,7 @@ function ContactCard({ lead }: { lead: LeadApiItem }) {
   return (
     <div className="p23-m-card relative flex flex-col overflow-hidden p-5">
       <div className="mb-4 flex items-center gap-3 border-b border-white/10 pb-3">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#44AFCD]/20 bg-[#1B3A4B] text-[#44AFCD]">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#2ae9c9]/20 bg-[#0c2a32] text-[#2ae9c9]">
           <User size={16} />
         </div>
         <div className="min-w-0">
@@ -62,14 +62,14 @@ function ContactCard({ lead }: { lead: LeadApiItem }) {
           </div>
         ) : null}
         {email ? (
-          <a href={`mailto:${email}`} className="flex items-center gap-2.5 text-[#7DD3FC] transition-colors hover:underline">
-            <Mail size={14} className="shrink-0 text-[#44AFCD]" />
+          <a href={`mailto:${email}`} className="flex items-center gap-2.5 text-[#2ae9c9] transition-colors hover:underline">
+            <Mail size={14} className="shrink-0 text-[#2ae9c9]" />
             <span className="truncate">{email}</span>
           </a>
         ) : null}
         {phone ? (
-          <a href={`tel:${phone}`} className="flex items-center gap-2.5 text-[#7DD3FC] transition-colors hover:underline">
-            <Phone size={14} className="shrink-0 text-[#44AFCD]" />
+          <a href={`tel:${phone}`} className="flex items-center gap-2.5 text-[#2ae9c9] transition-colors hover:underline">
+            <Phone size={14} className="shrink-0 text-[#2ae9c9]" />
             <span>{phone}</span>
           </a>
         ) : null}
@@ -84,7 +84,7 @@ function ContactCard({ lead }: { lead: LeadApiItem }) {
             href={lead.website.startsWith("http") ? lead.website : `https://${lead.website}`}
             target="_blank"
             rel="noreferrer"
-            className="flex items-center gap-2 text-xs text-[#44AFCD] hover:underline"
+            className="flex items-center gap-2 text-xs text-[#2ae9c9] hover:underline"
           >
             <Globe size={12} className="shrink-0" />
             <span className="truncate">{lead.website.replace(/^https?:\/\//i, "")}</span>
@@ -199,7 +199,6 @@ export function MobileLeadDetail({ leadId }: { leadId: string }) {
     <>
       <MobileHeader
         title={isLoading ? "Loading…" : lead?.name ?? "Lead Detail"}
-        back="/crm/leads"
         actions={
           !isLoading && lead ? (
             <div className="flex shrink-0 items-center gap-2">
@@ -233,7 +232,7 @@ export function MobileLeadDetail({ leadId }: { leadId: string }) {
             <button
               type="button"
               onClick={() => router.push("/crm/leads")}
-              className="rounded-full bg-white/[0.08] px-6 py-2 text-xs font-semibold text-[#44AFCD] transition-colors hover:bg-white/[0.12]"
+              className="rounded-full border border-[#294f5d] bg-[#0c2a32] px-6 py-2 text-xs font-semibold text-[#2ae9c9]"
             >
               Go Back
             </button>
@@ -246,7 +245,7 @@ export function MobileLeadDetail({ leadId }: { leadId: string }) {
               <div className="mb-2 flex items-center gap-2 text-xs font-medium text-white/80">
                 <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: stage.color }} />
                 <span>{stage.label}</span>
-                {lead.score != null ? <span className="ml-auto text-[11px] font-bold text-[#44AFCD]">Score {lead.score}</span> : null}
+                {lead.score != null ? <span className="ml-auto text-[11px] font-bold text-[#2ae9c9]">Score {lead.score}</span> : null}
               </div>
               {formatDate(lead.updated_at) ? (
                 <p className="text-[10px] text-white/40">Last updated: {formatDate(lead.updated_at)}</p>
@@ -267,8 +266,8 @@ export function MobileLeadDetail({ leadId }: { leadId: string }) {
               </div>
               {updateLead.isPending ? (
                 <div className="absolute inset-0 flex items-center justify-center gap-2 rounded-2xl bg-black/40 backdrop-blur-[1px]">
-                  <div className="h-4 w-4 animate-spin rounded-full border-2 border-[#44AFCD] border-t-transparent" />
-                  <span className="text-xs font-medium text-[#44AFCD]">Saving…</span>
+                  <div className="h-4 w-4 animate-spin rounded-full border-2 border-[#2ae9c9] border-t-transparent" />
+                  <span className="text-xs font-medium text-[#2ae9c9]">Saving…</span>
                 </div>
               ) : null}
             </div>
@@ -277,7 +276,7 @@ export function MobileLeadDetail({ leadId }: { leadId: string }) {
             <div className={`${CARD} flex flex-col gap-3`}>
               <div className="flex items-center justify-between">
                 <h4 className="text-sm font-bold text-white">Assignment &amp; Owner</h4>
-                {canReassignLeads ? <span className="text-[10px] font-semibold text-[#75ADAF]">Manager Control</span> : null}
+                {canReassignLeads ? <span className="text-[10px] font-semibold text-[#2ae9c9]">Manager Control</span> : null}
               </div>
               {canReassignLeads ? (
                 <div className="flex flex-col gap-1.5">
@@ -289,8 +288,8 @@ export function MobileLeadDetail({ leadId }: { leadId: string }) {
                     value={lead.assigned_to_user_id ?? ""}
                     onChange={(e) => reassign(e.target.value)}
                     disabled={updateLead.isPending}
-                    className="h-11 rounded-xl border border-white/15 bg-white/[0.08] px-3 text-xs font-semibold text-white focus:outline-none"
-                    style={{ backgroundColor: "#0B3343" }}
+                    className="h-11 rounded-xl border border-[#294f5d] bg-[#022228] px-3 text-xs font-semibold text-white focus:outline-none"
+                    style={{ backgroundColor: "#022228" }}
                   >
                     <option value="">Unassigned</option>
                     {lead.assignee && !assignees.some((a) => a.id === lead.assignee?.id) ? (
@@ -333,7 +332,7 @@ export function MobileLeadDetail({ leadId }: { leadId: string }) {
             {/* Notes & Activity Log */}
             <div className={`${CARD} flex flex-col gap-4`}>
               <h4 className="flex items-center gap-2 text-sm font-bold text-white">
-                <MessageSquarePlus className="h-4 w-4 text-[#75ADAF]" />
+                <MessageSquarePlus className="h-4 w-4 text-[#2ae9c9]" />
                 Notes &amp; Activity Log
               </h4>
 
@@ -344,13 +343,13 @@ export function MobileLeadDetail({ leadId }: { leadId: string }) {
                   onChange={(e) => setNoteInput(e.target.value)}
                   placeholder="Write a note on this lead…"
                   aria-label="New note"
-                  className="h-10 min-w-0 flex-1 rounded-xl border border-white/15 bg-white/[0.08] px-3 text-xs text-white placeholder-white/40 focus:outline-none"
+                  className="h-10 min-w-0 flex-1 rounded-xl border border-[#294f5d] bg-[#022228] px-3 text-xs text-white placeholder-white/40 focus:outline-none"
                 />
                 <button
                   type="button"
                   onClick={handleAddNote}
                   disabled={addNote.isPending || !noteInput.trim()}
-                  className="h-10 shrink-0 rounded-xl bg-[#75ADAF] px-3.5 text-xs font-bold text-[#0A1D25] disabled:opacity-50"
+                  className="h-10 shrink-0 rounded-xl bg-[#2ae9c9] px-3.5 text-xs font-bold text-[#022228] disabled:opacity-50"
                 >
                   Add Note
                 </button>
@@ -361,8 +360,8 @@ export function MobileLeadDetail({ leadId }: { leadId: string }) {
                   value={activityType}
                   onChange={(e) => setActivityType(e.target.value)}
                   aria-label="Activity type"
-                  className="h-10 shrink-0 rounded-xl border border-white/15 px-2.5 text-xs text-white focus:outline-none"
-                  style={{ backgroundColor: "#0B3343" }}
+                  className="h-10 shrink-0 rounded-xl border border-[#294f5d] px-2.5 text-xs text-white focus:outline-none"
+                  style={{ backgroundColor: "#022228" }}
                 >
                   <option value="call">Call</option>
                   <option value="visit">Visit</option>
@@ -375,13 +374,13 @@ export function MobileLeadDetail({ leadId }: { leadId: string }) {
                   onChange={(e) => setActivityTitle(e.target.value)}
                   placeholder="Log interaction summary…"
                   aria-label="Activity summary"
-                  className="h-10 min-w-[140px] flex-1 rounded-xl border border-white/15 bg-white/[0.08] px-3 text-xs text-white placeholder-white/40 focus:outline-none"
+                  className="h-10 min-w-[140px] flex-1 rounded-xl border border-[#294f5d] bg-[#022228] px-3 text-xs text-white placeholder-white/40 focus:outline-none"
                 />
                 <button
                   type="button"
                   onClick={handleLogActivity}
                   disabled={addActivity.isPending || !activityTitle.trim()}
-                  className="flex h-10 shrink-0 items-center justify-center gap-1 rounded-xl bg-[#FD6046] px-3 text-xs font-bold text-white disabled:opacity-50"
+                  className="flex h-10 shrink-0 items-center justify-center gap-1 rounded-xl bg-[#c974f4] px-3 text-xs font-bold text-white disabled:opacity-50"
                 >
                   <Activity className="h-3.5 w-3.5" /> Log
                 </button>
@@ -391,7 +390,7 @@ export function MobileLeadDetail({ leadId }: { leadId: string }) {
                 <div className="space-y-2 border-t border-white/10 pt-2">
                   <span className="p23-m-field-label">Notes ({notes.length})</span>
                   {notes.map((n) => (
-                    <div key={n.id} className="rounded-xl border border-white/5 bg-white/5 p-3">
+                    <div key={n.id} className="rounded-2xl border border-white/[0.06] bg-white/[0.04] p-3">
                       <p className="whitespace-pre-wrap text-xs text-white/90">{n.note}</p>
                       <p className="mt-1 text-[10px] text-white/40">
                         {n.creator?.name ?? "Team"} · {formatDateTime(n.created_at)}
@@ -405,7 +404,7 @@ export function MobileLeadDetail({ leadId }: { leadId: string }) {
                 <div className="space-y-2 border-t border-white/10 pt-2">
                   <span className="p23-m-field-label">Activities ({activities.length})</span>
                   {activities.map((a) => (
-                    <div key={a.id} className="rounded-xl border border-white/5 bg-white/5 p-3">
+                    <div key={a.id} className="rounded-2xl border border-white/[0.06] bg-white/[0.04] p-3">
                       <p className="text-xs font-semibold capitalize text-white/90">
                         {a.type.replace(/_/g, " ")}
                         {a.title ? <span className="font-normal normal-case text-white/70"> · {a.title}</span> : null}
@@ -438,7 +437,7 @@ export function MobileLeadDetail({ leadId }: { leadId: string }) {
             <button type="button" onClick={() => setConfirmDelete(false)} className="p23-btn-ghost flex-1">
               Cancel
             </button>
-            <button type="button" onClick={handleDelete} disabled={deleteLead.isPending} className="p23-btn-primary flex-1">
+            <button type="button" onClick={handleDelete} disabled={deleteLead.isPending} className="p23-btn-primary flex-1 !bg-[#f87171] !text-white">
               {deleteLead.isPending ? <span className="h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" /> : "Delete"}
             </button>
           </div>

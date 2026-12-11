@@ -1,5 +1,2 @@
-import { MobileSmartLeads } from "@/components/mobile/screens/mobile-smart-leads";
-
-export default function MobileSmartLeadsPage() {
-  return <MobileSmartLeads />;
-}
+// Mobile PWA route: renders the web page as-is (served on phones via proxy.ts).
+export { default } from "@/app/(dashboard)/smart-leads/page";

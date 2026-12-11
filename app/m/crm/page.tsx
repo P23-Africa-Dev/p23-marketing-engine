@@ -1,10 +1,2 @@
-import { Suspense } from "react";
-import { MobileLeads } from "@/components/mobile/screens/mobile-leads";
-
-export default function MobileCrmPage() {
-  return (
-    <Suspense fallback={null}>
-      <MobileLeads />
-    </Suspense>
-  );
-}
+// Mobile PWA route: renders the web page as-is (served on phones via proxy.ts).
+export { default } from "@/app/(dashboard)/crm/page";

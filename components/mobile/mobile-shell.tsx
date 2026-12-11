@@ -2,10 +2,14 @@
 
 import { useEffect } from "react";
 import { BottomNav } from "@/components/mobile/bottom-nav";
+import { MobileTopBar } from "@/components/mobile/mobile-top-bar";
 
 /**
- * App shell for the phone PWA — Factory agent shell: flat #0A1D25 canvas,
- * full-height column, pb-[100px] so content clears the bottom nav.
+ * Phone PWA shell: the web dashboard surface (.dashboard-shell tokens + the
+ * dark workspace gradient set in p23-mobile.css), a slim top bar (back / logo +
+ * notifications) instead of the web navbar, and the
+ * Factory-style bottom nav. The bottom nav lives inside the shell so web
+ * modals (z-50+) stack above it.
  */
 export function MobileShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
@@ -15,10 +19,11 @@ export function MobileShell({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <div className="p23-mobile-canvas flex min-h-[100dvh] flex-col select-none">
-      <div className="mx-auto flex w-full max-w-md flex-1 flex-col pb-[calc(112px+env(safe-area-inset-bottom))]">
+    <div className="dashboard-shell p23-mobile-app flex min-h-[100dvh] flex-col">
+      <MobileTopBar />
+      <main className="w-full min-w-0 flex-1 pb-[calc(108px+env(safe-area-inset-bottom))]">
         {children}
-      </div>
+      </main>
       <BottomNav />
     </div>
   );

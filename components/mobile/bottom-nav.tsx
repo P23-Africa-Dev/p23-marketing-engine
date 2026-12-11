@@ -30,14 +30,16 @@ export function BottomNav() {
   const router = useRouter();
   const pathname = usePathname() ?? "";
   const path = pathname.replace(/^\/m(?=\/|$)/, "") || "/";
-  const activeIndex = Math.max(0, MOBILE_TABS.findIndex((tab) => tab.match(path)));
+  // Pages outside the four main tabs are reached from More, so More stays highlighted.
+  const matched = MOBILE_TABS.findIndex((tab) => tab.match(path));
+  const activeIndex = matched >= 0 ? matched : MOBILE_TABS.length - 1;
 
   useEffect(() => {
     MOBILE_TABS.forEach((tab) => router.prefetch(tab.href));
   }, [router]);
 
   return (
-    <nav aria-label="Main" className="fixed bottom-0 left-0 right-0 z-[9999] select-none pb-[env(safe-area-inset-bottom)]">
+    <nav aria-label="Main" className="fixed bottom-0 left-0 right-0 z-[45] select-none pb-[env(safe-area-inset-bottom)]">
       <div className="relative mx-auto h-[100px] w-full max-w-md">
         <svg
           className="absolute inset-0 h-full w-full"

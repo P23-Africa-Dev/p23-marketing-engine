@@ -1,10 +1,10 @@
 import type { LucideIcon } from "lucide-react";
 
-/** Factory spinner: h-8 w-8 border-3 #44AFCD */
+/** Spinner in the web mint accent. */
 export function Spinner({ className = "py-20" }: { className?: string }) {
   return (
     <div className={`flex items-center justify-center ${className}`} aria-busy="true" aria-label="Loading">
-      <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-[#44AFCD] border-t-transparent" />
+      <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-[#2ae9c9] border-t-transparent" />
     </div>
   );
 }
@@ -25,7 +25,7 @@ export function SkeletonList({ rows = 5 }: { rows?: number }) {
   );
 }
 
-/** Factory empty state: bg-white/[0.04] border-white/5 rounded-2xl, centred muted text. */
+/** Empty state in the web card style. */
 export function EmptyState({
   icon: Icon,
   title,
@@ -38,8 +38,8 @@ export function EmptyState({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center rounded-2xl border border-white/5 bg-white/[0.04] px-6 py-12 text-center">
-      <div className="flex h-12 w-12 items-center justify-center rounded-full border border-[#44AFCD]/20 bg-[#1B3A4B] text-[#44AFCD]">
+    <div className="p23-m-card flex flex-col items-center px-6 py-12 text-center">
+      <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[#2ae9c9]/30 bg-[#2ae9c9]/10 text-[#2ae9c9]">
         <Icon size={20} />
       </div>
       <p className="mt-4 text-sm font-bold text-white">{title}</p>
@@ -49,12 +49,12 @@ export function EmptyState({
   );
 }
 
-/** Factory StatusPicker pill. Active pills take `color` (defaults to Factory blue). */
+/** Status/filter pill. Active pills fill with `color` (defaults to web mint). */
 export function Pill({
   active,
   children,
   onClick,
-  color = "#44AFCD",
+  color = "#2ae9c9",
   disabled,
 }: {
   active?: boolean;
@@ -71,9 +71,9 @@ export function Pill({
       aria-pressed={active}
       className="shrink-0 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all active:scale-95 disabled:opacity-60"
       style={{
-        backgroundColor: active ? color : "rgba(255,255,255,0.08)",
-        borderColor: active ? color : "rgba(255,255,255,0.15)",
-        color: active ? "#FFFFFF" : "rgba(255,255,255,0.6)",
+        backgroundColor: active ? color : "#0c2a32",
+        borderColor: active ? color : "#294f5d",
+        color: active ? (isLightColor(color) ? "#022228" : "#FFFFFF") : "rgba(255,255,255,0.7)",
       }}
     >
       {children}
@@ -81,7 +81,24 @@ export function Pill({
   );
 }
 
-/** Factory contact avatar: round #1B3A4B disc, #44AFCD initials. */
+/** Colourful initials avatars, same palette as the web Hot Leads strip. */
+const AVATAR_COLORS = ["#8b9cf8", "#2dd4bf", "#e879f9", "#bef264", "#38bdf8", "#fdba74", "#c974f4", "#6ef3b8"];
+
+function colorFor(name: string): string {
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) >>> 0;
+  return AVATAR_COLORS[hash % AVATAR_COLORS.length];
+}
+
+function isLightColor(hex: string): boolean {
+  const m = hex.replace("#", "");
+  if (m.length !== 6) return false;
+  const r = parseInt(m.slice(0, 2), 16);
+  const g = parseInt(m.slice(2, 4), 16);
+  const b = parseInt(m.slice(4, 6), 16);
+  return 0.299 * r + 0.587 * g + 0.114 * b > 160;
+}
+
 export function Avatar({ name, src, size = 40 }: { name: string; src?: string | null; size?: number }) {
   const letters =
     name
@@ -106,8 +123,8 @@ export function Avatar({ name, src, size = 40 }: { name: string; src?: string | 
   }
   return (
     <div
-      className="flex shrink-0 items-center justify-center rounded-full border border-[#44AFCD]/20 bg-[#1B3A4B] font-bold text-[#44AFCD]"
-      style={{ width: size, height: size, fontSize: Math.max(8, Math.round(size * 0.34)) }}
+      className="flex shrink-0 items-center justify-center rounded-full font-bold text-[#022228]"
+      style={{ width: size, height: size, fontSize: Math.max(8, Math.round(size * 0.34)), backgroundColor: colorFor(name) }}
       aria-hidden="true"
     >
       {letters}
@@ -115,7 +132,7 @@ export function Avatar({ name, src, size = 40 }: { name: string; src?: string | 
   );
 }
 
-/** Factory InfoRow: uppercase micro label over the value, hairline divider. */
+/** Info row: uppercase micro label over the value, hairline divider. */
 export function InfoRow({ label, value, href }: { label: string; value?: string | null; href?: string }) {
   if (!value) return null;
   return (
@@ -126,7 +143,7 @@ export function InfoRow({ label, value, href }: { label: string; value?: string 
           href={href}
           target={href.startsWith("http") ? "_blank" : undefined}
           rel="noreferrer"
-          className="break-words text-sm font-medium leading-relaxed text-[#7DD3FC] hover:underline"
+          className="break-words text-sm font-medium leading-relaxed text-[#2ae9c9] hover:underline"
         >
           {value}
         </a>

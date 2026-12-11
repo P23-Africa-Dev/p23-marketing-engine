@@ -1,52 +1,68 @@
 /* ==========================================================================
-   P23 Mobile PWA — replicates The Factory agent PWA styling
-   (the-factory-agent-pwa: flat #0A1D25 canvas, white/6% cards, #44AFCD /
-   #75ADAF accents, #FD6046 primary actions). Font: Montserrat (app font).
-   Used by app/m/* (mobile app), /install and the Get-the-app modal.
+   P23 Mobile PWA — web dashboard surface on phones
+   The mobile app runs inside the web `.dashboard-shell` (same gradient,
+   --se-* tokens and widgets as the web app). These classes style the
+   mobile-only screens (Leads, Lead detail, More, sheets) in the same
+   web palette: ink #022228 cards, #477893 borders, mint #2ae9c9 actions,
+   purple #c974f4 and lime #b8f78e accents. Bottom nav stays Factory-style.
    ========================================================================== */
 
+/* Standalone surfaces outside the shell (/install, Get-the-app modal). */
 .p23-mobile-canvas {
-  background: #0a1d25;
+  background: linear-gradient(0deg, #041014 56%, #17586a 123%);
   color: #ffffff;
   color-scheme: dark;
 }
 
-/* Component classes sit in the components layer so Tailwind utilities can override them. */
+/* The web dashboard's dark workspace gradient. `.dashboard-shell` alone gets the
+   light theme canvas (p23-dashboard-theme.css uses !important), so set it here. */
+.dashboard-shell.p23-mobile-app {
+  background: linear-gradient(0deg, #041014 56%, #17586a 123%) !important;
+}
+
+.p23-mobile-app {
+  color: #ffffff;
+  color-scheme: dark;
+  --se-raised-shadow: 0 0 12px 2px rgb(241 241 241 / 14%), 0 0 22px 4px rgb(71 120 147 / 22%),
+    0 5px 10px 1px rgb(0 0 0 / 25%), 0 2px 4px rgb(0 0 0 / 18%);
+}
+
 @layer components {
-  /* Card — Factory: bg-white/[0.06] border-white/10 rounded-2xl p-5 shadow-lg */
+  /* Card — web dashboard card: ink glass, #477893 hairline, raised glow */
   .p23-m-card {
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 1rem;
-    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+    background: rgba(2, 34, 40, 0.8);
+    border: 1px solid rgba(71, 120, 147, 0.3);
+    border-radius: 24px;
+    box-shadow: var(--se-raised-shadow);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
   }
 
-  /* List card — Factory LeadCard: #0B3343, 18px radius, hairline border */
+  /* List card — web list row card */
   .p23-m-list-card {
-    background: #0b3343;
-    border: 0.5px solid rgba(255, 255, 255, 0.08);
-    border-radius: 18px;
+    background: rgba(2, 34, 40, 0.8);
+    border: 1px solid rgba(71, 120, 147, 0.28);
+    border-radius: 20px;
+    box-shadow: var(--se-raised-shadow);
   }
 
-  /* Section label — Factory: text-[11px] font-bold text-white/40 uppercase tracking-widest */
   .p23-m-label {
     font-size: 11px;
     font-weight: 700;
-    color: rgba(255, 255, 255, 0.4);
+    color: rgba(255, 255, 255, 0.5);
     text-transform: uppercase;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.12em;
   }
 
-  /* Field label — Factory InfoRow: text-[10px] font-bold text-white/40 uppercase tracking-wider */
   .p23-m-field-label {
     font-size: 10px;
     font-weight: 700;
-    color: rgba(255, 255, 255, 0.4);
+    color: rgba(255, 255, 255, 0.45);
     text-transform: uppercase;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.06em;
   }
 
-  /* Primary action — Factory coral: bg-[#FD6046] h-12 rounded-xl text-sm font-semibold */
+  /* Primary — web se-primary (mint) */
   .p23-btn-primary {
     display: inline-flex;
     align-items: center;
@@ -54,18 +70,19 @@
     gap: 0.5rem;
     height: 3rem;
     padding: 0 1.25rem;
-    border-radius: 0.75rem;
-    background: #fd6046;
-    color: #ffffff;
+    border-radius: 9999px;
+    background: #2ae9c9;
+    color: #022228;
     font-size: 0.875rem;
-    font-weight: 600;
+    font-weight: 700;
+    box-shadow: 0 10px 24px -10px rgba(42, 233, 201, 0.55);
     transition: background-color 150ms, transform 150ms;
   }
-  .p23-btn-primary:hover { background: #e0533c; }
-  .p23-btn-primary:active { transform: scale(0.95); }
+  .p23-btn-primary:hover { background: #4ff0d4; }
+  .p23-btn-primary:active { transform: scale(0.97); }
   .p23-btn-primary:disabled { opacity: 0.5; }
 
-  /* Secondary action — Factory teal: bg-[#75ADAF] text-[#0A1D25] */
+  /* Secondary — purple accent */
   .p23-btn-teal {
     display: inline-flex;
     align-items: center;
@@ -73,17 +90,17 @@
     gap: 0.5rem;
     height: 2.75rem;
     padding: 0 1rem;
-    border-radius: 1rem;
-    background: #75adaf;
-    color: #0a1d25;
+    border-radius: 9999px;
+    background: #c974f4;
+    color: #ffffff;
     font-size: 0.75rem;
-    font-weight: 800;
+    font-weight: 700;
     transition: transform 150ms;
   }
-  .p23-btn-teal:active { transform: scale(0.95); }
+  .p23-btn-teal:active { transform: scale(0.97); }
   .p23-btn-teal:disabled { opacity: 0.5; }
 
-  /* Neutral action — Factory: bg-white/8 h-12 rounded-xl */
+  /* Neutral — web se-control */
   .p23-btn-ghost {
     display: inline-flex;
     align-items: center;
@@ -91,18 +108,18 @@
     gap: 0.5rem;
     height: 3rem;
     padding: 0 1rem;
-    border-radius: 0.75rem;
-    background: rgba(255, 255, 255, 0.08);
+    border-radius: 9999px;
+    border: 1px solid #294f5d;
+    background: #0c2a32;
     color: #ffffff;
-    font-size: 0.875rem;
+    font-size: 0.8125rem;
     font-weight: 600;
-    transition: background-color 150ms, transform 150ms;
+    transition: border-color 150ms, transform 150ms;
   }
-  .p23-btn-ghost:hover { background: rgba(255, 255, 255, 0.12); }
-  .p23-btn-ghost:active { transform: scale(0.95); }
+  .p23-btn-ghost:hover { border-color: rgba(42, 233, 201, 0.6); }
+  .p23-btn-ghost:active { transform: scale(0.97); }
   .p23-btn-ghost:disabled { opacity: 0.45; }
 
-  /* Outline pill — Factory Edit button */
   .p23-btn-pill {
     display: inline-flex;
     align-items: center;
@@ -110,41 +127,37 @@
     gap: 0.375rem;
     padding: 0.5rem 1rem;
     border-radius: 9999px;
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    background: rgba(255, 255, 255, 0.08);
-    color: #44afcd;
+    border: 1px solid #294f5d;
+    background: #0c2a32;
+    color: #2ae9c9;
     font-size: 0.75rem;
     font-weight: 600;
-    transition: background-color 150ms, transform 150ms;
+    transition: border-color 150ms, transform 150ms;
   }
-  .p23-btn-pill:hover { background: rgba(255, 255, 255, 0.12); }
-  .p23-btn-pill:active { transform: scale(0.95); }
+  .p23-btn-pill:hover { border-color: rgba(42, 233, 201, 0.6); }
+  .p23-btn-pill:active { transform: scale(0.97); }
 
-  /* Form input — Factory AddLeadModal input */
   .p23-m-input {
     width: 100%;
     height: 3rem;
-    border-radius: 0.75rem;
-    border: 1.5px solid rgba(255, 255, 255, 0.12);
-    background: rgba(255, 255, 255, 0.05);
+    border-radius: 14px;
+    border: 1px solid #294f5d;
+    background: #022228;
     color: #ffffff;
     padding: 0 0.875rem;
     font-size: 0.875rem;
     outline: none;
     transition: border-color 150ms;
   }
-  .p23-m-input::placeholder { color: rgba(255, 255, 255, 0.35); }
-  .p23-m-input:focus { border-color: #75adaf; }
-  select.p23-m-input { background-color: #0b3343; }
+  .p23-m-input::placeholder { color: rgba(255, 255, 255, 0.4); }
+  .p23-m-input:focus { border-color: #2ae9c9; }
+  select.p23-m-input { background-color: #022228; }
 
-  /* Form field label — Factory: text-xs font-semibold text-[#75ADAF] */
   .p23-m-form-label {
     font-size: 0.75rem;
     font-weight: 600;
-    color: #75adaf;
+    color: rgba(255, 255, 255, 0.75);
   }
-
-  .p23-m-safe-top { padding-top: calc(env(safe-area-inset-top, 0px) + 24px); }
 }
 
 /* Install banner sits above the bottom nav inside the mobile app. */
@@ -152,28 +165,26 @@ html.p23-has-bottom-nav .p23-install-banner {
   bottom: calc(100px + env(safe-area-inset-bottom));
 }
 
-/* Mobile hygiene (ported from The Factory PWA): no iOS zoom-on-focus. */
+/* No iOS zoom-on-focus inside the mobile app. */
 @media screen and (max-width: 767px) {
-  .p23-mobile-canvas input,
-  .p23-mobile-canvas select,
-  .p23-mobile-canvas textarea {
+  .p23-mobile-app input,
+  .p23-mobile-app select,
+  .p23-mobile-app textarea {
     font-size: 16px !important;
   }
 }
 
-.p23-mobile-canvas [role="dialog"] {
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
+.p23-mobile-app input:-webkit-autofill,
+.p23-mobile-app input:-webkit-autofill:hover,
+.p23-mobile-app input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 9999px #022228 inset !important;
+  -webkit-text-fill-color: #fafafa !important;
+  caret-color: #fafafa;
 }
 
-/* Autofill override (Factory globals.css) */
-.p23-mobile-canvas input:-webkit-autofill,
-.p23-mobile-canvas input:-webkit-autofill:hover,
-.p23-mobile-canvas input:-webkit-autofill:focus,
-.p23-mobile-canvas input:-webkit-autofill:active {
-  -webkit-box-shadow: 0 0 0 9999px #0f2b36 inset !important;
-  box-shadow: 0 0 0 9999px #0f2b36 inset !important;
-  -webkit-text-fill-color: #fafafa !important;
-  transition: background-color 9999s ease-in-out 0s;
-  caret-color: #fafafa;
+/* Web revenue modals: fit and scroll on a phone. */
+.p23-m-modal-host [role="dialog"] > div {
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }

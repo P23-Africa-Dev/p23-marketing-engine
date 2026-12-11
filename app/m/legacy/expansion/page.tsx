@@ -1,0 +1,2 @@
+// Mobile PWA route: renders the web page as-is (served on phones via proxy.ts).
+export { default } from "@/app/(dashboard)/legacy/expansion/page";

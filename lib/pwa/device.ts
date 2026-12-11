@@ -12,6 +12,15 @@ export type DeviceClass = "phone" | "tablet" | "desktop";
 export const VIEW_COOKIE = "p23_view";
 export type ViewPreference = "mobile" | "web";
 
+/**
+ * Current window width class, written by the browser (ViewportModeSync) so the
+ * server can serve the phone app to narrow windows and switch live on resize.
+ */
+export const VIEWPORT_COOKIE = "p23_vp";
+export type ViewportClass = "narrow" | "wide";
+/** Below this width a window gets the phone app (tablets and up keep the web app). */
+export const MOBILE_MAX_WIDTH = 767;
+
 const PHONE_UA = /iPhone|iPod|Windows Phone|IEMobile|BlackBerry|BB10|Opera Mini|webOS/i;
 const TABLET_UA = /iPad|Tablet|PlayBook|Silk|Kindle|KFAPWI|KFTT|Nexus (7|9|10)\b/i;
 
@@ -42,16 +51,25 @@ export function parseViewPreference(value: string | null | undefined): ViewPrefe
   return value === "mobile" || value === "web" ? value : null;
 }
 
-/** True when the request should get the mobile app. */
+/**
+ * True when the request should get the mobile app.
+ * - Phones: always, unless "View desktop site" (p23_view=web).
+ * - Desktops and tablets: when the window is phone-width (p23_vp=narrow).
+ *   A tablet may also opt in explicitly (p23_view=mobile). A desktop ignores
+ *   p23_view=mobile (it is cleared by proxy.ts), so it follows the window width only.
+ */
 export function shouldServeMobile(
   userAgent: string | null | undefined,
   secChUaMobile?: string | null,
   preference?: string | null,
+  viewport?: string | null,
 ): boolean {
+  const device = classifyDevice(userAgent, secChUaMobile);
   const pref = parseViewPreference(preference);
-  if (pref === "mobile") return true;
   if (pref === "web") return false;
-  return classifyDevice(userAgent, secChUaMobile) === "phone";
+  if (device === "phone") return true;
+  if (device === "tablet" && pref === "mobile") return true;
+  return viewport === "narrow";
 }
 
 /** Client-side check (browser only). */

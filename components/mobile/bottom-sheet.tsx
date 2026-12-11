@@ -13,7 +13,7 @@ type BottomSheetProps = {
 };
 
 /**
- * Factory bottom sheet (AddLeadModal / SwipeableSheet): #0A1D25 panel,
+ * Bottom sheet (Factory SwipeableSheet pattern, web colours): dark ink panel,
  * rounded-t-3xl, white/10 top border, small grab handle, swipe down to close.
  */
 export function BottomSheet({ open, onClose, title, children, footer }: BottomSheetProps) {
@@ -59,7 +59,7 @@ export function BottomSheet({ open, onClose, title, children, footer }: BottomSh
             role="dialog"
             aria-modal="true"
             aria-label={title}
-            className="relative z-10 flex max-h-[90vh] w-full max-w-md flex-col rounded-t-3xl border-t border-white/10 bg-[#0A1D25] px-6 pt-3"
+            className="relative z-10 flex max-h-[90vh] w-full max-w-md flex-col rounded-t-3xl border-t border-white/10 bg-[#081e24] px-6 pt-3"
             initial={{ y: "100%" }}
             animate={{ y: 0 }}
             exit={{ y: "100%" }}
