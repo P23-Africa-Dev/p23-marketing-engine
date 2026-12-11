@@ -195,6 +195,7 @@ export function MobileMore() {
         open={confirmLogout}
         onClose={() => setConfirmLogout(false)}
         title="Sign out?"
+        variant="confirm"
         footer={
           <div className="flex gap-3">
             <button type="button" onClick={() => setConfirmLogout(false)} className="p23-btn-ghost flex-1">

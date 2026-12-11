@@ -432,6 +432,7 @@ export function MobileLeadDetail({ leadId }: { leadId: string }) {
         open={confirmDelete}
         onClose={() => setConfirmDelete(false)}
         title="Delete this lead?"
+        variant="confirm"
         footer={
           <div className="flex gap-3">
             <button type="button" onClick={() => setConfirmDelete(false)} className="p23-btn-ghost flex-1">

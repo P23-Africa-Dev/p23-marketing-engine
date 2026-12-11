@@ -3,10 +3,11 @@
 import { useEffect } from "react";
 import { BottomNav } from "@/components/mobile/bottom-nav";
 import { MobileTopBar } from "@/components/mobile/mobile-top-bar";
+import { PwaModalGuard } from "@/components/mobile/pwa-modal-guard";
 
 /**
  * Phone PWA shell: the web dashboard surface (.dashboard-shell tokens + the
- * dark workspace gradient set in p23-mobile.css), a slim top bar (back / logo +
+ * dark workspace gradient set in p23-mobile.css), a slim top bar (back +
  * notifications) instead of the web navbar, and the
  * Factory-style bottom nav. The bottom nav lives inside the shell so web
  * modals (z-50+) stack above it.
@@ -25,6 +26,7 @@ export function MobileShell({ children }: { children: React.ReactNode }) {
         {children}
       </main>
       <BottomNav />
+      <PwaModalGuard />
     </div>
   );
 }

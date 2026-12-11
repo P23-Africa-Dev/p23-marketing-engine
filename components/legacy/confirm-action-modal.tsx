@@ -44,7 +44,7 @@ export function ConfirmActionModal({
   return createPortal(
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4" role="alertdialog" aria-modal="true" aria-labelledby="confirm-action-title">
+        <div data-pwa-modal="confirm" className="fixed inset-0 z-[9999] flex items-center justify-center p-4" role="alertdialog" aria-modal="true" aria-labelledby="confirm-action-title">
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}

@@ -105,6 +105,8 @@ export function AddLeadSheet({ open, onClose, lead }: LeadFormSheetProps) {
     "/admin",
   );
   const isPending = createLead.isPending || updateLead.isPending;
+  const baseline = lead ? fromLead(lead) : EMPTY;
+  const isDirty = (Object.keys(EMPTY) as Array<keyof FormState>).some((key) => form[key] !== baseline[key]);
 
   const set = (key: keyof FormState) => (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
     setForm((prev) => ({ ...prev, [key]: event.target.value }));
@@ -153,6 +155,7 @@ export function AddLeadSheet({ open, onClose, lead }: LeadFormSheetProps) {
       open={open}
       onClose={onClose}
       title={isEdit ? "Edit Lead" : "Add New Lead"}
+      dirty={isDirty}
       footer={
         <div className="flex gap-3">
           <button type="button" onClick={onClose} className="p23-btn-ghost flex-1">
