@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { BottomSheet } from "@/components/mobile/bottom-sheet";
 import { useSearchParams } from "next/navigation";
 import {
   ArrowDown,
@@ -14,12 +15,14 @@ import {
   ChevronRight,
   Clock,
   Copy,
+  DollarSign,
   Edit3,
   ExternalLink,
   FileText,
   Layers,
   Link2,
   Mail,
+  MailOpen,
   MousePointerClick,
   Pause,
   Play,
@@ -224,6 +227,7 @@ export function EmailAutomationView({
   const [selectedStepId, setSelectedStepId] = useState<string>(
     () => workflows[0]?.steps[0]?.id ?? "st-1"
   );
+  const [mobileInspectorOpen, setMobileInspectorOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<WorkspaceTab>("workflows");
 
   // Filtering
@@ -419,6 +423,9 @@ export function EmailAutomationView({
     setSelectedWorkflowId(wf.id);
     if (wf.steps.length > 0) {
       setSelectedStepId(wf.steps[0].id);
+    }
+    if (typeof window !== "undefined" && window.innerWidth < 1280) {
+      setMobileInspectorOpen(true);
     }
   }
 
@@ -801,18 +808,19 @@ export function EmailAutomationView({
       className={
         embeddedInCampaigns
           ? "w-full select-none"
-          : "w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-12 select-none"
+          : "se-workspace min-h-[calc(100vh-76px)] w-full px-4 sm:px-6 lg:px-10 pt-5 pb-12 select-none"
       }
       data-testid="email-automation-dashboard"
     >
+      <div className={embeddedInCampaigns ? "w-full" : "mx-auto w-full max-w-[1600px]"}>
       {/* Toast Notification */}
       {toastMessage && (
         <div
           role="status"
           data-testid="email-automation-toast"
-          className="fixed bottom-6 right-6 z-50 flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-2xl text-xs font-semibold bg-[#0b0d14] text-white border border-white/10"
+          className="fixed bottom-6 right-6 z-50 flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-2xl text-xs font-semibold bg-[#022228] text-white border border-[#2ae9c9]/35"
         >
-          <CheckCircle2 className="w-4 h-4 text-[#4ade80] shrink-0" />
+          <CheckCircle2 className="w-4 h-4 text-[#2ae9c9] shrink-0" />
           <span>{toastMessage}</span>
         </div>
       )}
@@ -825,48 +833,38 @@ export function EmailAutomationView({
           <div>
             <div className="flex flex-wrap items-center gap-2 mb-1">
               <p
-                className="text-[11px] font-semibold uppercase tracking-[0.14em]"
-                style={{ color: "var(--p23-text-eyebrow)" }}
+                className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#2ae9c9]"
                 data-testid="email-automation-eyebrow"
               >
                 CAMPAIGNS · AI EMAIL AUTOMATION ENGINE
               </p>
-              {sourceModuleParam && (
-                <span
-                  data-testid="email-automation-source-badge"
-                  className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-[#ede9fe] text-[#6d28d9]"
-                >
-                  <Sparkles className="w-3 h-3" />
-                  Routed from {sourceModuleParam.toUpperCase()}
-                </span>
-              )}
             </div>
-            <h1 className="text-3xl sm:text-[34px] font-bold tracking-[-0.025em] leading-tight text-[#070b16]">
+            <h1 className="text-[26px] sm:text-[32px] font-bold tracking-tight leading-tight text-white">
               Email Automation Dashboard
             </h1>
-            <p className="text-[13.5px] mt-1 text-[#64748b]">
+            <p className="text-[13px] sm:text-[13.5px] mt-1 text-white/65 max-w-2xl">
               AI-assisted sequence builder, audience targeting, template editor, and real-time link &amp; delivery performance.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 self-start lg:self-end">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 sm:gap-2.5 w-full lg:w-auto self-start lg:self-end">
             <button
               type="button"
               onClick={() => handleSimulateEmailDispatch()}
               data-testid="dispatch-automated-emails-btn"
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-white border border-slate-200/90 text-[#070b16] text-xs font-semibold shadow-2xs hover:border-[#2ae9c9] transition-all cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2.5 rounded-full bg-[#022228]/90 border border-[#294f5d] text-white text-[11px] sm:text-xs font-semibold shadow-sm hover:border-[#2ae9c9]/70 transition-all cursor-pointer"
             >
-              <Send className="w-3.5 h-3.5 text-[#0d9488]" />
-              <span>Dispatch Batch (+50 Sends)</span>
+              <Send className="w-3.5 h-3.5 text-[#2ae9c9] shrink-0" />
+              <span className="truncate">Dispatch (+50)</span>
             </button>
 
             <Link
               href="/analytics"
               data-testid="view-email-analytics-btn"
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-white border border-slate-200/90 text-[#070b16] text-xs font-semibold shadow-2xs hover:border-slate-300 transition-all"
+              className="inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2.5 rounded-full bg-[#022228]/90 border border-[#294f5d] text-white text-[11px] sm:text-xs font-semibold shadow-sm hover:border-[#2ae9c9]/70 transition-all"
             >
-              <BarChart3 className="w-3.5 h-3.5 text-[#7c3aed]" />
-              <span>Email Analytics &amp; Reports</span>
+              <BarChart3 className="w-3.5 h-3.5 text-[#c974f4] shrink-0" />
+              <span className="truncate">Analytics &amp; Reports</span>
             </Link>
 
             {/* Ticket 4 Primary "Create Automation" CTA Button */}
@@ -874,9 +872,9 @@ export function EmailAutomationView({
               type="button"
               onClick={() => handleOpenCreateAutomationModal("ai")}
               data-testid="new-ai-automation-btn"
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#0b0d14] text-white text-xs font-semibold shadow-md hover:opacity-90 transition-all cursor-pointer"
+              className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-full bg-[#2ae9c9] text-[#022228] text-xs font-bold shadow-[0_8px_20px_-6px_rgba(42,233,201,0.5)] hover:bg-[#4ff0d4] transition-all cursor-pointer"
             >
-              <Wand2 className="w-3.5 h-3.5 text-[#2ae9c9]" />
+              <Wand2 className="w-3.5 h-3.5 text-[#022228]" />
               <span>Create Automation</span>
             </button>
           </div>
@@ -884,188 +882,278 @@ export function EmailAutomationView({
       )}
 
       {/* =====================================================================
-          ROW 1: 5 TOP-SHELF KPI CARDS — SENT, DELIVERED, OPENED, LINK CLICKS, REVENUE (TICKET 7)
+          ROW 1: BENTO 1 + 4 KPI CARDS — HERO SENT CARD LEFT + 2x2 METRICS RIGHT
           ===================================================================== */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-5">
-        {/* Card 1: Sent (Hero Teal-Ink Gradient) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 mb-5 items-stretch">
+        {/* BIG HERO CARD (LEFT): Emails Sent */}
         <div
           data-testid="kpi-emails-sent"
-          className="p23-hero-revenue-card p-5 flex flex-col justify-between min-h-[148px]"
+          className="lg:col-span-5 relative overflow-hidden rounded-[22px] p-4 sm:p-5 flex flex-col justify-between min-h-[168px] sm:min-h-[196px] text-[#022228] shadow-[0_18px_36px_-14px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.45)]"
+          style={{
+            background:
+              "linear-gradient(135deg, #2ae9c9 0%, #6ef3b8 54%, #c4f88c 100%)",
+          }}
         >
-          <div className="flex items-center justify-between gap-2">
-            <span
-              className="text-[13px] font-semibold"
-              style={{ color: "var(--p23-hero-text)" }}
-            >
+          {/* Decorative geometric accent */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-12 -right-10 h-36 w-36 rotate-12 rounded-[32px] bg-[#022228]/[0.07]"
+          />
+
+          {/* Top badges + circular icon */}
+          <div className="relative flex items-start justify-between gap-2.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#022228] text-white text-[10.5px] font-bold">
+                <Zap className="w-3 h-3 text-[#2ae9c9]" />
+                {dynamicPerf.activeWorkflowsCount} Active Flows
+              </span>
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-white/80 text-[#022228] text-[10px] font-bold">
+                {dynamicPerf.smartLeadSyncedFormatted} Smart Lead
+              </span>
+            </div>
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/90 text-[#022228] shadow-xs">
+              <Send className="w-3.5 h-3.5" />
+            </span>
+          </div>
+
+          {/* Primary KPI value */}
+          <div className="relative my-2.5">
+            <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-[#022228]/70">
               Emails Sent
-            </span>
-            <span
-              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold"
-              style={{
-                background: "var(--p23-hero-badge-bg)",
-                color: "var(--p23-hero-badge-text)",
-              }}
+            </p>
+            <div className="mt-1 text-[34px] sm:text-[38px] font-extrabold tracking-tight leading-none tabular-nums text-[#022228]">
+              {dynamicPerf.totalSentFormatted}
+            </div>
+            <p className="mt-1 text-[11.5px] font-semibold text-[#022228]/75">
+              Synced with Smart Lead ({dynamicPerf.smartLeadSyncedFormatted}{" "}
+              signals)
+            </p>
+          </div>
+
+          {/* Bottom mini velocity bar graph + summary strip */}
+          <div className="relative flex items-end justify-between gap-3 rounded-xl bg-[#022228]/[0.09] px-3 py-2">
+            <div>
+              <p className="text-[9.5px] font-bold uppercase tracking-wider text-[#022228]/60">
+                7-Day Dispatch Velocity
+              </p>
+              <p className="mt-0.5 text-[11.5px] font-bold text-[#022228] tabular-nums">
+                {dynamicPerf.deliverabilityRatePct}% delivered ·{" "}
+                {dynamicPerf.openRatePct}% opened
+              </p>
+            </div>
+            <div
+              aria-hidden="true"
+              className="flex items-end gap-1 h-6 shrink-0"
             >
-              {dynamicPerf.activeWorkflowsCount} Active Flows
-            </span>
+              {[38, 52, 46, 68, 62, 84, 100].map((h, i) => (
+                <span
+                  key={i}
+                  className="w-1.5 rounded-full transition-all"
+                  style={{
+                    height: `${h}%`,
+                    backgroundColor:
+                      i >= 5 ? "#022228" : "rgba(2, 34, 40, 0.32)",
+                  }}
+                />
+              ))}
+            </div>
           </div>
-
-          <div
-            className="text-[32px] font-extrabold tracking-tight leading-none my-2 tabular-nums"
-            style={{ color: "var(--p23-hero-text)" }}
-          >
-            {dynamicPerf.totalSentFormatted}
-          </div>
-
-          <p
-            className="text-[11.5px] font-medium"
-            style={{ color: "var(--p23-hero-subtext)" }}
-          >
-            Synced with Smart Lead ({dynamicPerf.smartLeadSyncedFormatted}{" "}
-            signals)
-          </p>
         </div>
 
-        {/* Card 2: Delivered (Electric Violet Gradient) */}
-        <div
-          data-testid="kpi-emails-delivered"
-          className="p23-bento-card p23-kpi-card-leads p-5 flex flex-col justify-between min-h-[148px]"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span
-              className="text-[12.5px] font-semibold"
-              style={{ color: "#2e1065" }}
-            >
-              Delivered
-            </span>
-            <span
-              data-testid="kpi-active-workflows"
-              className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold"
-              style={{
-                background: "rgba(109, 40, 217, 0.14)",
-                color: "#4c1d95",
-              }}
-            >
-              {dynamicPerf.deliverabilityRatePct}% rate ·{" "}
-              {dynamicPerf.activeWorkflowsCount} active
-            </span>
-          </div>
-
+        {/* RIGHT 2x2 GRID: Delivered, Opened, Link Performance, Attributed Revenue */}
+        <div className="lg:col-span-7 grid grid-cols-2 gap-2.5 sm:gap-3">
+          {/* Card 2: Delivered (Dark Teal Glass) */}
           <div
-            className="text-[32px] font-extrabold tracking-tight leading-none my-2 tabular-nums"
-            style={{ color: "#1e1b4b" }}
+            data-testid="kpi-emails-delivered"
+            className="rounded-[20px] border border-[#477893]/35 bg-[#022228]/85 backdrop-blur-md p-3 sm:p-4 flex flex-col justify-between min-h-[100px] sm:min-h-[104px] shadow-[0_10px_24px_-10px_rgba(0,0,0,0.55)] transition-transform hover:-translate-y-0.5"
           >
-            {dynamicPerf.totalDeliveredFormatted}
+            <div className="flex items-start justify-between gap-1.5">
+              <div className="min-w-0 flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-1 sm:gap-1.5">
+                <span className="truncate text-[11px] sm:text-[12px] font-semibold text-white/75">
+                  Delivered
+                </span>
+                <span
+                  data-testid="kpi-active-workflows"
+                  className="inline-flex w-fit items-center px-1.5 sm:px-2 py-0.5 rounded-full text-[9.5px] sm:text-[10px] font-bold bg-[#2ae9c9]/15 text-[#2ae9c9] whitespace-nowrap"
+                >
+                  {dynamicPerf.deliverabilityRatePct}% ·{" "}
+                  {dynamicPerf.activeWorkflowsCount} active
+                </span>
+              </div>
+              <span className="flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-full border border-[#2ae9c9]/30 bg-[#2ae9c9]/15 text-[#2ae9c9]">
+                <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              </span>
+            </div>
+
+            <div className="mt-2">
+              <div className="text-[20px] sm:text-[26px] font-extrabold tracking-tight leading-none text-white tabular-nums">
+                {dynamicPerf.totalDeliveredFormatted}
+              </div>
+              <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-white/10">
+                <div
+                  className="h-full rounded-full bg-[#2ae9c9]"
+                  style={{
+                    width: `${Math.min(100, Math.max(12, dynamicPerf.deliverabilityRatePct))}%`,
+                  }}
+                />
+              </div>
+              <p className="mt-1.5 truncate text-[10px] sm:text-[10.5px] font-medium text-white/55">
+                DKIM &amp; SPF verified across 3 engines
+              </p>
+            </div>
           </div>
 
-          <p className="text-[11.5px] font-medium" style={{ color: "#4c1d95" }}>
-            DKIM &amp; SPF verified across 3 engines
-          </p>
-        </div>
-
-        {/* Card 3: Opened (Mint / Aqua Emerald Gradient) */}
-        <div
-          data-testid="kpi-email-open-rate"
-          className="p23-bento-card p23-kpi-card-conversion p-5 flex flex-col justify-between min-h-[148px]"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span
-              className="text-[12.5px] font-semibold"
-              style={{ color: "#042f2e" }}
-            >
-              Opened
-            </span>
-            <span
-              className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold"
-              style={{
-                background: "rgba(13, 148, 136, 0.16)",
-                color: "#115e59",
-              }}
-            >
-              {dynamicPerf.openRatePct}% Open Rate
-            </span>
-          </div>
-
+          {/* Card 3: Link Performance / Clicks (Crisp Light Contrast Card + Mini Bar Graph) */}
           <div
-            className="text-[32px] font-extrabold tracking-tight leading-none my-2 tabular-nums"
-            style={{ color: "#022228" }}
+            data-testid="kpi-email-link-clicks"
+            className="rounded-[20px] border border-white/70 bg-[#f4f9fa] p-3 sm:p-4 flex flex-col justify-between min-h-[100px] sm:min-h-[104px] text-[#022228] shadow-[0_12px_28px_-10px_rgba(0,0,0,0.45)] transition-transform hover:-translate-y-0.5"
           >
-            {dynamicPerf.totalOpenedFormatted}
+            <div className="flex items-start justify-between gap-1.5">
+              <div className="min-w-0 flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-1 sm:gap-1.5">
+                <span className="truncate text-[11px] sm:text-[12px] font-semibold text-[#022228]/75">
+                  Link Clicks
+                </span>
+                <span className="inline-flex w-fit items-center px-1.5 sm:px-2 py-0.5 rounded-full text-[9.5px] sm:text-[10px] font-bold bg-[#0d9488]/12 text-[#0f766e] whitespace-nowrap">
+                  {dynamicPerf.clickRatePct}% CTR
+                </span>
+              </div>
+              <span className="flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-full bg-[#022228]/[0.07] text-[#022228]">
+                <MousePointerClick className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              </span>
+            </div>
+
+            <div className="mt-2">
+              <div className="flex items-end justify-between gap-1.5">
+                <div className="text-[20px] sm:text-[26px] font-extrabold tracking-tight leading-none text-[#022228] tabular-nums">
+                  {dynamicPerf.totalClickedFormatted}
+                </div>
+                <div
+                  aria-hidden="true"
+                  className="flex items-end gap-0.5 sm:gap-1 h-5 shrink-0"
+                >
+                  {[30, 44, 38, 62, 78, 100].map((h, i) => (
+                    <span
+                      key={i}
+                      className="w-1 sm:w-1.5 rounded-full"
+                      style={{
+                        height: `${h}%`,
+                        backgroundColor:
+                          i === 5
+                            ? "#0d9488"
+                            : i >= 3
+                            ? "#2dd4bf"
+                            : "rgba(13, 148, 136, 0.25)",
+                      }}
+                    />
+                  ))}
+                </div>
+              </div>
+              <p className="mt-1.5 truncate text-[10px] sm:text-[10.5px] font-medium text-[#022228]/60">
+                {dynamicPerf.allTrackedLinks.length} tracked links
+              </p>
+            </div>
           </div>
 
-          <p className="text-[11.5px] font-medium" style={{ color: "#115e59" }}>
-            AI subject &amp; WAT/EAT send-window calibrated
-          </p>
-        </div>
-
-        {/* Card 4: Link Performance / Clicks (Warm Golden Amber Gradient) */}
-        <div
-          data-testid="kpi-email-link-clicks"
-          className="p23-bento-card p23-kpi-card-opps p-5 flex flex-col justify-between min-h-[148px]"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span
-              className="text-[12.5px] font-semibold"
-              style={{ color: "#451a03" }}
-            >
-              Link Performance (Clicks)
-            </span>
-            <span
-              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold"
-              style={{
-                background: "rgba(217, 119, 6, 0.16)",
-                color: "#92400e",
-              }}
-            >
-              {dynamicPerf.clickRatePct}% CTR
-            </span>
-          </div>
-
+          {/* Card 4: Opened (Soft Lime-Mint Accent Card + Mini Sparkline) */}
           <div
-            className="text-[32px] font-extrabold tracking-tight leading-none my-2 tabular-nums"
-            style={{ color: "#451a03" }}
+            data-testid="kpi-email-open-rate"
+            className="rounded-[20px] border border-white/30 p-3 sm:p-4 flex flex-col justify-between min-h-[100px] sm:min-h-[104px] text-[#022228] shadow-[0_12px_28px_-10px_rgba(0,0,0,0.45)] transition-transform hover:-translate-y-0.5"
+            style={{
+              background:
+                "linear-gradient(135deg, #dcfce7 0%, #bef264 100%)",
+            }}
           >
-            {dynamicPerf.totalClickedFormatted}
+            <div className="flex items-start justify-between gap-1.5">
+              <div className="min-w-0 flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-1 sm:gap-1.5">
+                <span className="truncate text-[11px] sm:text-[12px] font-semibold text-[#022228]/75">
+                  Opened
+                </span>
+                <span className="inline-flex w-fit items-center px-1.5 sm:px-2 py-0.5 rounded-full text-[9.5px] sm:text-[10px] font-bold bg-[#022228]/12 text-[#022228] whitespace-nowrap">
+                  {dynamicPerf.openRatePct}% Open
+                </span>
+              </div>
+              <span className="flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-full bg-white/90 text-[#022228] shadow-xs">
+                <MailOpen className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              </span>
+            </div>
+
+            <div className="mt-2">
+              <div className="flex items-end justify-between gap-1.5">
+                <div className="text-[20px] sm:text-[26px] font-extrabold tracking-tight leading-none text-[#022228] tabular-nums">
+                  {dynamicPerf.totalOpenedFormatted}
+                </div>
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 64 24"
+                  className="h-4 w-11 sm:h-5 sm:w-14 shrink-0"
+                  fill="none"
+                >
+                  <path
+                    d="M2 18 L14 14 L24 16 L36 9 L48 11 L62 3"
+                    stroke="#022228"
+                    strokeWidth="2.4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                  <circle cx="62" cy="3" r="2.6" fill="#022228" />
+                </svg>
+              </div>
+              <p className="mt-1.5 truncate text-[10px] sm:text-[10.5px] font-medium text-[#022228]/70">
+                WAT/EAT calibrated
+              </p>
+            </div>
           </div>
 
-          <p className="text-[11.5px] font-medium" style={{ color: "#78350f" }}>
-            {dynamicPerf.allTrackedLinks.length} tracked playbooks &amp; booking links
-          </p>
-        </div>
-
-        {/* Card 5: Attributed Revenue & Replies (Rose Orchid Gradient) */}
-        <div
-          data-testid="kpi-email-attributed-revenue"
-          className="p23-bento-card p23-kpi-card-programmes p-5 flex flex-col justify-between min-h-[148px]"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span
-              className="text-[12.5px] font-semibold"
-              style={{ color: "#4a044e" }}
-            >
-              Attributed Revenue
-            </span>
-            <span
-              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold"
-              style={{
-                background: "rgba(192, 38, 211, 0.14)",
-                color: "#701a75",
-              }}
-            >
-              {dynamicPerf.replyRatePct}% Reply
-            </span>
-          </div>
-
+          {/* Card 5: Attributed Revenue (Deep Obsidian-Ink Card + Mini Violet/Mint Bars) */}
           <div
-            className="text-[32px] font-extrabold tracking-tight leading-none my-2 tabular-nums"
-            style={{ color: "#3b0764" }}
+            data-testid="kpi-email-attributed-revenue"
+            className="rounded-[20px] border border-[#c974f4]/30 bg-[#061519] p-3 sm:p-4 flex flex-col justify-between min-h-[100px] sm:min-h-[104px] text-white shadow-[0_14px_30px_-10px_rgba(0,0,0,0.65)] transition-transform hover:-translate-y-0.5"
           >
-            {dynamicPerf.totalRevenueFormatted}
-          </div>
+            <div className="flex items-start justify-between gap-1.5">
+              <div className="min-w-0 flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-1 sm:gap-1.5">
+                <span className="truncate text-[11px] sm:text-[12px] font-semibold text-white/75">
+                  Revenue
+                </span>
+                <span className="inline-flex w-fit items-center px-1.5 sm:px-2 py-0.5 rounded-full text-[9.5px] sm:text-[10px] font-bold bg-[#c974f4]/20 text-[#e0aaff] whitespace-nowrap">
+                  {dynamicPerf.replyRatePct}% Reply
+                </span>
+              </div>
+              <span className="flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-full border border-[#c974f4]/35 bg-[#c974f4]/20 text-[#e0aaff]">
+                <DollarSign className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              </span>
+            </div>
 
-          <p className="text-[11.5px] font-medium" style={{ color: "#701a75" }}>
-            {dynamicPerf.totalConverted} converted deals across 3 engines
-          </p>
+            <div className="mt-2">
+              <div className="flex items-end justify-between gap-1.5">
+                <div className="truncate text-[20px] sm:text-[26px] font-extrabold tracking-tight leading-none text-white tabular-nums">
+                  {dynamicPerf.totalRevenueFormatted}
+                </div>
+                <div
+                  aria-hidden="true"
+                  className="flex items-end gap-0.5 sm:gap-1 h-5 shrink-0"
+                >
+                  {[28, 42, 54, 48, 76, 100].map((h, i) => (
+                    <span
+                      key={i}
+                      className="w-1 sm:w-1.5 rounded-full"
+                      style={{
+                        height: `${h}%`,
+                        backgroundColor:
+                          i === 5
+                            ? "#c974f4"
+                            : i >= 3
+                            ? "#a855f7"
+                            : "rgba(201, 116, 244, 0.28)",
+                      }}
+                    />
+                  ))}
+                </div>
+              </div>
+              <p className="mt-1.5 truncate text-[10px] sm:text-[10.5px] font-medium text-white/55">
+                {dynamicPerf.totalConverted} converted deals
+              </p>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -1074,7 +1162,7 @@ export function EmailAutomationView({
           ===================================================================== */}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div
-          className="inline-flex flex-wrap items-center gap-1.5 p-1.5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs"
+          className="no-scrollbar flex w-full lg:w-auto lg:inline-flex items-center gap-1.5 overflow-x-auto lg:flex-wrap p-1.5 rounded-2xl bg-[#022228]/85 border border-[#294f5d]/75 backdrop-blur-md shadow-sm"
           role="tablist"
           aria-label="Email Automation Workspace Views"
         >
@@ -1116,10 +1204,10 @@ export function EmailAutomationView({
                 aria-selected={isActive}
                 data-testid={`email-tab-${tab.id}`}
                 onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+                className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-2 rounded-xl text-[11.5px] sm:text-xs font-semibold transition-all cursor-pointer ${
                   isActive
-                    ? "bg-[#0b0d14] text-white shadow-xs"
-                    : "text-[#475569] hover:text-[#070b16] hover:bg-slate-100/80"
+                    ? "bg-[#2ae9c9] text-[#022228] font-bold shadow-xs"
+                    : "text-white/65 hover:text-white hover:bg-white/[0.06]"
                 }`}
               >
                 {tab.icon}
@@ -1129,13 +1217,13 @@ export function EmailAutomationView({
           })}
         </div>
 
-        {/* Primary Create Automation CTA when embedded or on any tab */}
-        <div className="flex flex-wrap items-center gap-2">
+        {/* Primary Create Automation CTA when embedded or on desktop */}
+        <div className="hidden sm:flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => handleOpenCreateAutomationModal("ai")}
             data-testid="create-automation-toolbar-btn"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#022228] text-[#2ae9c9] text-xs font-semibold shadow-sm hover:opacity-95 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#0c2a32] border border-[#2ae9c9]/40 text-[#2ae9c9] text-xs font-semibold shadow-sm hover:bg-[#123943] transition-colors cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Create Automation</span>
@@ -1149,78 +1237,80 @@ export function EmailAutomationView({
           ===================================================================== */}
       {activeTab === "workflows" && (
         <div
-          className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_416px] gap-[22px] items-stretch"
+          className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_416px] gap-4 sm:gap-[22px] items-stretch"
           data-testid="social-listening-pattern-automation-list"
         >
           {/* LEFT COLUMN: SOCIAL LISTENING STYLE FILTER BAR + ROUNDED PILL ROW TABLE */}
-          <div className="flex flex-col gap-3.5 min-w-0">
+          <div className="flex flex-col gap-3 min-w-0">
             {/* Filter Bar modeled on SocialListeningFilters */}
-            <div className="flex flex-wrap items-center justify-between gap-2.5 py-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <label className="flex h-9 w-[210px] items-center gap-2 rounded-full bg-white px-3.5 shadow-[0_1px_3px_1px_rgba(0,0,0,0.10),0_1px_2px_rgba(0,0,0,0.14)]">
-                  <Search size={14} className="shrink-0 text-[#09232d]" />
+            <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2 py-0.5">
+              <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 w-full sm:w-auto">
+                <label className="flex h-9 w-full sm:w-[220px] items-center gap-2 rounded-full border border-[#294f5d]/80 bg-[#022228]/85 px-3.5 shadow-sm">
+                  <Search size={14} className="shrink-0 text-[#2ae9c9]" />
                   <input
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     data-testid="email-workflows-search"
-                    className="min-w-0 flex-1 bg-transparent text-xs text-[#09232d] outline-none placeholder:text-[#616263]"
+                    className="min-w-0 flex-1 bg-transparent text-xs text-white outline-none placeholder:text-white/45"
                     placeholder="Search automations or leads..."
                   />
                 </label>
 
-                {(["All", "Active", "Paused", "Draft"] as const).map((st) => {
-                  const isActive = statusFilter === st;
-                  const count =
-                    st === "All"
-                      ? workflows.length
-                      : workflows.filter((w) => w.status === st).length;
-                  return (
-                    <button
-                      key={st}
-                      type="button"
-                      onClick={() => setStatusFilter(st)}
-                      data-testid={`wf-status-filter-${st}`}
-                      className={`inline-flex h-8 items-center gap-1.5 px-3 rounded-[10px] border text-[11px] font-semibold transition-all cursor-pointer ${
-                        isActive
-                          ? "bg-[#09232d] text-white border-[#09232d]"
-                          : "bg-[#f8f8f8] text-[#34373c] border-[#d1d1d1] hover:bg-gray-100"
-                      }`}
-                    >
-                      <span>{st}</span>
-                      <span
-                        className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
+                <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:pb-0 sm:flex-wrap">
+                  {(["All", "Active", "Paused", "Draft"] as const).map((st) => {
+                    const isActive = statusFilter === st;
+                    const count =
+                      st === "All"
+                        ? workflows.length
+                        : workflows.filter((w) => w.status === st).length;
+                    return (
+                      <button
+                        key={st}
+                        type="button"
+                        onClick={() => setStatusFilter(st)}
+                        data-testid={`wf-status-filter-${st}`}
+                        className={`inline-flex h-8 shrink-0 whitespace-nowrap items-center gap-1.5 px-2.5 sm:px-3 rounded-[10px] border text-[11px] font-semibold transition-all cursor-pointer ${
                           isActive
-                            ? "bg-white/20 text-white"
-                            : "bg-black/5 text-[#616263]"
+                            ? "bg-[#2ae9c9] text-[#022228] border-[#2ae9c9]"
+                            : "bg-[#022228]/80 text-white/75 border-[#294f5d]/75 hover:text-white hover:border-[#2ae9c9]/40"
                         }`}
                       >
-                        {count}
-                      </span>
-                    </button>
-                  );
-                })}
+                        <span>{st}</span>
+                        <span
+                          className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
+                            isActive
+                              ? "bg-[#022228]/15 text-[#022228]"
+                              : "bg-white/10 text-white/70"
+                          }`}
+                        >
+                          {count}
+                        </span>
+                      </button>
+                    );
+                  })}
 
-                <select
-                  aria-label="Filter workflows by engine"
-                  value={engineFilter}
-                  onChange={(e) =>
-                    setEngineFilter(
-                      e.target.value as "All engines" | EmailBusinessEngine
-                    )
-                  }
-                  className="h-8 rounded-[10px] border border-[#d1d1d1] bg-[#f8f8f8] px-2.5 text-[11px] font-semibold text-[#34373c]"
-                >
-                  <option value="All engines">All Engines</option>
-                  <option value="B2B Market Entry">B2B Market Entry</option>
-                  <option value="Membership">Membership</option>
-                  <option value="Paid Programmes">Paid Programmes</option>
-                </select>
+                  <select
+                    aria-label="Filter workflows by engine"
+                    value={engineFilter}
+                    onChange={(e) =>
+                      setEngineFilter(
+                        e.target.value as "All engines" | EmailBusinessEngine
+                      )
+                    }
+                    className="h-8 shrink-0 rounded-[10px] border border-[#294f5d]/75 bg-[#022228]/85 px-2.5 text-[11px] font-semibold text-white"
+                  >
+                    <option value="All engines">All Engines</option>
+                    <option value="B2B Market Entry">B2B Market Entry</option>
+                    <option value="Membership">Membership</option>
+                    <option value="Paid Programmes">Paid Programmes</option>
+                  </select>
+                </div>
               </div>
 
               <button
                 type="button"
                 onClick={() => handleOpenCreateAutomationModal("ai")}
-                className="se-primary flex h-8 shrink-0 items-center gap-1.5 rounded-[10px] border border-[#d1d1d1] bg-[#09232d] px-3.5 text-[11px] font-semibold text-white transition-colors hover:bg-[#0f3340] cursor-pointer"
+                className="se-primary hidden sm:flex h-8 shrink-0 items-center gap-1.5 rounded-[10px] border border-[#d1d1d1] bg-[#09232d] px-3.5 text-[11px] font-semibold text-white transition-colors hover:bg-[#0f3340] cursor-pointer"
               >
                 <Sparkles size={13} className="text-[#2ae9c9]" />
                 <span>Create Automation</span>
@@ -1229,10 +1319,105 @@ export function EmailAutomationView({
 
             {/* Social Listening Surface Table Container */}
             <section
-              className="se-surface flex flex-1 min-h-0 flex-col rounded-[30px] bg-white p-3 shadow-[0_8px_12px_6px_rgba(0,0,0,0.12),0_4px_4px_rgba(0,0,0,0.22)] overflow-hidden"
+              className="se-surface flex flex-1 min-h-0 flex-col rounded-[24px] sm:rounded-[30px] bg-white p-2.5 sm:p-3 shadow-[0_8px_12px_6px_rgba(0,0,0,0.12),0_4px_4px_rgba(0,0,0,0.22)] overflow-hidden"
               data-testid="email-workflows-table-card"
             >
-              <div className="overflow-x-auto pr-1">
+              {/* Mobile / PWA stacked workflow cards (zero horizontal clipping) */}
+              <div className="flex flex-col gap-2 md:hidden">
+                {filteredWorkflows.map((wf) => {
+                  const isActive = selectedWorkflow?.id === wf.id;
+                  const trigSpec = TRIGGER_CONFIG_SPECS[wf.trigger];
+                  return (
+                    <div
+                      key={wf.id}
+                      onClick={() => handleSelectWorkflow(wf)}
+                      className={`rounded-[18px] p-3 transition-all cursor-pointer border ${
+                        isActive
+                          ? "bg-[#09232d] text-white border-[#2ae9c9]/40 shadow-md"
+                          : "bg-[#f8fafb] text-[#09232d] border-slate-200/80"
+                      }`}
+                    >
+                      <div className="flex items-start gap-2.5">
+                        <span
+                          className={`grid size-8 shrink-0 place-items-center rounded-xl mt-0.5 ${
+                            isActive
+                              ? "bg-[#2ae9c9] text-[#022228]"
+                              : "bg-[#09232d] text-[#2ae9c9]"
+                          }`}
+                        >
+                          <Mail className="w-4 h-4" />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-1.5 mb-1">
+                            <StatusPill status={wf.status} activeRow={isActive} />
+                            <EngineBadge engine={wf.engine} activeRow={isActive} />
+                            <span
+                              className={`text-[10px] font-semibold ${
+                                isActive ? "text-white/70" : "text-slate-500"
+                              }`}
+                            >
+                              {wf.steps.length} {wf.steps.length === 1 ? "step" : "steps"}
+                            </span>
+                          </div>
+                          <p
+                            className={`text-[13px] font-bold leading-snug ${
+                              isActive ? "text-white" : "text-[#09232d]"
+                            }`}
+                          >
+                            {wf.name}
+                          </p>
+                          <p
+                            className={`mt-0.5 text-[11px] leading-snug ${
+                              isActive ? "text-white/70" : "text-slate-500"
+                            }`}
+                          >
+                            Trigger: {trigSpec.name}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div
+                        className={`mt-2.5 pt-2 border-t flex items-center justify-between gap-2 text-[11px] ${
+                          isActive ? "border-white/10" : "border-slate-200/80"
+                        }`}
+                      >
+                        <div className="flex items-center gap-3 tabular-nums">
+                          <span>
+                            <strong className={isActive ? "text-white" : "text-[#09232d]"}>
+                              {wf.sentCount.toLocaleString()}
+                            </strong>{" "}
+                            <span className={isActive ? "text-white/60" : "text-slate-500"}>sent</span>
+                          </span>
+                          <span>
+                            <strong className={isActive ? "text-[#2ae9c9]" : "text-[#0d9488]"}>
+                              {wf.openRatePct}%
+                            </strong>{" "}
+                            <span className={isActive ? "text-white/60" : "text-slate-500"}>open</span>
+                          </span>
+                          <span>
+                            <strong className={isActive ? "text-white" : "text-[#09232d]"}>
+                              {wf.clickRatePct}%
+                            </strong>{" "}
+                            <span className={isActive ? "text-white/60" : "text-slate-500"}>CTR</span>
+                          </span>
+                        </div>
+                        <ChevronRight
+                          size={15}
+                          className={isActive ? "text-[#2ae9c9]" : "text-slate-400"}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+                {filteredWorkflows.length === 0 && (
+                  <p className="py-8 text-center text-xs text-slate-500">
+                    No automations match your current filters.
+                  </p>
+                )}
+              </div>
+
+              {/* Desktop multi-column table */}
+              <div className="hidden md:block overflow-x-auto pr-1">
                 <table className="se-table w-full min-w-[820px] border-separate border-spacing-y-2">
                   <thead className="sticky top-0 z-10 bg-white">
                     <tr className="text-[10px] font-bold uppercase tracking-wider text-[#333333]">
@@ -1564,10 +1749,10 @@ export function EmailAutomationView({
             </section>
           </div>
 
-          {/* RIGHT COLUMN: SOCIAL LISTENING STYLE DETAIL ASIDE (Dark #0b242e Top Card + Sequence Steps & Link Performance) */}
+          {/* RIGHT COLUMN: SOCIAL LISTENING STYLE DETAIL ASIDE (Desktop side panel; hidden on mobile/PWA by default and opened as a popup on tap) */}
           {selectedWorkflow && (
             <aside
-              className="se-surface flex h-full min-h-0 flex-col overflow-hidden rounded-[30px] bg-white shadow-[0_8px_12px_6px_rgba(0,0,0,0.15),0_4px_4px_rgba(0,0,0,0.3)]"
+              className="se-surface hidden xl:flex h-full min-h-0 flex-col overflow-hidden rounded-[30px] bg-white shadow-[0_8px_12px_6px_rgba(0,0,0,0.15),0_4px_4px_rgba(0,0,0,0.3)]"
               data-testid="workflow-sequence-inspector"
             >
               {/* Dark Header Banner Modeled After SocialOpportunityDetail */}
@@ -1767,6 +1952,211 @@ export function EmailAutomationView({
                 </button>
               </div>
             </aside>
+          )}
+
+          {/* MOBILE / PWA DETAIL INSPECTOR SHEET (swipe-up BottomSheet with grab handle & X button, dark background preserved) */}
+          {selectedWorkflow && (
+            <BottomSheet
+              open={mobileInspectorOpen}
+              onClose={() => setMobileInspectorOpen(false)}
+              title={selectedWorkflow.name}
+              footer={
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileInspectorOpen(false);
+                      setActiveTab("template-studio");
+                    }}
+                    className="p23-btn-primary flex-1 !h-10 !text-[12px]"
+                  >
+                    Template Editor
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileInspectorOpen(false);
+                      handleOpenEditSettingsModal(selectedWorkflow);
+                    }}
+                    className="p23-btn-ghost !h-10 !px-3.5 !text-[12px]"
+                  >
+                    Edit Prospect
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDuplicateWorkflow(selectedWorkflow)}
+                    title="Duplicate Workflow"
+                    aria-label="Duplicate workflow"
+                    className="p23-btn-ghost !h-10 !w-10 shrink-0 !p-0"
+                  >
+                    <Copy className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              }
+            >
+              <div className="space-y-4">
+                {/* Status, Engine, Trigger & Open Rate Gauge */}
+                <div className="flex items-start justify-between gap-3 rounded-2xl border border-[#294f5d]/70 bg-[#022228]/90 p-3.5">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-[#2ae9c9]">
+                        {selectedWorkflow.engine}
+                      </span>
+                      <StatusPill status={selectedWorkflow.status} activeRow />
+                    </div>
+                    <p className="mt-1.5 text-[11.5px] text-white/70">
+                      Trigger:{" "}
+                      <strong className="text-white/95">
+                        {TRIGGER_CONFIG_SPECS[selectedWorkflow.trigger].name}
+                      </strong>
+                    </p>
+                  </div>
+                  <div className="shrink-0">
+                    <AutomationScoreGauge
+                      score={selectedWorkflow.openRatePct}
+                      dark
+                    />
+                  </div>
+                </div>
+
+                {/* Telemetry Strip */}
+                <div className="grid grid-cols-4 gap-2 rounded-2xl border border-white/[0.08] bg-[#022228]/90 p-3 text-center">
+                  <div>
+                    <span className="block text-[9.5px] font-semibold uppercase tracking-wide text-white/50">
+                      Sent
+                    </span>
+                    <span className="mt-0.5 block text-[13px] font-bold text-white tabular-nums">
+                      {selectedWorkflow.sentCount.toLocaleString("en-US")}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="block text-[9.5px] font-semibold uppercase tracking-wide text-white/50">
+                      Delivered
+                    </span>
+                    <span className="mt-0.5 block text-[13px] font-bold text-[#2ae9c9] tabular-nums">
+                      {selectedWorkflow.deliveredRatePct}%
+                    </span>
+                  </div>
+                  <div>
+                    <span className="block text-[9.5px] font-semibold uppercase tracking-wide text-white/50">
+                      Opened
+                    </span>
+                    <span className="mt-0.5 block text-[13px] font-bold text-white tabular-nums">
+                      {selectedWorkflow.openRatePct}%
+                    </span>
+                  </div>
+                  <div>
+                    <span className="block text-[9.5px] font-semibold uppercase tracking-wide text-white/50">
+                      Link CTR
+                    </span>
+                    <span className="mt-0.5 block text-[13px] font-bold text-[#b8f78e] tabular-nums">
+                      {selectedWorkflow.clickRatePct}%
+                    </span>
+                  </div>
+                </div>
+
+                {/* Lead Prospect & Campaign/Tone */}
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div className="rounded-2xl border border-white/[0.08] bg-[#022228]/70 p-3">
+                    <span className="p23-m-field-label block">Lead Prospect</span>
+                    <p className="mt-1 truncate text-[12.5px] font-bold text-white">
+                      {selectedWorkflow.prospectName ?? "Chidi Nwosu"}
+                    </p>
+                    <p className="truncate text-[11px] text-white/55">
+                      {selectedWorkflow.prospectCompany ?? "TechGlobal Ltd"}
+                    </p>
+                  </div>
+                  <div className="rounded-2xl border border-white/[0.08] bg-[#022228]/70 p-3">
+                    <span className="p23-m-field-label block">Campaign &amp; Tone</span>
+                    <p className="mt-1 truncate text-[12.5px] font-bold text-white">
+                      {AI_TONE_SPECS[selectedWorkflow.tone].name.split(" ")[0]}{" "}
+                      Vibe
+                    </p>
+                    <p className="truncate text-[11px] text-white/55">
+                      {selectedWorkflow.linkedCampaignName ??
+                        selectedWorkflow.sendWindow}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Sequence Steps */}
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="p23-m-label">
+                      Sequence Steps ({selectedWorkflow.steps.length})
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleAddSequenceStepToWorkflow(selectedWorkflow)
+                      }
+                      className="inline-flex items-center gap-1 text-xs font-bold text-[#2ae9c9] cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Add Step</span>
+                    </button>
+                  </div>
+
+                  {selectedWorkflow.steps.map((step) => {
+                    const isStepActive = selectedStep?.id === step.id;
+                    return (
+                      <div
+                        key={step.id}
+                        onClick={() => setSelectedStepId(step.id)}
+                        className={`rounded-2xl border p-3 transition-all cursor-pointer ${
+                          isStepActive
+                            ? "border-[#2ae9c9]/60 bg-[#2ae9c9]/10"
+                            : "border-white/[0.08] bg-white/[0.04]"
+                        }`}
+                      >
+                        <div className="mb-1 flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-white">
+                            <Clock className="w-3 h-3 text-[#2ae9c9]" />
+                            Step {step.stepNumber} · {step.delayLabel}
+                          </span>
+                          <span className="text-[10px] font-semibold text-[#2ae9c9] tabular-nums">
+                            {step.openRatePct}% open · {step.clickRatePct}% click
+                          </span>
+                        </div>
+                        <p className="truncate text-xs font-semibold text-white">
+                          {step.subject}
+                        </p>
+                        <p className="mt-0.5 line-clamp-2 text-[11px] text-white/60">
+                          {step.body}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Tracked Links */}
+                {(selectedWorkflow.trackedLinks ?? []).length > 0 && (
+                  <div className="space-y-2 border-t border-white/10 pt-3">
+                    <span className="p23-m-label block">
+                      Link Performance (Clicks)
+                    </span>
+                    {(selectedWorkflow.trackedLinks ?? []).map((lnk) => (
+                      <div
+                        key={lnk.id}
+                        className="flex items-center justify-between gap-2 rounded-xl border border-white/[0.06] bg-white/[0.04] px-3 py-2.5 text-[11.5px]"
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate font-semibold text-white">
+                            {lnk.label}
+                          </p>
+                          <p className="truncate text-[10px] text-white/50">
+                            {lnk.url}
+                          </p>
+                        </div>
+                        <span className="shrink-0 font-bold text-[#2ae9c9] tabular-nums">
+                          {lnk.clicks} clicks
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </BottomSheet>
           )}
         </div>
       )}
@@ -2559,13 +2949,17 @@ export function EmailAutomationView({
           ===================================================================== */}
       {editSettingsWorkflowId && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
+          className="fixed inset-0 z-[10055] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
           role="dialog"
           aria-modal="true"
           aria-label="Edit Prospect Details & Workflow Settings"
           data-testid="edit-workflow-settings-modal"
+          onClick={() => setEditSettingsWorkflowId(null)}
         >
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-[26px] max-w-lg w-full max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain p-5 sm:p-6 shadow-2xl border border-slate-200 space-y-4"
+          >
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <h2 className="text-base font-bold text-[#070b16]">
                 Edit Prospect Details &amp; Workflow Settings
@@ -2573,6 +2967,7 @@ export function EmailAutomationView({
               <button
                 type="button"
                 onClick={() => setEditSettingsWorkflowId(null)}
+                aria-label="Close"
                 className="p-1.5 rounded-full hover:bg-slate-100 text-slate-500 cursor-pointer"
               >
                 <X className="w-4 h-4" />
@@ -2594,7 +2989,7 @@ export function EmailAutomationView({
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
                     Primary Prospect Name
@@ -2620,7 +3015,7 @@ export function EmailAutomationView({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
                     Prospect Email
@@ -2672,13 +3067,17 @@ export function EmailAutomationView({
           ===================================================================== */}
       {createModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-xs p-4"
+          className="fixed inset-0 z-[10055] flex items-center justify-center bg-black/65 backdrop-blur-sm p-4"
           role="dialog"
           aria-modal="true"
           aria-label="Create AI Email Automation"
           data-testid="ai-automation-create-modal"
+          onClick={() => setCreateModalOpen(false)}
         >
-          <div className="bg-white rounded-3xl max-w-4xl w-full p-6 shadow-2xl border border-slate-200 max-h-[92vh] overflow-y-auto">
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-[26px] max-w-4xl w-full p-4 sm:p-6 shadow-2xl border border-slate-200 max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain"
+          >
             <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-xl bg-[#022228] text-[#2ae9c9] flex items-center justify-center">
@@ -3177,6 +3576,7 @@ export function EmailAutomationView({
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }

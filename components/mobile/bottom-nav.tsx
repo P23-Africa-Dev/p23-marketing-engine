@@ -39,7 +39,7 @@ export function BottomNav() {
   }, [router]);
 
   return (
-    <nav aria-label="Main" className="fixed bottom-0 left-0 right-0 z-[45] select-none pb-[env(safe-area-inset-bottom)]">
+    <nav aria-label="Main" className="fixed bottom-0 left-0 right-0 z-[35] select-none pb-[env(safe-area-inset-bottom)]">
       <div className="relative mx-auto h-[100px] w-full max-w-md">
         <svg
           className="absolute inset-0 h-full w-full"

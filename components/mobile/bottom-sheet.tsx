@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, type PanInfo } from "framer-motion";
+import { X } from "lucide-react";
 import { DiscardChangesModal } from "@/components/mobile/discard-changes-modal";
 
 type BottomSheetProps = {
@@ -19,14 +20,15 @@ type BottomSheetProps = {
   /**
    * Explicitly mark whether a form inside this sheet has unsaved edits.
    * When omitted, BottomSheet automatically tracks input/change events inside
-   * its body and prompts before closing on backdrop click / Escape / swipe.
+   * its body and prompts before closing on backdrop click / Escape / swipe / X.
    */
   dirty?: boolean;
 };
 
 /**
- * Bottom sheet (Factory SwipeableSheet pattern, web colours): dark ink panel,
- * rounded-t-3xl, white/10 top border, small grab handle, swipe down to close.
+ * Bottom sheet (PWA swipe-up modal pattern): slides up from the bottom,
+ * rounded-t-3xl, top grab handle with drag-down to close, close X button,
+ * and unsaved-changes / confirmation-lock guards.
  */
 export function BottomSheet({
   open,
@@ -95,7 +97,7 @@ export function BottomSheet({
 
   function handleDragEnd(_: unknown, info: PanInfo) {
     if (isConfirm) return;
-    if (info.offset.y > 120 || info.velocity.y > 600) {
+    if (info.offset.y > 100 || info.velocity.y > 500) {
       requestDismiss();
     }
   }
@@ -134,7 +136,7 @@ export function BottomSheet({
               role={isConfirm ? "alertdialog" : "dialog"}
               aria-modal="true"
               aria-label={title}
-              className="relative z-10 flex max-h-[90vh] w-full max-w-md flex-col rounded-t-3xl border-t border-white/10 bg-[#081e24] px-6 pt-3"
+              className="relative z-10 flex max-h-[90dvh] w-full max-w-md flex-col rounded-t-3xl border-t border-white/10 bg-[#081e24] px-6 pt-3 shadow-[0_-16px_48px_-12px_rgba(0,0,0,0.75)]"
               initial={{ y: "100%" }}
               animate={shaking ? { y: [0, -6, 0, -4, 0] } : { y: 0 }}
               exit={{ y: "100%" }}
@@ -150,9 +152,23 @@ export function BottomSheet({
               {isConfirm ? (
                 <div className="mb-3" />
               ) : (
-                <div className="mx-auto mb-4 h-1 w-10 shrink-0 rounded-full bg-white/20" />
+                <div className="mx-auto mb-3.5 h-1.5 w-11 shrink-0 cursor-grab rounded-full bg-white/25 active:cursor-grabbing" />
               )}
-              <h3 className="mb-5 text-lg font-bold text-white">{title}</h3>
+
+              <div className="mb-4 flex items-center justify-between gap-3">
+                <h3 className="min-w-0 truncate text-lg font-bold text-white">{title}</h3>
+                {!isConfirm ? (
+                  <button
+                    type="button"
+                    onClick={requestDismiss}
+                    aria-label="Close modal"
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[0.06] text-white/75 transition hover:bg-white/15 hover:text-white cursor-pointer"
+                  >
+                    <X size={15} />
+                  </button>
+                ) : null}
+              </div>
+
               <div
                 className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-4"
                 onPointerDownCapture={(e) => e.stopPropagation()}
@@ -161,8 +177,9 @@ export function BottomSheet({
               >
                 {children}
               </div>
+
               {footer ? (
-                <div className="pb-[max(2rem,env(safe-area-inset-bottom))] pt-3">{footer}</div>
+                <div className="pb-[max(1.75rem,env(safe-area-inset-bottom))] pt-3">{footer}</div>
               ) : (
                 <div className="pb-[max(1.5rem,env(safe-area-inset-bottom))]" />
               )}

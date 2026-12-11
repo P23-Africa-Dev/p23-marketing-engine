@@ -239,16 +239,121 @@ export function PwaModalGuard() {
       }
     }
 
+    // Drag-down-to-close gesture on the top handle/header zone of any non-BottomSheet,
+    // non-confirmation modal in the PWA (respects the dirty-form guard!).
+    let dragState: {
+      overlay: HTMLElement;
+      card: HTMLElement;
+      startY: number;
+      currentDy: number;
+      active: boolean;
+    } | null = null;
+
+    function onPointerDown(event: PointerEvent) {
+      if (event.button !== 0 || bypassRef.current) return;
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      // Don't hijack taps on buttons, inputs, links, or selects
+      if (target.closest("button, a, input, textarea, select, label")) return;
+
+      const overlay = findModalOverlay(target);
+      if (!overlay || isConfirmationOverlay(overlay)) return;
+
+      const card = findDialogCard(overlay);
+      if (!card || !card.contains(target)) return;
+
+      // Only initiate swipe-down from the top 84px handle/header zone (or when scrolled to top)
+      const rect = card.getBoundingClientRect();
+      const inTopZone = event.clientY - rect.top <= 84;
+      if (!inTopZone || card.scrollTop > 2) return;
+
+      dragState = { overlay, card, startY: event.clientY, currentDy: 0, active: false };
+    }
+
+    function onPointerMove(event: PointerEvent) {
+      if (!dragState) return;
+      const dy = event.clientY - dragState.startY;
+      if (dy <= 6 && !dragState.active) return;
+      dragState.active = true;
+      dragState.currentDy = Math.max(0, dy);
+      dragState.card.style.transition = "none";
+      dragState.card.style.transform = `translateY(${dragState.currentDy}px)`;
+    }
+
+    function dismissOverlay(overlay: HTMLElement) {
+      // Try clicking the backdrop or close button, or dispatching Escape
+      const backdrop = overlay.querySelector<HTMLElement>(":scope > div.fixed") ?? overlay;
+      const closeBtn = overlay.querySelector<HTMLElement>("button[aria-label*='Close' i], button[aria-label*='close' i]");
+
+      const runDismiss = () => {
+        if (closeBtn && document.contains(closeBtn)) {
+          closeBtn.click();
+        } else if (backdrop && document.contains(backdrop)) {
+          backdrop.click();
+        } else {
+          window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+        }
+      };
+
+      if (isFormOverlay(overlay) && dirtyOverlaysRef.current.has(overlay)) {
+        pendingOverlayRef.current = overlay;
+        pendingDismissRef.current = runDismiss;
+        setDiscardOpen(true);
+        return;
+      }
+
+      bypassRef.current = true;
+      try {
+        runDismiss();
+      } finally {
+        window.setTimeout(() => {
+          bypassRef.current = false;
+        }, 50);
+      }
+    }
+
+    function endDrag() {
+      if (!dragState) return;
+      const { overlay, card, currentDy, active } = dragState;
+      dragState = null;
+      if (!active) return;
+
+      if (currentDy > 95) {
+        card.style.transition = "transform 160ms ease-out";
+        card.style.transform = "translateY(0)";
+        window.setTimeout(() => {
+          card.style.transition = "";
+          card.style.transform = "";
+        }, 180);
+        dismissOverlay(overlay);
+      } else {
+        card.style.transition = "transform 200ms cubic-bezier(0.22, 1, 0.36, 1)";
+        card.style.transform = "translateY(0)";
+        window.setTimeout(() => {
+          card.style.transition = "";
+          card.style.transform = "";
+        }, 220);
+      }
+    }
+
     document.addEventListener("input", markDirty, true);
     document.addEventListener("change", markDirty, true);
     document.addEventListener("click", onClickCapture, true);
     window.addEventListener("keydown", onKeyDownCapture, true);
+    document.addEventListener("pointerdown", onPointerDown, true);
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
+    window.addEventListener("pointerup", endDrag);
+    window.addEventListener("pointercancel", endDrag);
 
     return () => {
       document.removeEventListener("input", markDirty, true);
       document.removeEventListener("change", markDirty, true);
       document.removeEventListener("click", onClickCapture, true);
       window.removeEventListener("keydown", onKeyDownCapture, true);
+      document.removeEventListener("pointerdown", onPointerDown, true);
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", endDrag);
+      window.removeEventListener("pointercancel", endDrag);
     };
   }, []);
 

@@ -20,6 +20,16 @@
   background: linear-gradient(0deg, #041014 56%, #17586a 123%) !important;
 }
 
+/* Prevent .se-workspace from creating an isolated stacking context inside the
+   PWA that traps z-50+ modals underneath MobileTopBar and BottomNav. */
+.p23-mobile-app .se-workspace {
+  isolation: auto !important;
+  background: transparent !important;
+}
+.p23-mobile-app .se-workspace::before {
+  display: none !important;
+}
+
 .p23-mobile-app {
   color: #ffffff;
   color-scheme: dark;
@@ -181,11 +191,82 @@ html.p23-has-bottom-nav .p23-install-banner {
   caret-color: #fafafa;
 }
 
-/* Web revenue modals: fit and scroll on a phone. */
-.p23-m-modal-host [role="dialog"] > div {
-  max-height: calc(100dvh - 2rem);
+/* Unified PWA bottom-sheet modal layout — applies ONLY inside the mobile PWA (never desktop/web).
+   Makes every non-confirmation modal slide up from the bottom with rounded top corners
+   and a top grab handle while preserving each modal's original background color. */
+@keyframes p23-sheet-slide-up {
+  from {
+    transform: translateY(36px);
+    opacity: 0.7;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+html.p23-has-bottom-nav div.fixed[role="dialog"]:not([data-pwa-modal="confirm"]):not([data-pwa-guard-modal="true"]) {
+  display: flex !important;
+  align-items: flex-end !important;
+  justify-content: center !important;
+  padding: 0 !important;
+}
+
+html.p23-has-bottom-nav div.fixed[role="dialog"]:not([data-pwa-modal="confirm"]):not([data-pwa-guard-modal="true"]) > div:not(.fixed) {
+  border-radius: 24px 24px 0 0 !important;
+  max-height: 90dvh !important;
+  max-width: 28rem !important;
+  width: 100% !important;
+  margin: 0 !important;
   overflow-y: auto;
   overscroll-behavior: contain;
+  padding-bottom: max(1.5rem, env(safe-area-inset-bottom)) !important;
+  animation: p23-sheet-slide-up 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Grab handle pill at the top of shared web modals when opened in the PWA. */
+html.p23-has-bottom-nav div.fixed[role="dialog"]:not([data-pwa-modal="confirm"]):not([data-pwa-guard-modal="true"]) > div:not(.fixed)::before {
+  content: "";
+  display: block;
+  width: 44px;
+  height: 5px;
+  border-radius: 9999px;
+  background: rgba(148, 163, 184, 0.45);
+  margin: -6px auto 14px auto;
+  cursor: grab;
+}
+
+/* Modal containers where the inner card carries role="dialog" (excluding BottomSheet
+   which already renders its own grab handle & framer-motion slide-up, and excluding
+   confirmation modals which stay centered). */
+html.p23-has-bottom-nav div.fixed:not([data-pwa-sheet="true"]):not([data-pwa-modal="confirm"]):not([data-pwa-guard-modal="true"]):has(> [role="dialog"]) {
+  display: flex !important;
+  align-items: flex-end !important;
+  justify-content: center !important;
+  padding: 0 !important;
+}
+
+html.p23-has-bottom-nav div.fixed:not([data-pwa-sheet="true"]):not([data-pwa-modal="confirm"]):not([data-pwa-guard-modal="true"]) > [role="dialog"] {
+  border-radius: 24px 24px 0 0 !important;
+  max-height: 90dvh !important;
+  max-width: 28rem !important;
+  width: 100% !important;
+  margin: 0 !important;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: max(1.5rem, env(safe-area-inset-bottom)) !important;
+  animation: p23-sheet-slide-up 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html.p23-has-bottom-nav div.fixed:not([data-pwa-sheet="true"]):not([data-pwa-modal="confirm"]):not([data-pwa-guard-modal="true"]) > [role="dialog"]::before {
+  content: "";
+  display: block;
+  width: 44px;
+  height: 5px;
+  border-radius: 9999px;
+  background: rgba(148, 163, 184, 0.45);
+  margin: 10px auto 4px auto;
+  cursor: grab;
 }
 
 /* Tactile shake when tapping outside a locked confirmation modal in the PWA. */
