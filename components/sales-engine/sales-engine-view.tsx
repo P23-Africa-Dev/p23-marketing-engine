@@ -457,7 +457,7 @@ function MetricCard({
       }`}
     >
       <div className="flex items-start justify-between">
-        <p className={`text-[14px] font-light leading-[19px] ${active ? "text-white" : "text-[#293e46]"}`}>
+        <p className={`text-[14px] font-normal leading-[19px] ${active ? "text-white" : "text-[#293e46]"}`}>
           {title}
         </p>
         {isInteractive && (
@@ -2653,7 +2653,7 @@ function OutreachCard({
             <p className="truncate text-[14px] font-bold leading-[18px]" title={name}>
               {name}
             </p>
-            <p className="mt-1 line-clamp-2 break-words text-[8px] font-light leading-[10px]">
+            <p className="mt-1 line-clamp-2 break-words text-[8px] font-normal leading-[10px]">
               {channel}: {preview}
             </p>
           </div>
@@ -2670,7 +2670,7 @@ function OutreachCard({
           ) : null}
         </div>
       </div>
-      <p className="ml-[48px] mt-1.5 text-[7px] font-light leading-[9px] text-[#09232d]/80">{time}</p>
+      <p className="ml-[48px] mt-1.5 text-[7px] font-normal leading-[9px] text-[#09232d]/80">{time}</p>
     </article>
   );
 }
@@ -3701,7 +3701,7 @@ function SocialOpportunityDetail({
         </div>
         <SourceBadge sourceIcon={signal.sourceIcon} />
         <p
-          className="mt-3 max-w-[250px] text-[10px] font-light leading-[13px] text-white"
+          className="mt-3 max-w-[250px] text-[10px] font-normal leading-[13px] text-white"
           title={showFullSignal ? undefined : `Full Signal: ${signal.signal}`}
         >
           {showFullSignal ? signal.signal : (signal.summary || signal.description)}
@@ -3731,7 +3731,7 @@ function SocialOpportunityDetail({
             </button>
           )}
         </div>
-        <p className="mt-2 text-[9px] font-light text-[#d0d0d0]">
+        <p className="mt-2 text-[9px] font-normal text-[#d0d0d0]">
           {signal.source} • {postedDateLabel}
           {isFreshSignal(signal.posted_at) ? " • Fresh" : ""}
         </p>
@@ -3761,7 +3761,7 @@ function SocialOpportunityDetail({
               ) : (
                 <p className="text-[10px] font-semibold leading-[12px]">{signal.profile}</p>
               )}
-              <p className="text-[10px] font-light leading-[12px]">{signal.persona}</p>
+              <p className="text-[10px] font-normal leading-[12px]">{signal.persona}</p>
             </div>
           </div>
           <div className="flex items-center gap-2 pl-4">
@@ -3772,7 +3772,7 @@ function SocialOpportunityDetail({
             )}
             <div>
               <p className="text-[10px] font-semibold leading-[12px]">{signal.company}</p>
-              <p className="whitespace-pre-line text-[10px] font-light leading-[12px]">
+              <p className="whitespace-pre-line text-[10px] font-normal leading-[12px]">
                 {signal.location || (isIndividual ? "Individual profile" : "Public profile")}
               </p>
             </div>
@@ -3787,7 +3787,7 @@ function SocialOpportunityDetail({
             </p>
           )}
           {(signal.benefits && signal.benefits.length > 0 ? signal.benefits : signal.reasons).map((item) => (
-            <div key={item} className="flex items-center gap-1.5 py-0.5 text-[10px] font-light leading-[12px]">
+            <div key={item} className="flex items-center gap-1.5 py-0.5 text-[10px] font-normal leading-[12px]">
               <CircleCheck size={17} className="shrink-0 text-[#57c946]" />
               {item}
             </div>
@@ -3809,7 +3809,7 @@ function SocialOpportunityDetail({
               .filter((row): row is [string, string] => row !== null)
               .map(([label, value]) => (
                 <div key={label}>
-                  <p className="text-[10px] font-light leading-[12px]">{label}</p>
+                  <p className="text-[10px] font-normal leading-[12px]">{label}</p>
                   <p className="text-[10px] font-semibold leading-[12px]">{value}</p>
                 </div>
               ))}

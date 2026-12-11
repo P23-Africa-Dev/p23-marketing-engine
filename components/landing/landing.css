@@ -19,7 +19,7 @@
     radial-gradient(640px 420px at -8% 12%, rgba(190, 228, 226, 0.55), transparent 58%),
     var(--se-bg);
   scroll-padding-top: var(--se-header-h);
-  font-family: var(--font-se-sans), "Plus Jakarta Sans", system-ui, sans-serif;
+  font-family: var(--font-sans);
   text-rendering: optimizeLegibility;
 }
 
@@ -279,10 +279,10 @@
 
 .se-hero h1 {
   max-width: 11ch;
-  font-size: clamp(3rem, 6vw, 4.85rem);
+  font-size: clamp(2.75rem, 5.5vw, 4.45rem);
   font-weight: 800;
-  letter-spacing: -0.045em;
-  line-height: 0.98;
+  letter-spacing: -0.025em;
+  line-height: 1.04;
   text-wrap: balance;
 }
 
@@ -650,10 +650,10 @@
 .se-why h2,
 .se-steps h2,
 .se-close h2 {
-  font-size: clamp(2rem, 4vw, 3.15rem);
+  font-size: clamp(1.85rem, 3.7vw, 2.95rem);
   font-weight: 800;
-  letter-spacing: -0.04em;
-  line-height: 1.05;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
   text-wrap: balance;
 }
 
@@ -686,7 +686,7 @@
 .se-module h3 {
   margin-top: 0.9rem;
   font-size: 1.15rem;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.015em;
   font-weight: 700;
 }
 
@@ -740,10 +740,11 @@
 
 .se-module .se-stat {
   margin: 0;
-  font-size: clamp(3.5rem, 6vw, 4.75rem);
-  font-weight: 800;
-  letter-spacing: -0.055em;
-  line-height: 0.9;
+  font-family: var(--font-display);
+  font-size: clamp(3.25rem, 5.5vw, 4.4rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 0.95;
   color: var(--se-primary);
   font-variant-numeric: tabular-nums;
 }

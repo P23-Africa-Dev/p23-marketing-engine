@@ -24,7 +24,7 @@ export function InlineSelect({
       options={options}
       placeholder={placeholder}
       disabled={disabled}
-      className={`h-12.25 w-full pl-4 pr-3 rounded-xl border border-gray-200 text-[10px] font-light text-[#616263] bg-white shadow-[0px_1px_3px_1px_#00000026,0px_1px_2px_0px_#0000004D] cursor-pointer ${className}`}
+      className={`h-12.25 w-full pl-4 pr-3 rounded-xl border border-gray-200 text-[10px] font-normal text-[#616263] bg-white shadow-[0px_1px_3px_1px_#00000026,0px_1px_2px_0px_#0000004D] cursor-pointer ${className}`}
     />
   );
 }
