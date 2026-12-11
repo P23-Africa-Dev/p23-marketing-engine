@@ -2,7 +2,7 @@
 
 import { ApiRequestError } from "./onboarding";
 import { nativeCrmRequest } from "./native-crm";
-import { SALES_ENGINE_API_BASE_URL } from "./sales-engine";
+import { MODULES_API_BASE_URL, MODULES_USE_MARKETING_API } from "@/lib/sales-engine/modules-transport";
 import { updateLead } from "./crm";
 import type { DuplicateCheckResponse } from "./contracts/crm-lead";
 import type { ActivityEvent, CreateActivityPayload } from "./contracts/crm-activity";
@@ -40,6 +40,9 @@ function buildQuery(params: Record<string, string | number | undefined | null>):
  * Real auth (401), RBAC (403), and validation (422) responses are preserved.
  */
 function shouldFallbackToDummy(error: unknown): boolean {
+  // The Marketing Engine API implements every CRM MVP endpoint: never fall
+  // back to demo data there.
+  if (MODULES_USE_MARKETING_API) return false;
   if (error instanceof ApiRequestError) {
     return (
       error.status === 0 ||
@@ -55,7 +58,7 @@ async function withDummyFallback<T>(
   liveCall: () => Promise<T>,
   dummyCall: () => T | Promise<T>,
 ): Promise<T> {
-  if (!SALES_ENGINE_API_BASE_URL) {
+  if (!MODULES_API_BASE_URL) {
     markCrmFallbackActive();
     return await dummyCall();
   }

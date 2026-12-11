@@ -2,7 +2,7 @@
 
 import Button from "@/components/ui/button";
 import Input from "@/components/ui/input";
-import { resetSalesEnginePassword, SalesEngineAuthError, validatePasswordResetToken } from "@/lib/api/sales-engine-native-auth";
+import { PasswordResetError, resetPassword, validateResetLink } from "@/lib/auth/password-reset";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -72,14 +72,14 @@ export default function ResetPasswordForm({ token, email }: ResetPasswordFormPro
             setGlobalError("");
 
             try {
-                await validatePasswordResetToken(token, normalizedEmail);
+                await validateResetLink(token, normalizedEmail);
                 if (mounted) {
                     setIsTokenValid(true);
                 }
             } catch (err) {
                 if (mounted) {
                     setIsTokenValid(false);
-                    if (err instanceof SalesEngineAuthError) {
+                    if (err instanceof PasswordResetError) {
                         setGlobalError(err.message || "This reset link is invalid or has expired.");
                     } else {
                         setGlobalError("Unable to validate reset link. Please try again.");
@@ -106,7 +106,7 @@ export default function ResetPasswordForm({ token, email }: ResetPasswordFormPro
         setLoading(true);
 
         try {
-            const response = await resetSalesEnginePassword({
+            const response = await resetPassword({
                 email: normalizedEmail,
                 token,
                 password: values.password,
@@ -114,9 +114,9 @@ export default function ResetPasswordForm({ token, email }: ResetPasswordFormPro
             });
 
             toast.success(response.message || "Password reset successfully.");
-            router.push(`${response.data.redirect_path || loginPath}?reset=success`);
+            router.push(`${response.redirectPath || loginPath}?reset=success`);
         } catch (err) {
-            if (err instanceof SalesEngineAuthError) {
+            if (err instanceof PasswordResetError) {
                 setGlobalError(err.message);
                 toast.error(err.message);
             } else {

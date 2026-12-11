@@ -1,10 +1,29 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Inbox, Network } from "lucide-react";
+import type { ReactNode } from "react";
+import { ArrowRight, CalendarDays, Download, Inbox, MessagesSquare, Network, type LucideIcon } from "lucide-react";
 import { useLegacyAccess } from "@/components/legacy/legacy-access";
 import { Card, PageHeader, StatCard, timeAgo } from "@/components/legacy/legacy-ui";
 import { useLegacyBrnStats, useLegacyContactStats, useLegacySyncStatus } from "@/hooks/use-legacy";
+import { useLegacyConsultationStats, useLegacyEbookStats, useLegacyEventStats } from "@/hooks/use-legacy-modules";
+
+function OverviewCard({ icon: Icon, title, href, linkLabel, children }: { icon: LucideIcon; title: string; href: string; linkLabel: string; children: ReactNode }) {
+  return (
+    <Card className="p-5">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2 text-[#101828]">
+          <Icon size={18} className="text-[#17586a]" />
+          <h2 className="text-[15px] font-bold">{title}</h2>
+        </div>
+        <Link href={href} className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#17586a] hover:underline">
+          {linkLabel} <ArrowRight size={13} />
+        </Link>
+      </div>
+      <div className="mt-4 grid grid-cols-2 gap-3">{children}</div>
+    </Card>
+  );
+}
 
 const RESOURCE_LABELS: Record<string, string> = {
   events: "Events",
@@ -26,6 +45,9 @@ export default function LegacyOverviewPage() {
   const { user, canReviewApplications } = useLegacyAccess();
   const contacts = useLegacyContactStats(canReviewApplications);
   const brn = useLegacyBrnStats(canReviewApplications);
+  const events = useLegacyEventStats();
+  const ebooks = useLegacyEbookStats();
+  const consultations = useLegacyConsultationStats(canReviewApplications);
   const sync = useLegacySyncStatus();
 
   return (
@@ -34,6 +56,23 @@ export default function LegacyOverviewPage() {
         title="Legacy workspace"
         description={`Everything from the P23 Africa website's control dashboard — Content and Applications — kept in sync. Signed in as ${user.name}.`}
       />
+
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <OverviewCard icon={CalendarDays} title="Events" href="/legacy/events" linkLabel="Open">
+          <StatCard label="Upcoming" value={events.data?.upcoming ?? 0} loading={events.isLoading} />
+          <StatCard label="Bookings" value={events.data?.bookings ?? 0} loading={events.isLoading} />
+        </OverviewCard>
+        <OverviewCard icon={Download} title="Ebook downloads" href="/legacy/ebooks" linkLabel="Open">
+          <StatCard label="Downloads" value={ebooks.data?.total_downloads ?? 0} loading={ebooks.isLoading} />
+          <StatCard label="Emails pending" value={ebooks.data?.sales_book_pending_emails ?? 0} loading={ebooks.isLoading} />
+        </OverviewCard>
+        {canReviewApplications && (
+          <OverviewCard icon={MessagesSquare} title="Consultations" href="/legacy/consultations" linkLabel="Open">
+            <StatCard label="To schedule" value={consultations.data?.paid ?? 0} loading={consultations.isLoading} />
+            <StatCard label="Unread messages" value={consultations.data?.unread_messages ?? 0} loading={consultations.isLoading} />
+          </OverviewCard>
+        )}
+      </div>
 
       {canReviewApplications ? (
         <div className="grid gap-4 md:grid-cols-2">
@@ -73,8 +112,7 @@ export default function LegacyOverviewPage() {
         </div>
       ) : (
         <Card className="p-6 text-[13px] text-[#475467]">
-          Contacts and BRN applications are available to admins and supervisors. More Content sections (events, resource
-          hub, ebooks) are coming to this workspace soon.
+          Contacts, consultations and BRN applications are available to admins and supervisors.
         </Card>
       )}
 

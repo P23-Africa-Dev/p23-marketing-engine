@@ -247,12 +247,12 @@ export const crmHandlers = [
   }),
 
   // Duplicate Review Queue Endpoints
-  http.get("*/admin/crm/duplicates", async () => {
+  http.get("*/crm/duplicates", async () => {
     await withLatency();
     return HttpResponse.json({ success: true, data: getDuplicateReviews() });
   }),
 
-  http.post("*/admin/crm/duplicates/:id/merge", async ({ params }) => {
+  http.post("*/crm/duplicates/:id/merge", async ({ params }) => {
     await withLatency();
     const id = Number(params.id);
     const updated = mergeDuplicateReview(id);
@@ -263,7 +263,7 @@ export const crmHandlers = [
     });
   }),
 
-  http.post("*/admin/crm/duplicates/:id/keep-both", async ({ params }) => {
+  http.post("*/crm/duplicates/:id/keep-both", async ({ params }) => {
     await withLatency();
     const id = Number(params.id);
     const created = keepBothDuplicateReview(id);
@@ -274,7 +274,7 @@ export const crmHandlers = [
     });
   }),
 
-  http.delete("*/admin/crm/duplicates/:id", async ({ params }) => {
+  http.delete("*/crm/duplicates/:id", async ({ params }) => {
     await withLatency();
     const id = Number(params.id);
     resolveDuplicateReview(id);

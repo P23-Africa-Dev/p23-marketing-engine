@@ -101,7 +101,9 @@ export function TablePagination<T>({
   fetching?: boolean;
 }) {
   if (!result) return null;
-  const { current_page: page, last_page: last, total, from, to } = result.meta;
+  const { current_page: page, last_page: last, total, per_page: perPage } = result.meta;
+  const from = result.meta.from ?? (total === 0 ? 0 : (page - 1) * perPage + 1);
+  const to = result.meta.to ?? Math.min(page * perPage, total);
 
   return (
     <div className="flex items-center justify-between mt-4 border-t border-gray-100 pt-4">

@@ -12,6 +12,8 @@ import {
   type MarketingUser,
 } from "@/lib/api/marketing-engine";
 import { isMarketingAuth } from "@/lib/config/auth-provider";
+import { loginUrlWithReturn } from "@/lib/auth/return-to";
+import { clearAuthSession } from "@/lib/auth/session";
 import { legacyKeys, useMarketingMe } from "@/hooks/use-legacy";
 import { ErrorState } from "@/components/ui/error-state";
 import { inputClass, primaryButtonClass } from "./legacy-ui";
@@ -41,6 +43,14 @@ export function LegacyAccessGate({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const onUnauthorized = () => {
+      if (isMarketingAuth) {
+        // The main session itself expired: sign in again and come back to this page.
+        const target = loginUrlWithReturn();
+        clearAuthSession();
+        clearMarketingToken();
+        window.location.href = target;
+        return;
+      }
       clearMarketingToken();
       queryClient.setQueryData(legacyKeys.me(), null);
     };

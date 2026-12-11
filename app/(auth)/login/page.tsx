@@ -2,15 +2,18 @@ import { Suspense } from "react";
 import { AuthModeTabs } from "@/components/auth/auth-mode-tabs";
 import LoginForm from "@/components/forms/login-form";
 import { AUTH_TOKEN_COOKIE } from "@/lib/auth/session";
+import { DEFAULT_APP_PATH, safeReturnPath } from "@/lib/auth/return-to";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
-export default async function LoginPage() {
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string | string[] }> }) {
   const cookieStore = await cookies();
   const token = cookieStore.get(AUTH_TOKEN_COOKIE)?.value;
 
   if (token) {
-    redirect("/sales-engine");
+    // Already signed in: go where the link asked, else the main dashboard.
+    const { next } = await searchParams;
+    redirect(safeReturnPath(Array.isArray(next) ? next[0] : next) ?? DEFAULT_APP_PATH);
   }
 
   return (

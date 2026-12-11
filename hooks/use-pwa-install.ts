@@ -1,63 +1,61 @@
-'use client';
+"use client";
 
-import { useEffect, useState, useRef } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import {
+  clearCapturedInstallPrompt,
+  getCapturedInstallPrompt,
+  subscribeInstallPrompt,
+  wasInstalledThisSession,
+} from "@/lib/pwa/install-prompt-store";
+import { isIosDevice } from "@/lib/pwa/device";
+import { isStandaloneMode } from "@/lib/pwa/standalone";
 
+/**
+ * Install state for the P23 PWA.
+ * - `canPrompt`: the browser offered a native install prompt (Android/Chrome/Edge/Samsung).
+ * - `needsIosInstructions`: iOS Safari, where install is manual (Share → Add to Home Screen).
+ * - `isInstalled`: running as the installed app, or installed during this session.
+ */
 export function usePwaInstall() {
-  const [canInstall, setCanInstall] = useState(false);
-  const [isInstalled, setIsInstalled] = useState(false);
-  const deferredPrompt = useRef<Event | null>(null);
+  const prompt = useSyncExternalStore(
+    subscribeInstallPrompt,
+    getCapturedInstallPrompt,
+    () => null,
+  );
+  const installedNow = useSyncExternalStore(
+    subscribeInstallPrompt,
+    wasInstalledThisSession,
+    () => false,
+  );
+
+  const [env, setEnv] = useState({ standalone: false, ios: false, ready: false });
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-
-    // Check if already in standalone mode (installed)
-    const isStandalone = window.matchMedia('(display-mode: standalone)').matches 
-      || !!(navigator as unknown as { standalone?: boolean }).standalone
-      || document.referrer.includes('android-app://');
-    
-    setTimeout(() => setIsInstalled(isStandalone), 0);
-
-    const handleBeforeInstallPrompt = (e: Event) => {
-      // Prevent standard browser install prompts
-      e.preventDefault();
-      // Store event
-      deferredPrompt.current = e;
-      setCanInstall(true);
-    };
-
-    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-
-    const handleAppInstalled = () => {
-      setIsInstalled(true);
-      setCanInstall(false);
-      deferredPrompt.current = null;
-    };
-
-    window.addEventListener('appinstalled', handleAppInstalled);
-
-    return () => {
-      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-      window.removeEventListener('appinstalled', handleAppInstalled);
-    };
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- read browser-only install state after mount
+    setEnv({ standalone: isStandaloneMode(), ios: isIosDevice(), ready: true });
   }, []);
 
-  const promptInstall = async () => {
-    if (!deferredPrompt.current) return false;
-    
+  const promptInstall = useCallback(async (): Promise<boolean> => {
+    const event = getCapturedInstallPrompt();
+    if (!event) return false;
     try {
-      const promptEvent = deferredPrompt.current as unknown as { 
-        prompt: () => void; 
-        userChoice: Promise<{ outcome: string }>; 
-      };
-      promptEvent.prompt();
-      const { outcome } = await promptEvent.userChoice;
-      deferredPrompt.current = null;
-      setCanInstall(false);
-      return outcome === 'accepted';
+      await event.prompt();
+      const { outcome } = await event.userChoice;
+      clearCapturedInstallPrompt();
+      return outcome === "accepted";
     } catch {
       return false;
     }
-  };
+  }, []);
 
-  return { canInstall, promptInstall, isInstalled };
+  const isInstalled = env.standalone || installedNow;
+
+  return {
+    ready: env.ready,
+    isInstalled,
+    isIos: env.ios,
+    canPrompt: Boolean(prompt) && !isInstalled,
+    needsIosInstructions: env.ios && !isInstalled,
+    promptInstall,
+  };
 }

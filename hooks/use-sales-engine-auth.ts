@@ -2,7 +2,8 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ensureSalesEngineSession } from "@/lib/api/sales-engine";
-import { clearSalesEngineSession, getSalesEngineOrgId, getSalesEngineToken } from "@/lib/sales-engine/session";
+import { clearSalesEngineSession } from "@/lib/sales-engine/session";
+import { getModulesOrgId, getModulesToken } from "@/lib/sales-engine/modules-transport";
 import { clearAuthSession } from "@/lib/auth/session";
 import { useAuthStore } from "@/store/auth";
 
@@ -19,12 +20,12 @@ export function useSalesEngineAuth() {
   const userId = useAuthStore((state) => state.user?.id);
 
   return useQuery({
-    queryKey: [...SALES_ENGINE_AUTH_KEY, userId, getSalesEngineOrgId()],
+    queryKey: [...SALES_ENGINE_AUTH_KEY, userId, getModulesOrgId()],
     queryFn: async (): Promise<string> => {
-      if (!getSalesEngineToken()) {
+      if (!getModulesToken()) {
         await ensureSalesEngineSession();
       }
-      const token = getSalesEngineToken();
+      const token = getModulesToken();
       if (!token) {
         throw new Error("Could not connect to Sales Engine.");
       }

@@ -23,6 +23,7 @@ import {
   FileSpreadsheet,
   Sparkles,
   Archive,
+  Smartphone,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils/sample";
@@ -32,6 +33,13 @@ import { useCurrentUser } from "@/hooks/use-current-user";
 import { useP23Theme } from "@/components/providers/theme-provider";
 import { isFeatureEnabled, type FeatureFlagKey } from "@/lib/config/feature-flags";
 import { P23BrandMark } from "@/components/brand/p23-brand-mark";
+import { setViewPreference } from "@/lib/pwa/view-preference";
+import { classifyDevice } from "@/lib/pwa/device";
+
+/** Phones/tablets only — the mobile drawer renders client-side, so no hydration mismatch. */
+function isTouchDevice(): boolean {
+  return typeof navigator !== "undefined" && classifyDevice(navigator.userAgent) !== "desktop";
+}
 import { NavItemIcon, type NavIconName } from "./nav-icons";
 import { CommandPaletteModal } from "./command-palette";
 
@@ -61,7 +69,7 @@ const RECENT_NOTIFICATIONS = [
   { id: "n4", title: "Duplicate collision detected", detail: "Phone match in review queue · 1h ago", badge: "Review", href: "/duplicates" },
 ];
 
-export function Navbar() {
+export function Navbar({ inMobileApp = false }: { inMobileApp?: boolean } = {}) {
   const pathname = usePathname();
   const router = useRouter();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -150,7 +158,9 @@ export function Navbar() {
   return (
     <>
       <header
-        className="sticky top-0 z-50 w-full backdrop-blur-md transition-colors bg-[#081e24]/95 border-b border-white/[0.08]"
+        className={`sticky top-0 z-50 w-full backdrop-blur-md transition-colors bg-[#081e24]/95 border-b border-white/[0.08] ${
+          inMobileApp ? "pt-[env(safe-area-inset-top)]" : ""
+        }`}
       >
       <nav
         className="w-full max-w-[1640px] mx-auto px-4 sm:px-6 lg:px-10 py-3.5 flex items-center justify-between gap-4 relative"
@@ -506,6 +516,8 @@ export function Navbar() {
                         ? pathname === "/dashboard"
                         : item.href === "/crm"
                         ? pathname.startsWith("/crm") || pathname.startsWith("/duplicates")
+                        : item.href === "/campaigns"
+                        ? pathname.startsWith("/campaigns") || pathname.startsWith("/email-automation")
                         : pathname.startsWith(item.href);
                     return (
                       <Link
@@ -580,6 +592,20 @@ export function Navbar() {
                     <Settings size={15} />
                     <span>Settings</span>
                   </Link>
+                  {/* Phones only: switch back to the mobile app after "View desktop site". */}
+                  {!inMobileApp && isTouchDevice() ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsMobileMenuOpen(false);
+                      setViewPreference("mobile");
+                    }}
+                    className="sm:hidden w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs font-semibold opacity-80 hover:opacity-100 hover:bg-current/5 transition-colors"
+                  >
+                    <Smartphone size={15} />
+                    <span>Open mobile app</span>
+                  </button>
+                  ) : null}
                   <button
                     type="button"
                     onClick={() => {

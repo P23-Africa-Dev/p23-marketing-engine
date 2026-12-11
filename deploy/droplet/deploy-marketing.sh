@@ -28,6 +28,7 @@ set -euo pipefail
 cd /opt/factory
 sed -i "s|registry.digitalocean.com/factory-reg/marketing-api:[A-Za-z0-9_.-]*|${IMAGE}|g" docker-compose.yml
 docker compose up -d --force-recreate --no-deps marketing-php marketing-queue marketing-scheduler
+if docker compose config --services | grep -qx marketing-engine-queue; then docker compose up -d --force-recreate --no-deps marketing-engine-queue; else echo 'marketing-engine-queue is not in the compose file yet (see deploy/droplet/README.md)'; fi
 docker compose up -d --force-recreate --no-deps marketing-nginx
 for i in \$(seq 1 30); do
   docker exec factory-marketing-php-1 php artisan --version >/dev/null 2>&1 && break

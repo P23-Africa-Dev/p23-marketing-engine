@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import { joinFactory23Workspace, loginWithSalesEngine, SalesEngineAuthError } from "@/lib/api/sales-engine-native-auth";
 import { getAccountStatusMessage } from "@/lib/auth/account-status";
 import { clearAuthSession, getAuthTokenFromDocument, setAuthSession } from "@/lib/auth/session";
+import { resolvePostLoginPath } from "@/lib/auth/return-to";
 import { loginWithMarketingEngine, MarketingApiError } from "@/lib/api/marketing-engine";
 import { isMarketingAuth } from "@/lib/config/auth-provider";
 import { useAuthStore } from "@/store/auth";
@@ -86,7 +87,7 @@ export default function LoginForm() {
     });
 
     toast.success("Signed in.");
-    router.push("/sales-engine");
+    router.push(resolvePostLoginPath(session.user.id, searchParams.get("next")));
   }
 
   function closeJoinDialog() {
@@ -137,7 +138,8 @@ export default function LoginForm() {
           active_company: null,
         });
         toast.success("Signed in.");
-        router.push("/legacy");
+        // Main dashboard by default; back to the last page if this user was signed out mid-way.
+        router.push(resolvePostLoginPath(session.user.id, searchParams.get("next")));
       } catch (err) {
         const msg = err instanceof MarketingApiError ? err.message : "An unexpected error occurred. Please try again.";
         setGlobalError(msg);

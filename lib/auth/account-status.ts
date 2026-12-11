@@ -1,4 +1,5 @@
 import { clearAuthSession } from "@/lib/auth/session";
+import { loginUrlWithReturn } from "@/lib/auth/return-to";
 import { useAuthStore } from "@/store/auth";
 
 export const ACCOUNT_STATUS_CODES = [
@@ -102,8 +103,8 @@ export function handleAccountAccessDenied(
   }
 
   const loginPath = options?.loginPath ?? inferLoginPath();
-  const query = params.toString();
-  window.location.href = query ? `${loginPath}?${query}` : loginPath;
+  // Bring the user back to this page once they sign in again.
+  window.location.href = loginUrlWithReturn(loginPath, params);
 }
 
 export function getAccountStatusMessage(searchParams: URLSearchParams): string | null {

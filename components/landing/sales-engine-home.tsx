@@ -1,3 +1,5 @@
+import { Plus_Jakarta_Sans } from "next/font/google";
+import { AppBand } from "@/components/landing/app-band";
 import { CloseCta } from "@/components/landing/close-cta";
 import { HeroStage } from "@/components/landing/hero-stage";
 import { HowItWorks } from "@/components/landing/how-it-works";
@@ -22,6 +24,7 @@ export default function SalesEngineHome() {
         <ValueBento />
         <ProofBand />
         <HowItWorks />
+        <AppBand />
         <CloseCta />
       </main>
       <SiteFooter />

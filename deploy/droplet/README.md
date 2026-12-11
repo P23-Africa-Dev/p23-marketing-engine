@@ -28,6 +28,21 @@ or push to `main` (paths `backend/**`) — `.github/workflows/deploy-marketing-a
 tests, builds in Actions and ships the image. It needs the repository secret
 `DROPLET_SSH_KEY` (same key the Factory23 / Sales Engine workflows use).
 
+## ⚠ Recreating marketing-php? Recreate marketing-nginx too
+
+`marketing-nginx` runs inside `marketing-php`'s network namespace
+(`network_mode: service:marketing-php`). Whenever `marketing-php` is recreated (env
+change, new image), nginx stays attached to the old, dead namespace: Caddy then gets
+`connection refused` and the API answers **502** for everything (the frontend shows
+"Could not reach the Marketing Engine API"). Fix / prevent:
+
+```bash
+docker compose up -d --force-recreate --no-deps marketing-nginx
+curl -s https://api.marketing.p23africa.com/api/v1/health   # must say "ok"
+```
+
+The deploy script and the GitHub workflow already do this.
+
 ## Useful commands (on the droplet, in /opt/factory)
 
 ```bash
@@ -37,6 +52,20 @@ docker exec factory-marketing-php-1 php artisan legacy:status
 docker exec factory-marketing-php-1 php artisan me:create-admin someone@p23africa.com --role=supervisor
 cat secrets/marketing-admin.txt
 ```
+
+## Frontend (Vercel, marketing.p23africa.com)
+
+The Next.js app must log in against this API, not the Sales Engine. In the Vercel
+project → Settings → Environment Variables (Production), set:
+
+```
+NEXT_PUBLIC_AUTH_PROVIDER=marketing
+NEXT_PUBLIC_MARKETING_API_URL=https://api.marketing.p23africa.com/api/v1
+```
+
+then redeploy (NEXT_PUBLIC_* values are baked in at build time). Without
+`NEXT_PUBLIC_AUTH_PROVIDER=marketing` the login form posts to the Sales Engine API and
+Marketing Engine accounts get "Invalid credentials".
 
 ## Turning on the legacy bridge
 
@@ -54,9 +83,39 @@ cat secrets/marketing-admin.txt
 3. Droplet: set `LEGACY_BRIDGE_ENABLED=true` in `env/marketing.env`, then
    ```bash
    docker compose up -d --force-recreate --no-deps marketing-php marketing-queue marketing-scheduler
+   docker compose up -d --force-recreate --no-deps marketing-nginx   # ALWAYS after marketing-php (see below)
    docker exec factory-marketing-php-1 php artisan legacy:status      # "Old site reachable"
    docker exec factory-marketing-php-1 php artisan legacy:backfill    # initial import
    ```
+
+## Smart Leads, Social Listening and CRM
+
+These dashboard tabs are served by this API (no Sales Engine needed). One-time setup:
+
+1. Add to `env/marketing.env`:
+   ```
+   SERPER_API_KEY=<serper.dev key>
+   GLM_API_KEY=<z.ai key with credit>
+   GLM_BASE_URL=https://api.z.ai/api/paas/v4
+   ```
+   (Model names and caps have defaults; see `backend/.env.example`.)
+2. Append the `marketing-engine-queue` service from `marketing.services.yml` to the
+   droplet's compose file. It runs the long Smart Leads / Social Listening jobs
+   (`--queue=discovery,research,enrichment,social --timeout=660`); the default
+   `marketing-queue` worker stops jobs after 120 s and would kill them.
+3. Recreate the services so they read the new env (marketing-nginx last, as always):
+   ```
+   docker compose up -d --force-recreate --no-deps marketing-php marketing-queue marketing-scheduler marketing-engine-queue
+   docker compose up -d --force-recreate --no-deps marketing-nginx
+   ```
+
+Redis `maxmemory` is raised from 64mb to 256mb in `marketing.services.yml`: Smart
+Leads caches search results and queues larger jobs, and with `allkeys-lru` a full
+Redis could evict queued jobs. Recreate `marketing-redis` once to apply it.
+
+The scheduler runs `social-listening:dispatch-due` daily at 03:00. Outreach is
+draft-only (no sending domain/inboxes). Deploys recreate `marketing-engine-queue`
+automatically once it is in the compose file.
 
 ## Rollback
 
