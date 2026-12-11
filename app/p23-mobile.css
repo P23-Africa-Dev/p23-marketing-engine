@@ -281,3 +281,156 @@ html.p23-has-bottom-nav div.fixed:not([data-pwa-sheet="true"]):not([data-pwa-mod
 .p23-modal-shake {
   animation: p23-modal-shake 0.3s ease-in-out;
 }
+
+/* ==========================================================================
+   Global PWA Table Grid / List Layout (applies ONLY inside .p23-mobile-app)
+   Defaults every table to a 2-column card Grid view with a Grid | List toggle.
+   ========================================================================== */
+.p23-mobile-app .p23-pwa-table-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding: 2px 2px 0;
+}
+
+.p23-mobile-app .p23-pwa-table-toolbar-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: rgba(100, 116, 139, 0.9);
+}
+
+.p23-mobile-app .p23-pwa-table-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 9999px;
+  background: #022228;
+  border: 1px solid rgba(41, 79, 93, 0.75);
+}
+
+.p23-mobile-app .p23-pwa-table-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.65);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: background-color 150ms, color 150ms;
+}
+
+.p23-mobile-app .p23-pwa-table-toggle-btn[data-active="true"] {
+  background: #2ae9c9;
+  color: #022228;
+}
+
+/* Grid mode (default on PWA) */
+.p23-mobile-app table[data-pwa-table="true"][data-pwa-table-mode="grid"] {
+  display: block !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  border-collapse: separate !important;
+  border-spacing: 0 !important;
+}
+
+.p23-mobile-app table[data-pwa-table="true"][data-pwa-table-mode="grid"] > thead {
+  display: none !important;
+}
+
+.p23-mobile-app table[data-pwa-table="true"][data-pwa-table-mode="grid"] > tbody {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+  width: 100% !important;
+}
+
+@media (max-width: 359px) {
+  .p23-mobile-app table[data-pwa-table="true"][data-pwa-table-mode="grid"] > tbody {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+.p23-mobile-app table[data-pwa-table="true"][data-pwa-table-mode="grid"] > tbody > tr {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  padding: 11px !important;
+  border-radius: 16px !important;
+  border: 1px solid rgba(148, 163, 184, 0.28) !important;
+  min-width: 0 !important;
+  width: 100% !important;
+  height: auto !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+
+.p23-mobile-app table[data-pwa-table="true"][data-pwa-table-mode="grid"] > tbody > tr[data-pwa-empty-row="true"] {
+  grid-column: 1 / -1 !important;
+  align-items: center !important;
+  text-align: center !important;
+}
+
+.p23-mobile-app table[data-pwa-table="true"][data-pwa-table-mode="grid"] > tbody > tr > td {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 3px !important;
+  padding: 0 !important;
+  border: none !important;
+  border-radius: 0 !important;
+  text-align: left !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  width: 100% !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
+  box-sizing: border-box !important;
+}
+
+/* Ensure all nested flex rows, labels, names, badges, and bars wrap cleanly inside narrow 2-column grid cards. */
+.p23-mobile-app table[data-pwa-table="true"][data-pwa-table-mode="grid"] > tbody > tr > td > * {
+  max-width: 100% !important;
+  min-width: 0 !important;
+}
+
+.p23-mobile-app table[data-pwa-table="true"][data-pwa-table-mode="grid"] > tbody > tr > td .flex,
+.p23-mobile-app table[data-pwa-table="true"][data-pwa-table-mode="grid"] > tbody > tr > td .inline-flex {
+  max-width: 100% !important;
+  min-width: 0 !important;
+  flex-wrap: wrap !important;
+  row-gap: 4px !important;
+}
+
+.p23-mobile-app table[data-pwa-table="true"][data-pwa-table-mode="grid"] > tbody > tr > td p,
+.p23-mobile-app table[data-pwa-table="true"][data-pwa-table-mode="grid"] > tbody > tr > td span,
+.p23-mobile-app table[data-pwa-table="true"][data-pwa-table-mode="grid"] > tbody > tr > td a,
+.p23-mobile-app table[data-pwa-table="true"][data-pwa-table-mode="grid"] > tbody > tr > td div {
+  max-width: 100% !important;
+  min-width: 0 !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
+  text-overflow: clip !important;
+}
+
+.p23-mobile-app table[data-pwa-table="true"][data-pwa-table-mode="grid"] > tbody > tr > td[data-pwa-label]:not([data-pwa-label=""])::before {
+  content: attr(data-pwa-label);
+  display: block;
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #64748b !important;
+  opacity: 1 !important;
+  line-height: 1.2;
+}

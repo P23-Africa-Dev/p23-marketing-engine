@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { BottomNav } from "@/components/mobile/bottom-nav";
 import { MobileTopBar } from "@/components/mobile/mobile-top-bar";
 import { PwaModalGuard } from "@/components/mobile/pwa-modal-guard";
+import { PwaTableEnhancer } from "@/components/mobile/pwa-table-enhancer";
 
 /**
  * Phone PWA shell: the web dashboard surface (.dashboard-shell tokens + the
@@ -27,6 +28,7 @@ export function MobileShell({ children }: { children: React.ReactNode }) {
       </main>
       <BottomNav />
       <PwaModalGuard />
+      <PwaTableEnhancer />
     </div>
   );
 }

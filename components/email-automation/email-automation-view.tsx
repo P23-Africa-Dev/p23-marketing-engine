@@ -20,7 +20,9 @@ import {
   ExternalLink,
   FileText,
   Layers,
+  LayoutGrid,
   Link2,
+  List,
   Mail,
   MailOpen,
   MousePointerClick,
@@ -228,6 +230,7 @@ export function EmailAutomationView({
     () => workflows[0]?.steps[0]?.id ?? "st-1"
   );
   const [mobileInspectorOpen, setMobileInspectorOpen] = useState(false);
+  const [mobileTableView, setMobileTableView] = useState<"grid" | "list">("grid");
   const [activeTab, setActiveTab] = useState<WorkspaceTab>("workflows");
 
   // Filtering
@@ -1322,93 +1325,196 @@ export function EmailAutomationView({
               className="se-surface flex flex-1 min-h-0 flex-col rounded-[24px] sm:rounded-[30px] bg-white p-2.5 sm:p-3 shadow-[0_8px_12px_6px_rgba(0,0,0,0.12),0_4px_4px_rgba(0,0,0,0.22)] overflow-hidden"
               data-testid="email-workflows-table-card"
             >
-              {/* Mobile / PWA stacked workflow cards (zero horizontal clipping) */}
-              <div className="flex flex-col gap-2 md:hidden">
-                {filteredWorkflows.map((wf) => {
-                  const isActive = selectedWorkflow?.id === wf.id;
-                  const trigSpec = TRIGGER_CONFIG_SPECS[wf.trigger];
-                  return (
-                    <div
-                      key={wf.id}
-                      onClick={() => handleSelectWorkflow(wf)}
-                      className={`rounded-[18px] p-3 transition-all cursor-pointer border ${
-                        isActive
-                          ? "bg-[#09232d] text-white border-[#2ae9c9]/40 shadow-md"
-                          : "bg-[#f8fafb] text-[#09232d] border-slate-200/80"
+              {/* Mobile / PWA Grid (default) & List toggle + cards */}
+              <div className="md:hidden">
+                <div className="mb-2.5 flex items-center justify-between gap-2 px-0.5">
+                  <span className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-slate-500">
+                    Automations ({filteredWorkflows.length})
+                  </span>
+                  <div
+                    role="group"
+                    aria-label="Automation list view"
+                    className="inline-flex items-center gap-0.5 rounded-full border border-[#294f5d]/75 bg-[#022228] p-0.5"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setMobileTableView("grid")}
+                      aria-pressed={mobileTableView === "grid"}
+                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
+                        mobileTableView === "grid"
+                          ? "bg-[#2ae9c9] text-[#022228]"
+                          : "text-white/65 hover:text-white"
                       }`}
                     >
-                      <div className="flex items-start gap-2.5">
-                        <span
-                          className={`grid size-8 shrink-0 place-items-center rounded-xl mt-0.5 ${
+                      <LayoutGrid className="w-3 h-3" />
+                      <span>Grid</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setMobileTableView("list")}
+                      aria-pressed={mobileTableView === "list"}
+                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
+                        mobileTableView === "list"
+                          ? "bg-[#2ae9c9] text-[#022228]"
+                          : "text-white/65 hover:text-white"
+                      }`}
+                    >
+                      <List className="w-3 h-3" />
+                      <span>List</span>
+                    </button>
+                  </div>
+                </div>
+
+                {mobileTableView === "grid" ? (
+                  <div className="grid grid-cols-2 gap-2">
+                    {filteredWorkflows.map((wf) => {
+                      const isActive = selectedWorkflow?.id === wf.id;
+                      return (
+                        <div
+                          key={wf.id}
+                          onClick={() => handleSelectWorkflow(wf)}
+                          className={`flex flex-col justify-between rounded-[18px] p-3 transition-all cursor-pointer border ${
                             isActive
-                              ? "bg-[#2ae9c9] text-[#022228]"
-                              : "bg-[#09232d] text-[#2ae9c9]"
+                              ? "bg-[#09232d] text-white border-[#2ae9c9]/45 shadow-md"
+                              : "bg-[#f8fafb] text-[#09232d] border-slate-200/80"
                           }`}
                         >
-                          <Mail className="w-4 h-4" />
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-1.5 mb-1">
-                            <StatusPill status={wf.status} activeRow={isActive} />
-                            <EngineBadge engine={wf.engine} activeRow={isActive} />
-                            <span
-                              className={`text-[10px] font-semibold ${
-                                isActive ? "text-white/70" : "text-slate-500"
+                          <div>
+                            <div className="flex items-center justify-between gap-1.5 mb-2">
+                              <span
+                                className={`grid size-7 shrink-0 place-items-center rounded-lg ${
+                                  isActive
+                                    ? "bg-[#2ae9c9] text-[#022228]"
+                                    : "bg-[#09232d] text-[#2ae9c9]"
+                                }`}
+                              >
+                                <Mail className="w-3.5 h-3.5" />
+                              </span>
+                              <StatusPill status={wf.status} activeRow={isActive} />
+                            </div>
+
+                            <p
+                              className={`text-[12px] font-bold leading-snug line-clamp-2 ${
+                                isActive ? "text-white" : "text-[#09232d]"
                               }`}
                             >
-                              {wf.steps.length} {wf.steps.length === 1 ? "step" : "steps"}
-                            </span>
-                          </div>
-                          <p
-                            className={`text-[13px] font-bold leading-snug ${
-                              isActive ? "text-white" : "text-[#09232d]"
-                            }`}
-                          >
-                            {wf.name}
-                          </p>
-                          <p
-                            className={`mt-0.5 text-[11px] leading-snug ${
-                              isActive ? "text-white/70" : "text-slate-500"
-                            }`}
-                          >
-                            Trigger: {trigSpec.name}
-                          </p>
-                        </div>
-                      </div>
+                              {wf.name}
+                            </p>
 
-                      <div
-                        className={`mt-2.5 pt-2 border-t flex items-center justify-between gap-2 text-[11px] ${
-                          isActive ? "border-white/10" : "border-slate-200/80"
-                        }`}
-                      >
-                        <div className="flex items-center gap-3 tabular-nums">
-                          <span>
-                            <strong className={isActive ? "text-white" : "text-[#09232d]"}>
-                              {wf.sentCount.toLocaleString()}
-                            </strong>{" "}
-                            <span className={isActive ? "text-white/60" : "text-slate-500"}>sent</span>
-                          </span>
-                          <span>
+                            <div className="mt-1.5 flex flex-wrap items-center gap-1">
+                              <EngineBadge engine={wf.engine} activeRow={isActive} />
+                            </div>
+                          </div>
+
+                          <div
+                            className={`mt-2.5 pt-2 border-t flex items-center justify-between gap-1 text-[10px] tabular-nums ${
+                              isActive ? "border-white/10" : "border-slate-200/80"
+                            }`}
+                          >
+                            <span>
+                              <strong className={isActive ? "text-white" : "text-[#09232d]"}>
+                                {wf.sentCount.toLocaleString()}
+                              </strong>{" "}
+                              <span className={isActive ? "text-white/60" : "text-slate-500"}>sent</span>
+                            </span>
                             <strong className={isActive ? "text-[#2ae9c9]" : "text-[#0d9488]"}>
-                              {wf.openRatePct}%
-                            </strong>{" "}
-                            <span className={isActive ? "text-white/60" : "text-slate-500"}>open</span>
-                          </span>
-                          <span>
-                            <strong className={isActive ? "text-white" : "text-[#09232d]"}>
-                              {wf.clickRatePct}%
-                            </strong>{" "}
-                            <span className={isActive ? "text-white/60" : "text-slate-500"}>CTR</span>
-                          </span>
+                              {wf.openRatePct}% open
+                            </strong>
+                          </div>
                         </div>
-                        <ChevronRight
-                          size={15}
-                          className={isActive ? "text-[#2ae9c9]" : "text-slate-400"}
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-2">
+                    {filteredWorkflows.map((wf) => {
+                      const isActive = selectedWorkflow?.id === wf.id;
+                      const trigSpec = TRIGGER_CONFIG_SPECS[wf.trigger];
+                      return (
+                        <div
+                          key={wf.id}
+                          onClick={() => handleSelectWorkflow(wf)}
+                          className={`rounded-[18px] p-3 transition-all cursor-pointer border ${
+                            isActive
+                              ? "bg-[#09232d] text-white border-[#2ae9c9]/40 shadow-md"
+                              : "bg-[#f8fafb] text-[#09232d] border-slate-200/80"
+                          }`}
+                        >
+                          <div className="flex items-start gap-2.5">
+                            <span
+                              className={`grid size-8 shrink-0 place-items-center rounded-xl mt-0.5 ${
+                                isActive
+                                  ? "bg-[#2ae9c9] text-[#022228]"
+                                  : "bg-[#09232d] text-[#2ae9c9]"
+                              }`}
+                            >
+                              <Mail className="w-4 h-4" />
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center gap-1.5 mb-1">
+                                <StatusPill status={wf.status} activeRow={isActive} />
+                                <EngineBadge engine={wf.engine} activeRow={isActive} />
+                                <span
+                                  className={`text-[10px] font-semibold ${
+                                    isActive ? "text-white/70" : "text-slate-500"
+                                  }`}
+                                >
+                                  {wf.steps.length} {wf.steps.length === 1 ? "step" : "steps"}
+                                </span>
+                              </div>
+                              <p
+                                className={`text-[13px] font-bold leading-snug ${
+                                  isActive ? "text-white" : "text-[#09232d]"
+                                }`}
+                              >
+                                {wf.name}
+                              </p>
+                              <p
+                                className={`mt-0.5 text-[11px] leading-snug ${
+                                  isActive ? "text-white/70" : "text-slate-500"
+                                }`}
+                              >
+                                Trigger: {trigSpec.name}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div
+                            className={`mt-2.5 pt-2 border-t flex items-center justify-between gap-2 text-[11px] ${
+                              isActive ? "border-white/10" : "border-slate-200/80"
+                            }`}
+                          >
+                            <div className="flex items-center gap-3 tabular-nums">
+                              <span>
+                                <strong className={isActive ? "text-white" : "text-[#09232d]"}>
+                                  {wf.sentCount.toLocaleString()}
+                                </strong>{" "}
+                                <span className={isActive ? "text-white/60" : "text-slate-500"}>sent</span>
+                              </span>
+                              <span>
+                                <strong className={isActive ? "text-[#2ae9c9]" : "text-[#0d9488]"}>
+                                  {wf.openRatePct}%
+                                </strong>{" "}
+                                <span className={isActive ? "text-white/60" : "text-slate-500"}>open</span>
+                              </span>
+                              <span>
+                                <strong className={isActive ? "text-white" : "text-[#09232d]"}>
+                                  {wf.clickRatePct}%
+                                </strong>{" "}
+                                <span className={isActive ? "text-white/60" : "text-slate-500"}>CTR</span>
+                              </span>
+                            </div>
+                            <ChevronRight
+                              size={15}
+                              className={isActive ? "text-[#2ae9c9]" : "text-slate-400"}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
                 {filteredWorkflows.length === 0 && (
                   <p className="py-8 text-center text-xs text-slate-500">
                     No automations match your current filters.
@@ -1418,7 +1524,7 @@ export function EmailAutomationView({
 
               {/* Desktop multi-column table */}
               <div className="hidden md:block overflow-x-auto pr-1">
-                <table className="se-table w-full min-w-[820px] border-separate border-spacing-y-2">
+                <table data-pwa-table-custom="true" className="se-table w-full min-w-[820px] border-separate border-spacing-y-2">
                   <thead className="sticky top-0 z-10 bg-white">
                     <tr className="text-[10px] font-bold uppercase tracking-wider text-[#333333]">
                       <th className="bg-white px-3.5 py-1.5 text-left">
