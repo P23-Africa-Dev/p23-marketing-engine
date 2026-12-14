@@ -53,54 +53,54 @@ export function RevenueFlowCard({
   return (
     <div
       data-testid="card-revenue-performance"
-      className="rounded-[26px] border border-[#477893]/30 bg-[#022228]/80 backdrop-blur-md p-5 flex flex-col justify-between shadow-[var(--se-raised-shadow)]"
+      className="flex-1 rounded-[22px] border border-[#294f5d]/35 bg-[#09232d] p-5 flex flex-col justify-between shadow-[var(--exec-dark-card-shadow)] min-h-[420px]"
     >
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="text-[15px] font-semibold text-white">Revenue flow</h2>
-          <p className="text-[11px] text-white/55 mt-0.5">{performance.subtext}</p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <div
-            role="tablist"
-            aria-label="Revenue timeframe"
-            className="inline-flex items-center rounded-full bg-white/[0.06] border border-white/10 p-0.5"
-          >
-            {REV_PERIODS.map((period) => {
-              const selected = period === revPeriod;
-              return (
-                <button
-                  key={period}
-                  type="button"
-                  role="tab"
-                  aria-selected={selected}
-                  data-testid={`rev-period-${period}`}
-                  onClick={() => {
-                    onPeriodChange(period);
-                    setHoveredIdx(null);
-                  }}
-                  className={`rounded-full px-2.5 py-1 text-[10px] font-bold transition-colors cursor-pointer ${
-                    selected
-                      ? "bg-[#2ae9c9] text-[#022228]"
-                      : "text-white/65 hover:text-white"
-                  }`}
-                >
-                  {period}
-                </button>
-              );
-            })}
+      <div className="flex flex-col gap-3">
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <h2 className="text-[16px] font-semibold text-white">Revenue Flow</h2>
+            <p className="text-[11px] text-white/55 mt-0.5">{performance.subtext}</p>
           </div>
 
           <button
             type="button"
             onClick={onOpenBreakdown}
             aria-label="Expand revenue breakdown"
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-[#022228] hover:bg-[#2ae9c9] transition-colors cursor-pointer shrink-0"
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-[#09232d] hover:bg-[#2ae9c9] transition-colors cursor-pointer shrink-0"
           >
             <ArrowUpRight size={15} />
           </button>
+        </div>
+
+        <div
+          role="tablist"
+          aria-label="Revenue timeframe"
+          className="inline-flex w-fit items-center rounded-full bg-white/[0.07] border border-white/10 p-0.5"
+        >
+          {REV_PERIODS.map((period) => {
+            const selected = period === revPeriod;
+            return (
+              <button
+                key={period}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                data-testid={`rev-period-${period}`}
+                onClick={() => {
+                  onPeriodChange(period);
+                  setHoveredIdx(null);
+                }}
+                className={`rounded-full px-2.5 py-1 text-[10px] font-bold transition-colors cursor-pointer ${
+                  selected
+                    ? "bg-[#2ae9c9] text-[#09232d]"
+                    : "text-white/65 hover:text-white"
+                }`}
+              >
+                {period}
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -108,21 +108,21 @@ export function RevenueFlowCard({
       {activeBar && (
         <div
           data-testid="active-bar-tooltip"
-          className="mt-3 inline-flex w-fit items-center gap-2 rounded-2xl border border-white/15 bg-[#041014]/90 px-3 py-1.5 shadow-lg"
+          className="mt-4 inline-flex w-fit items-center gap-2 rounded-2xl border border-white/15 bg-[#04141a]/90 px-3 py-1.5 shadow-lg"
         >
-          <span className="h-2 w-2 rounded-full bg-[#c974f4]" />
+          <span className="h-2 w-2 rounded-full bg-[#c974f4] shrink-0" />
           <span className="text-[12px] font-bold text-white tabular-nums">
             {activeBar.formattedValue}
           </span>
           <span className="text-[11px] font-semibold text-[#2ae9c9] tabular-nums">
             {activeBar.deltaLabel}
           </span>
-          <span className="text-[10px] text-white/50">· {activeBar.label}</span>
+          <span className="text-[10px] text-white/50 truncate">· {activeBar.label}</span>
         </div>
       )}
 
-      {/* Rounded Vertical Bars */}
-      <div className="mt-4 grid grid-cols-7 items-end gap-2.5 h-[168px] pt-2">
+      {/* Tall Rounded Vertical Bars */}
+      <div className="mt-5 grid grid-cols-7 items-end gap-1.5 sm:gap-2 flex-1 min-h-[220px] pt-2">
         {bars.map((bar, idx) => {
           const isActive = idx === activeIdx;
           const heightPct = Math.max(24, Math.round((bar.value / maxVal) * 100));

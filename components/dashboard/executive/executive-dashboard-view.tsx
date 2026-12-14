@@ -39,8 +39,9 @@ export function ExecutiveDashboardView() {
 
   const firstName = (() => {
     const raw = user?.name?.trim();
-    if (!raw) return "EMMANUEL";
-    return raw.split(/\s+/)[0].toUpperCase();
+    if (!raw) return "Emmanuel";
+    const first = raw.split(/\s+/)[0];
+    return first.charAt(0).toUpperCase() + first.slice(1).toLowerCase();
   })();
 
   function handleExportCsv() {
@@ -77,28 +78,22 @@ export function ExecutiveDashboardView() {
   return (
     <div
       data-testid="executive-dashboard-workspace"
-      className="se-workspace min-h-[calc(100vh-76px)] px-4 sm:px-6 lg:px-10 py-6 md:py-8"
+      className="se-workspace exec-dashboard-canvas relative min-h-[calc(100vh-76px)] overflow-x-clip px-4 sm:px-6 lg:px-10 pt-5 pb-12"
     >
-      <div className="mx-auto max-w-[1440px] flex flex-col gap-6">
-        {/* Top Greeting & Action Bar */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-          <div>
-            <p
-              data-testid="dashboard-greeting-eyebrow"
-              className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#2ae9c9]"
-            >
-              WELCOME BACK, {firstName}
-            </p>
-            <h1 className="mt-1 text-[28px] sm:text-[32px] font-bold tracking-tight text-white leading-tight">
-              Dashboard
-            </h1>
-          </div>
+      {/* Top dark hero band matching wireframe split canvas (#09232d top / #f8f8f8 bottom) */}
+      <div
+        aria-hidden="true"
+        className="exec-dashboard-hero-band pointer-events-none absolute inset-x-0 top-0 h-[280px] sm:h-[268px] xl:h-[252px] z-0"
+      />
 
-          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 w-full md:w-auto">
-            {/* Time Range Select */}
-            <div className="col-span-2 sm:col-span-1 inline-flex items-center justify-between sm:justify-start gap-2 rounded-full border border-[#294f5d] bg-[#022228] px-3.5 py-2 text-[12px] font-medium text-white shadow-sm">
+      <div className="relative z-10 mx-auto max-w-[1360px] flex flex-col gap-5">
+        {/* Top-right 3 action pills bar (sits in the dark band above the right white rail) */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-end gap-2.5">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center justify-end gap-2.5 w-full sm:w-auto">
+            {/* Pill 1: Time Range Select */}
+            <div className="col-span-2 sm:col-span-1 inline-flex items-center justify-between sm:justify-start gap-2 rounded-full border border-white/15 bg-white/[0.1] backdrop-blur-sm px-3.5 py-1.5 text-[12px] font-medium text-white shadow-sm hover:border-[#2ae9c9]/50 transition-colors">
               <div className="inline-flex items-center gap-2">
-                <Calendar size={14} className="text-[#2ae9c9] shrink-0" />
+                <Calendar size={13.5} className="text-[#2ae9c9] shrink-0" />
                 <select
                   aria-label="Dashboard timeframe"
                   value={range}
@@ -106,7 +101,7 @@ export function ExecutiveDashboardView() {
                   className="bg-transparent text-white outline-none cursor-pointer pr-1"
                 >
                   {RANGE_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value} className="bg-[#022228] text-white">
+                    <option key={opt.value} value={opt.value} className="bg-[#09232d] text-white">
                       {opt.label}
                     </option>
                   ))}
@@ -114,22 +109,24 @@ export function ExecutiveDashboardView() {
               </div>
             </div>
 
+            {/* Pill 2: View Email Automation */}
             <Link
               href="/email-automation?source=dashboard"
               data-testid="dashboard-view-email-automation-btn"
-              className="se-control inline-flex items-center justify-center gap-2 px-3.5 sm:px-4 py-2 text-[12px] font-semibold whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-2 rounded-full border border-white/15 bg-white/[0.1] backdrop-blur-sm px-3.5 py-1.5 text-[12px] font-semibold text-white hover:bg-white/[0.16] hover:border-[#2ae9c9]/50 transition-colors whitespace-nowrap"
             >
-              <Mail size={14} className="text-[#2ae9c9] shrink-0" />
+              <Mail size={13.5} className="text-[#2ae9c9] shrink-0" />
               <span className="truncate">View Email Automation</span>
             </Link>
 
+            {/* Pill 3: Export Report */}
             <button
               type="button"
               data-testid="export-report-btn"
               onClick={handleExportCsv}
-              className="se-primary inline-flex items-center justify-center gap-2 px-3.5 sm:px-4 py-2 text-[12px] font-bold cursor-pointer whitespace-nowrap"
+              className="se-primary inline-flex items-center justify-center gap-2 px-4 py-1.5 text-[12px] font-bold cursor-pointer whitespace-nowrap"
             >
-              <Download size={14} className="shrink-0" />
+              <Download size={13.5} className="shrink-0" />
               <span>Export Report</span>
             </button>
           </div>
@@ -139,67 +136,88 @@ export function ExecutiveDashboardView() {
         {exportToast && (
           <div
             data-testid="export-toast"
-            className="inline-flex items-center gap-2 self-end rounded-full border border-[#2ae9c9]/40 bg-[#022228] px-4 py-2 text-[12px] font-semibold text-[#2ae9c9] shadow-lg"
+            className="inline-flex items-center gap-2 self-end rounded-full border border-[#2ae9c9]/40 bg-[#09232d] px-4 py-2 text-[12px] font-semibold text-[#2ae9c9] shadow-lg"
           >
             <CheckCircle2 size={14} />
             <span>{exportToast}</span>
           </div>
         )}
 
-        {/* Asymmetric 2-Column Bento Grid */}
+        {/* Primary 3-Column Wireframe Bento Grid */}
         {isLoading && !data ? (
-          <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_360px] gap-5 animate-pulse">
+          <div className="grid grid-cols-1 xl:grid-cols-[minmax(285px,0.78fr)_minmax(0,1.22fr)_minmax(345px,1fr)] gap-5 animate-pulse">
             <div className="flex flex-col gap-5">
-              <div className="grid grid-cols-1 lg:grid-cols-[1.35fr_1fr] gap-5">
-                <div className="h-[240px] rounded-[26px] bg-white/10" />
-                <div className="h-[240px] rounded-[26px] bg-white/10" />
-              </div>
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                <div className="h-[280px] rounded-[26px] bg-white/10" />
-                <div className="h-[280px] rounded-[26px] bg-white/10" />
-              </div>
-              <div className="h-[210px] rounded-[26px] bg-white/10" />
+              <div className="h-[168px] rounded-[22px] bg-white/10" />
+              <div className="h-[460px] rounded-[22px] bg-[#09232d]/15" />
             </div>
-            <div className="h-[760px] rounded-[28px] bg-white/10" />
+            <div className="flex flex-col gap-4">
+              <div className="h-[232px] rounded-[22px] bg-[#2ae9c9]/25" />
+              <div className="h-[68px] rounded-[14px] bg-[#09232d]/15" />
+              <div className="h-[56px] rounded-[14px] bg-[#09232d]/15" />
+              <div className="h-[268px] rounded-[22px] bg-[#09232d]/15" />
+            </div>
+            <div className="h-[648px] rounded-[22px] bg-white/90 shadow-md" />
           </div>
         ) : data ? (
-          <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_360px] gap-5 items-start">
-            {/* Left Main Bento Column (3 Rows) */}
-            <div className="flex flex-col gap-5 min-w-0">
-              {/* Row 1: Mint-Lime Hero Card + 2 Stacked KPI Cards */}
-              <div className="grid grid-cols-1 lg:grid-cols-[1.35fr_1fr] gap-5">
+          <>
+            <div className="grid grid-cols-1 xl:grid-cols-[minmax(285px,0.78fr)_minmax(0,1.22fr)_minmax(345px,1fr)] gap-5 items-stretch">
+              {/* Column 1 (Left): Greeting in dark hero band + Tall Revenue Flow Card on light canvas */}
+              <div className="flex flex-col gap-5 min-w-0">
+                <div className="flex flex-col justify-center px-1 pt-2 pb-4 xl:min-h-[178px] xl:pt-4 xl:pb-6">
+                  <p
+                    data-testid="dashboard-greeting-eyebrow"
+                    className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#2ae9c9] mb-1.5"
+                  >
+                    WELCOME BACK, {firstName.toUpperCase()}
+                  </p>
+                  <h1 className="text-[32px] sm:text-[36px] font-bold tracking-tight text-white leading-[1.12]">
+                    Hi, {firstName}!
+                  </h1>
+                  <p className="mt-2 text-[15px] sm:text-[16px] font-normal text-white/80 leading-snug max-w-[260px]">
+                    What can we help you with today?
+                  </p>
+                </div>
+
+                <div className="flex-1 flex flex-col">
+                  <RevenueFlowCard
+                    performance={data.revenuePerformance}
+                    revPeriod={revPeriod}
+                    onPeriodChange={setRevPeriod}
+                    onOpenBreakdown={() => setBreakdownOpen(true)}
+                  />
+                </div>
+              </div>
+
+              {/* Column 2 (Middle): Total Revenue Hero (overlapping band) + 2 Compact KPI Bars + Lead Source Split */}
+              <div className="flex flex-col gap-4 min-w-0">
                 <RevenueHeroCard
                   revenue={data.kpis.totalRevenue}
                   onOpenBreakdown={() => setBreakdownOpen(true)}
                   onOpenForecast={() => setForecastOpen(true)}
                 />
+
                 <CompactKpiStack kpis={data.kpis} />
+
+                <div className="flex-1 flex flex-col">
+                  <SourceSplitDonutCard leadSources={data.leadSources} />
+                </div>
               </div>
 
-              {/* Row 2: Revenue Flow Bars + Lead Source Split Donut */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                <RevenueFlowCard
-                  performance={data.revenuePerformance}
-                  revPeriod={revPeriod}
-                  onPeriodChange={setRevPeriod}
-                  onOpenBreakdown={() => setBreakdownOpen(true)}
+              {/* Column 3 (Right): Tall White Rail (overlapping band) — Business Engines Deck + Hot Leads */}
+              <div className="flex flex-col min-w-0">
+                <ExecutiveRightRail
+                  engines={data.businessEngines}
+                  hotLeads={data.hotLeads}
                 />
-                <SourceSplitDonutCard leadSources={data.leadSources} />
               </div>
-
-              {/* Row 3: Conversion Funnel + Recent Activity Strip */}
-              <RecentActivityStrip
-                activity={data.realtimeActivity}
-                funnel={data.conversionFunnel}
-              />
             </div>
 
-            {/* Right Sidebar Rail: Stacked 3 Business Engines + Hot Leads */}
-            <ExecutiveRightRail
-              engines={data.businessEngines}
-              hotLeads={data.hotLeads}
+            {/* Secondary Below-the-Fold Row: Conversion Funnel + Recent Activity */}
+            <RecentActivityStrip
+              activity={data.realtimeActivity}
+              funnel={data.conversionFunnel}
             />
-          </div>
+          </>
         ) : null}
       </div>
 
