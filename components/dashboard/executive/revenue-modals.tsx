@@ -1,5 +1,6 @@
 "use client";
 
+import { createPortal } from "react-dom";
 import type {
   BusinessEngineItem,
   RegionalRevenueBreakdown,
@@ -22,9 +23,9 @@ export function RevenueBreakdownModal({
   regions,
   engines,
 }: RevenueBreakdownModalProps) {
-  if (!open) return null;
+  if (!open || typeof document === "undefined") return null;
 
-  return (
+  return createPortal(
     <div
       className="fixed inset-0 z-[90] flex items-center justify-center p-4"
       style={{
@@ -38,7 +39,7 @@ export function RevenueBreakdownModal({
       data-testid="revenue-breakdown-modal"
     >
       <div
-        className="w-full max-w-2xl rounded-2xl p-6 shadow-2xl transition-all"
+        className="w-full max-w-2xl max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl p-6 shadow-2xl transition-all"
         style={{
           background: "var(--p23-card-bg)",
           border: "1px solid var(--p23-card-border)",
@@ -144,7 +145,8 @@ export function RevenueBreakdownModal({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 
@@ -165,9 +167,9 @@ export function RevenueForecastModal({
   pipelineCoverageRatio,
   quarters,
 }: RevenueForecastModalProps) {
-  if (!open) return null;
+  if (!open || typeof document === "undefined") return null;
 
-  return (
+  return createPortal(
     <div
       className="fixed inset-0 z-[90] flex items-center justify-center p-4"
       style={{
@@ -181,7 +183,7 @@ export function RevenueForecastModal({
       data-testid="revenue-forecast-modal"
     >
       <div
-        className="w-full max-w-xl rounded-2xl p-6 shadow-2xl transition-all"
+        className="w-full max-w-xl max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl p-6 shadow-2xl transition-all"
         style={{
           background: "var(--p23-card-bg)",
           border: "1px solid var(--p23-card-border)",
@@ -279,7 +281,8 @@ export function RevenueForecastModal({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 
