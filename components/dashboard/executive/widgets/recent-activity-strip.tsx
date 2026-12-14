@@ -30,29 +30,29 @@ function CategoryPill({ category }: { category: RealtimeActivityItem["category"]
 
 export function RecentActivityStrip({ activity, funnel }: RecentActivityStripProps) {
   return (
-    <div className="flex flex-col gap-4">
-      {/* Compact Conversion Funnel Strip */}
+    <div className="grid grid-cols-1 xl:grid-cols-[1fr_1.45fr] gap-5 items-stretch">
+      {/* Conversion Funnel Card */}
       <div
         data-testid="card-conversion-funnel"
-        className="rounded-[22px] border border-[#477893]/25 bg-[#022228]/75 backdrop-blur-md px-5 py-3.5 shadow-[var(--se-raised-shadow)]"
+        className="rounded-[22px] border border-[#294f5d]/35 bg-[#09232d] p-5 flex flex-col justify-between shadow-[var(--exec-dark-card-shadow)]"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-          <span className="text-[12px] font-semibold text-white">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <h2 className="text-[15px] font-semibold text-white">
             Conversion Funnel
-          </span>
-          <span className="text-[11px] text-white/50">Stage progression</span>
+          </h2>
+          <span className="text-[11px] text-white/55">Stage progression</span>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 gap-3 flex-1">
           {funnel.stages.map((st) => (
             <div
               key={st.id}
-              className="rounded-xl bg-white/[0.04] border border-white/[0.06] px-3 py-2"
+              className="rounded-2xl bg-white/[0.05] border border-white/[0.07] px-3.5 py-3 flex flex-col justify-between"
             >
-              <div className="flex items-center justify-between text-[11px]">
-                <span className="text-white/70 font-medium">{st.stage}</span>
+              <div className="flex items-center justify-between text-[12px]">
+                <span className="text-white/75 font-medium">{st.stage}</span>
                 <span className="font-bold text-white tabular-nums">{st.percentage}%</span>
               </div>
-              <div className="mt-1.5 h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+              <div className="mt-2.5 h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
                 <div
                   className="h-full rounded-full"
                   style={{
@@ -61,7 +61,7 @@ export function RecentActivityStrip({ activity, funnel }: RecentActivityStripPro
                   }}
                 />
               </div>
-              <p className="mt-1 text-[10px] text-white/50 tabular-nums">
+              <p className="mt-2 text-[11px] text-white/55 tabular-nums">
                 {st.count.toLocaleString()} leads
               </p>
             </div>
@@ -69,10 +69,10 @@ export function RecentActivityStrip({ activity, funnel }: RecentActivityStripPro
         </div>
       </div>
 
-      {/* Recent Activity Strip (mirrors "Recent transactions" row in reference) */}
+      {/* Recent Activity Card */}
       <div
         data-testid="card-realtime-activity"
-        className="rounded-[26px] border border-[#477893]/30 bg-[#022228]/80 backdrop-blur-md p-5 shadow-[var(--se-raised-shadow)]"
+        className="rounded-[22px] border border-[#294f5d]/35 bg-[#09232d] p-5 flex flex-col justify-between shadow-[var(--exec-dark-card-shadow)]"
       >
         <div className="flex items-center justify-between gap-3 mb-3.5">
           <div className="flex items-center gap-2.5">

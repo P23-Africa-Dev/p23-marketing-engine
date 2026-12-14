@@ -147,8 +147,6 @@ function KpiGrid({ kpis }: { kpis: ExecutiveDashboardData["kpis"] }) {
   const tiles = [
     { label: "Qualified Leads", value: kpis.qualifiedLeads.formatted, delta: kpis.qualifiedLeads.deltaPercent, accent: "#2ae9c9" },
     { label: "Conversion Rate", value: kpis.conversionRate.formatted, delta: kpis.conversionRate.deltaPercent, accent: "#b8f78e" },
-    { label: "Active Opps", value: kpis.activeOpps.formatted, delta: kpis.activeOpps.deltaPercent, accent: "#38bdf8" },
-    { label: "Programmes", value: kpis.programmes.formatted, delta: kpis.programmes.deltaPercent, accent: "#c974f4" },
   ];
   return (
     <div className="grid grid-cols-2 gap-3">

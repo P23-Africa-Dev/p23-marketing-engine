@@ -43,14 +43,15 @@ describe("ExecutiveDashboardView & Dual-Theme Architecture", () => {
     expect(screen.getByTestId("dashboard-greeting-eyebrow").textContent).toContain(
       "WELCOME BACK, EMMANUEL"
     );
-    expect(screen.getByRole("heading", { name: "Dashboard" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Hi, Emmanuel!" })).toBeTruthy();
+    expect(screen.getByText("What can we help you with today?")).toBeTruthy();
 
-    // 5 KPI Cards
+    // Primary KPI Cards (Active Opps & Programmes removed)
     expect(screen.getByTestId("kpi-total-revenue").textContent).toContain("$184,200");
     expect(screen.getByTestId("kpi-qualified-leads").textContent).toContain("24,850");
     expect(screen.getByTestId("kpi-conversion-rate").textContent).toContain("18.7%");
-    expect(screen.getByTestId("kpi-active-opps").textContent).toContain("4,720");
-    expect(screen.getByTestId("kpi-programmes").textContent).toContain("1,240");
+    expect(screen.queryByTestId("kpi-active-opps")).toBeNull();
+    expect(screen.queryByTestId("kpi-programmes")).toBeNull();
 
     // Ticket 3: View Email Automation entry point in Main Dashboard
     const emailAutoLink = screen.getByTestId("dashboard-view-email-automation-btn");
@@ -153,10 +154,13 @@ describe("ExecutiveDashboardView & Dual-Theme Architecture", () => {
 
     expect(screen.queryByTestId("theme-toggle-btn")).toBeNull();
     expect(screen.getByTestId("executive-dashboard-workspace").className).toContain("se-workspace");
+    expect(screen.getByTestId("executive-dashboard-workspace").className).toContain(
+      "exec-dashboard-canvas"
+    );
     expect(screen.getByTestId("kpi-total-revenue")).toBeTruthy();
     expect(screen.getByTestId("kpi-qualified-leads")).toBeTruthy();
     expect(screen.getByTestId("kpi-conversion-rate")).toBeTruthy();
-    expect(screen.getByTestId("kpi-active-opps")).toBeTruthy();
-    expect(screen.getByTestId("kpi-programmes")).toBeTruthy();
+    expect(screen.queryByTestId("kpi-active-opps")).toBeNull();
+    expect(screen.queryByTestId("kpi-programmes")).toBeNull();
   });
 });
