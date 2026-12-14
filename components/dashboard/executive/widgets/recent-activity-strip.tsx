@@ -21,7 +21,7 @@ function CategoryPill({ category }: { category: RealtimeActivityItem["category"]
   };
   return (
     <span
-      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-bold shrink-0 ${styles[category]}`}
+      className={`inline-flex w-fit items-center justify-self-start rounded-full border px-2.5 py-0.5 text-[10px] font-bold shrink-0 ${styles[category]}`}
     >
       {category}
     </span>
@@ -107,7 +107,7 @@ export function RecentActivityStrip({ activity, funnel }: RecentActivityStripPro
               </span>
               <CategoryPill category={item.category} />
               <span className="text-[12px] text-white/60 truncate">
-                by {item.actor}
+                by {item.actor.replace(/^by\s+/i, "")}
               </span>
               <span className="text-[11px] text-white/45 sm:text-right tabular-nums">
                 {item.relativeTime}

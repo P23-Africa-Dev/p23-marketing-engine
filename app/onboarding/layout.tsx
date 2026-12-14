@@ -28,7 +28,7 @@ export default function OnboardingLayout({
       <div className="relative lg:max-w-[523px] md:w-[45%] lg:w-[40%] shrink-0 hidden md:flex flex-col md:px-10 lg:px-[101px] md:pt-[100px] lg:pt-[132px]">
         <Link href="/" className="flex items-center gap-2.5 mb-2">
           <Image src="/dashboard-design/84470.svg" alt="Sales Engine" width={32} height={32} />
-          <span className="text-3xl font-light text-white font-[family-name:var(--font-poppins)]">
+          <span className="text-3xl font-normal text-white font-sans">
             Sales<i>Engine</i>
           </span>
         </Link>

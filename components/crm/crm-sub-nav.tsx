@@ -43,7 +43,7 @@ export function CrmSubNav() {
   return (
     <div className="w-full bg-[linear-gradient(0deg,#103f4c_0%,#17586a_100%)] border-b border-[#294f5d]/40">
       <div className="max-w-350 mx-auto px-4 md:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-1.5 bg-[#022228] border border-[#294f5d] p-1 rounded-full shrink-0 overflow-x-auto">
+        <div className="no-scrollbar flex min-w-0 max-w-full items-center gap-1.5 bg-[#022228] border border-[#294f5d] p-1 rounded-full overflow-x-auto">
           {CRM_NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const isActive = item.exact

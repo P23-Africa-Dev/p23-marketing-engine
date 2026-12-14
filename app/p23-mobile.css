@@ -1,0 +1,436 @@
+/* ==========================================================================
+   P23 Mobile PWA — web dashboard surface on phones
+   The mobile app runs inside the web `.dashboard-shell` (same gradient,
+   --se-* tokens and widgets as the web app). These classes style the
+   mobile-only screens (Leads, Lead detail, More, sheets) in the same
+   web palette: ink #022228 cards, #477893 borders, mint #2ae9c9 actions,
+   purple #c974f4 and lime #b8f78e accents. Bottom nav stays Factory-style.
+   ========================================================================== */
+
+/* Standalone surfaces outside the shell (/install, Get-the-app modal). */
+.p23-mobile-canvas {
+  background: linear-gradient(0deg, #041014 56%, #17586a 123%);
+  color: #ffffff;
+  color-scheme: dark;
+}
+
+/* The web dashboard's dark workspace gradient. `.dashboard-shell` alone gets the
+   light theme canvas (p23-dashboard-theme.css uses !important), so set it here. */
+.dashboard-shell.p23-mobile-app {
+  background: linear-gradient(0deg, #041014 56%, #17586a 123%) !important;
+}
+
+/* Prevent .se-workspace from creating an isolated stacking context inside the
+   PWA that traps z-50+ modals underneath MobileTopBar and BottomNav. */
+.p23-mobile-app .se-workspace {
+  isolation: auto !important;
+  background: transparent !important;
+}
+.p23-mobile-app .se-workspace::before {
+  display: none !important;
+}
+
+.p23-mobile-app {
+  color: #ffffff;
+  color-scheme: dark;
+  --se-raised-shadow: 0 6px 16px -6px rgb(0 0 0 / 55%), 0 1px 2px rgb(0 0 0 / 30%);
+}
+
+@layer components {
+  /* Card — web dashboard card: ink glass, #477893 hairline, raised glow */
+  .p23-m-card {
+    background: rgba(2, 34, 40, 0.8);
+    border: 1px solid rgba(71, 120, 147, 0.3);
+    border-radius: 24px;
+    box-shadow: var(--se-raised-shadow);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+
+  /* List card — web list row card */
+  .p23-m-list-card {
+    background: rgba(2, 34, 40, 0.8);
+    border: 1px solid rgba(71, 120, 147, 0.28);
+    border-radius: 20px;
+    box-shadow: var(--se-raised-shadow);
+  }
+
+  .p23-m-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.5);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+  }
+
+  .p23-m-field-label {
+    font-size: 10px;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.45);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  /* Primary — web se-primary (mint) */
+  .p23-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    height: 3rem;
+    padding: 0 1.25rem;
+    border-radius: 9999px;
+    background: #2ae9c9;
+    color: #022228;
+    font-size: 0.875rem;
+    font-weight: 700;
+    box-shadow: 0 10px 24px -10px rgba(42, 233, 201, 0.55);
+    transition: background-color 150ms, transform 150ms;
+  }
+  .p23-btn-primary:hover { background: #4ff0d4; }
+  .p23-btn-primary:active { transform: scale(0.97); }
+  .p23-btn-primary:disabled { opacity: 0.5; }
+
+  /* Secondary — purple accent */
+  .p23-btn-teal {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    height: 2.75rem;
+    padding: 0 1rem;
+    border-radius: 9999px;
+    background: #c974f4;
+    color: #ffffff;
+    font-size: 0.75rem;
+    font-weight: 700;
+    transition: transform 150ms;
+  }
+  .p23-btn-teal:active { transform: scale(0.97); }
+  .p23-btn-teal:disabled { opacity: 0.5; }
+
+  /* Neutral — web se-control */
+  .p23-btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    height: 3rem;
+    padding: 0 1rem;
+    border-radius: 9999px;
+    border: 1px solid #294f5d;
+    background: #0c2a32;
+    color: #ffffff;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    transition: border-color 150ms, transform 150ms;
+  }
+  .p23-btn-ghost:hover { border-color: rgba(42, 233, 201, 0.6); }
+  .p23-btn-ghost:active { transform: scale(0.97); }
+  .p23-btn-ghost:disabled { opacity: 0.45; }
+
+  .p23-btn-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    padding: 0.5rem 1rem;
+    border-radius: 9999px;
+    border: 1px solid #294f5d;
+    background: #0c2a32;
+    color: #2ae9c9;
+    font-size: 0.75rem;
+    font-weight: 600;
+    transition: border-color 150ms, transform 150ms;
+  }
+  .p23-btn-pill:hover { border-color: rgba(42, 233, 201, 0.6); }
+  .p23-btn-pill:active { transform: scale(0.97); }
+
+  .p23-m-input {
+    width: 100%;
+    height: 3rem;
+    border-radius: 14px;
+    border: 1px solid #294f5d;
+    background: #022228;
+    color: #ffffff;
+    padding: 0 0.875rem;
+    font-size: 0.875rem;
+    outline: none;
+    transition: border-color 150ms;
+  }
+  .p23-m-input::placeholder { color: rgba(255, 255, 255, 0.4); }
+  .p23-m-input:focus { border-color: #2ae9c9; }
+  select.p23-m-input { background-color: #022228; }
+
+  .p23-m-form-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.75);
+  }
+}
+
+/* Install banner sits above the bottom nav inside the mobile app. */
+html.p23-has-bottom-nav .p23-install-banner {
+  bottom: calc(100px + env(safe-area-inset-bottom));
+}
+
+/* No iOS zoom-on-focus inside the mobile app. */
+@media screen and (max-width: 767px) {
+  .p23-mobile-app input,
+  .p23-mobile-app select,
+  .p23-mobile-app textarea {
+    font-size: 16px !important;
+  }
+}
+
+.p23-mobile-app input:-webkit-autofill,
+.p23-mobile-app input:-webkit-autofill:hover,
+.p23-mobile-app input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 9999px #022228 inset !important;
+  -webkit-text-fill-color: #fafafa !important;
+  caret-color: #fafafa;
+}
+
+/* Unified PWA bottom-sheet modal layout — applies ONLY inside the mobile PWA (never desktop/web).
+   Makes every non-confirmation modal slide up from the bottom with rounded top corners
+   and a top grab handle while preserving each modal's original background color. */
+@keyframes p23-sheet-slide-up {
+  from {
+    transform: translateY(36px);
+    opacity: 0.7;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+html.p23-has-bottom-nav div.fixed[role="dialog"]:not([data-pwa-modal="confirm"]):not([data-pwa-guard-modal="true"]) {
+  display: flex !important;
+  align-items: flex-end !important;
+  justify-content: center !important;
+  padding: 0 !important;
+}
+
+html.p23-has-bottom-nav div.fixed[role="dialog"]:not([data-pwa-modal="confirm"]):not([data-pwa-guard-modal="true"]) > div:not(.fixed) {
+  border-radius: 24px 24px 0 0 !important;
+  max-height: 90dvh !important;
+  max-width: 28rem !important;
+  width: 100% !important;
+  margin: 0 !important;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: max(1.5rem, env(safe-area-inset-bottom)) !important;
+  animation: p23-sheet-slide-up 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Grab handle pill at the top of shared web modals when opened in the PWA. */
+html.p23-has-bottom-nav div.fixed[role="dialog"]:not([data-pwa-modal="confirm"]):not([data-pwa-guard-modal="true"]) > div:not(.fixed)::before {
+  content: "";
+  display: block;
+  width: 44px;
+  height: 5px;
+  border-radius: 9999px;
+  background: rgba(148, 163, 184, 0.45);
+  margin: -6px auto 14px auto;
+  cursor: grab;
+}
+
+/* Modal containers where the inner card carries role="dialog" (excluding BottomSheet
+   which already renders its own grab handle & framer-motion slide-up, and excluding
+   confirmation modals which stay centered). */
+html.p23-has-bottom-nav div.fixed:not([data-pwa-sheet="true"]):not([data-pwa-modal="confirm"]):not([data-pwa-guard-modal="true"]):has(> [role="dialog"]) {
+  display: flex !important;
+  align-items: flex-end !important;
+  justify-content: center !important;
+  padding: 0 !important;
+}
+
+html.p23-has-bottom-nav div.fixed:not([data-pwa-sheet="true"]):not([data-pwa-modal="confirm"]):not([data-pwa-guard-modal="true"]) > [role="dialog"] {
+  border-radius: 24px 24px 0 0 !important;
+  max-height: 90dvh !important;
+  max-width: 28rem !important;
+  width: 100% !important;
+  margin: 0 !important;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: max(1.5rem, env(safe-area-inset-bottom)) !important;
+  animation: p23-sheet-slide-up 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html.p23-has-bottom-nav div.fixed:not([data-pwa-sheet="true"]):not([data-pwa-modal="confirm"]):not([data-pwa-guard-modal="true"]) > [role="dialog"]::before {
+  content: "";
+  display: block;
+  width: 44px;
+  height: 5px;
+  border-radius: 9999px;
+  background: rgba(148, 163, 184, 0.45);
+  margin: 10px auto 4px auto;
+  cursor: grab;
+}
+
+/* Tactile shake when tapping outside a locked confirmation modal in the PWA. */
+@keyframes p23-modal-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
+.p23-modal-shake {
+  animation: p23-modal-shake 0.3s ease-in-out;
+}
+
+/* ==========================================================================
+   Global PWA Table Grid / List Layout (applies ONLY inside .p23-mobile-app)
+   Defaults every table to a 2-column card Grid view with a Grid | List toggle.
+   ========================================================================== */
+.p23-mobile-app .p23-pwa-table-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding: 2px 2px 0;
+}
+
+.p23-mobile-app .p23-pwa-table-toolbar-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: rgba(100, 116, 139, 0.9);
+}
+
+.p23-mobile-app .p23-pwa-table-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 9999px;
+  background: #022228;
+  border: 1px solid rgba(41, 79, 93, 0.75);
+}
+
+.p23-mobile-app .p23-pwa-table-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.65);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: background-color 150ms, color 150ms;
+}
+
+.p23-mobile-app .p23-pwa-table-toggle-btn[data-active="true"] {
+  background: #2ae9c9;
+  color: #022228;
+}
+
+/* Grid mode (default on PWA) */
+.p23-mobile-app table[data-pwa-table="true"][data-pwa-table-mode="grid"] {
+  display: block !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  border-collapse: separate !important;
+  border-spacing: 0 !important;
+}
+
+.p23-mobile-app table[data-pwa-table="true"][data-pwa-table-mode="grid"] > thead {
+  display: none !important;
+}
+
+.p23-mobile-app table[data-pwa-table="true"][data-pwa-table-mode="grid"] > tbody {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+  width: 100% !important;
+}
+
+@media (max-width: 359px) {
+  .p23-mobile-app table[data-pwa-table="true"][data-pwa-table-mode="grid"] > tbody {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+.p23-mobile-app table[data-pwa-table="true"][data-pwa-table-mode="grid"] > tbody > tr {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  padding: 11px !important;
+  border-radius: 16px !important;
+  border: 1px solid rgba(148, 163, 184, 0.28) !important;
+  min-width: 0 !important;
+  width: 100% !important;
+  height: auto !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+
+.p23-mobile-app table[data-pwa-table="true"][data-pwa-table-mode="grid"] > tbody > tr[data-pwa-empty-row="true"] {
+  grid-column: 1 / -1 !important;
+  align-items: center !important;
+  text-align: center !important;
+}
+
+.p23-mobile-app table[data-pwa-table="true"][data-pwa-table-mode="grid"] > tbody > tr > td {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 3px !important;
+  padding: 0 !important;
+  border: none !important;
+  border-radius: 0 !important;
+  text-align: left !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  width: 100% !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
+  box-sizing: border-box !important;
+}
+
+/* Ensure all nested flex rows, labels, names, badges, and bars wrap cleanly inside narrow 2-column grid cards. */
+.p23-mobile-app table[data-pwa-table="true"][data-pwa-table-mode="grid"] > tbody > tr > td > * {
+  max-width: 100% !important;
+  min-width: 0 !important;
+}
+
+.p23-mobile-app table[data-pwa-table="true"][data-pwa-table-mode="grid"] > tbody > tr > td .flex,
+.p23-mobile-app table[data-pwa-table="true"][data-pwa-table-mode="grid"] > tbody > tr > td .inline-flex {
+  max-width: 100% !important;
+  min-width: 0 !important;
+  flex-wrap: wrap !important;
+  row-gap: 4px !important;
+}
+
+.p23-mobile-app table[data-pwa-table="true"][data-pwa-table-mode="grid"] > tbody > tr > td p,
+.p23-mobile-app table[data-pwa-table="true"][data-pwa-table-mode="grid"] > tbody > tr > td span,
+.p23-mobile-app table[data-pwa-table="true"][data-pwa-table-mode="grid"] > tbody > tr > td a,
+.p23-mobile-app table[data-pwa-table="true"][data-pwa-table-mode="grid"] > tbody > tr > td div {
+  max-width: 100% !important;
+  min-width: 0 !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
+  text-overflow: clip !important;
+}
+
+.p23-mobile-app table[data-pwa-table="true"][data-pwa-table-mode="grid"] > tbody > tr > td[data-pwa-label]:not([data-pwa-label=""])::before {
+  content: attr(data-pwa-label);
+  display: block;
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #64748b !important;
+  opacity: 1 !important;
+  line-height: 1.2;
+}

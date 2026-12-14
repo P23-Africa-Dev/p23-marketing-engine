@@ -3331,7 +3331,7 @@ export function AIChat({ open, onClose }: AIChatProps) {
                     <div className="flex flex-col gap-3 max-w-[65%]">
                       <div className="bg-gradient-to-b from-[#333333] to-[#16384B] rounded-[20px] p-4 shadow-sm">
                         <div
-                          className="text-[#D0E2E3] text-[13px] leading-[1.7] ai-message-content font-light"
+                          className="text-[#D0E2E3] text-[13px] leading-[1.7] ai-message-content font-normal"
                           dangerouslySetInnerHTML={{ __html: formatAiMessageHtml(msg.content) }}
                         />
                       </div>

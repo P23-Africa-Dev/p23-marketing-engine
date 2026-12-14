@@ -23,7 +23,7 @@ export default function AdminLayout({
 
   if (isLoading) {
     return (
-      <div className="flex h-[70vh] w-full items-center justify-center">
+      <div className="se-workspace flex min-h-[calc(100vh-76px)] w-full items-center justify-center">
         <div className="flex flex-col items-center gap-3 text-white/60">
           <Loader2 className="h-8 w-8 animate-spin text-[#2ae9c9]" />
           <span className="text-sm font-medium">Verifying admin permissions...</span>

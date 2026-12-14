@@ -40,7 +40,7 @@
 .dashboard-nav-link {
   color: #070b16;
   font-size: calc(11 * var(--ds));
-  font-weight: 300;
+  font-weight: 400;
   white-space: nowrap;
   min-height: calc(34 * var(--ds));
   padding: 0 calc(8 * var(--ds));
@@ -63,7 +63,7 @@
 
 .outreach-dashboard>h1 {
   font-size: calc(36 * var(--ds));
-  font-weight: 300;
+  font-weight: 400;
   line-height: calc(40 * var(--ds));
   letter-spacing: calc(-1 * var(--ds));
   margin: 0 0 calc(13 * var(--ds)) calc(30 * var(--ds));
@@ -389,7 +389,7 @@
   display: block;
   color: #3d565b;
   font-size: calc(10 * var(--ds));
-  font-weight: 300;
+  font-weight: 400;
   line-height: calc(12 * var(--ds));
   white-space: nowrap;
   overflow: hidden;
@@ -462,7 +462,7 @@
 .prospects-empty button {
   font-size: calc(11 * var(--ds));
   text-decoration: underline;
-  font-weight: 300;
+  font-weight: 400;
   cursor: pointer;
 }
 

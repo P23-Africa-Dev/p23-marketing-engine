@@ -5,7 +5,7 @@
     /* padding: 20px; */
     /* background: #dce5e8; */
     /* color: #022228; */
-    font-family: var(--font-poppins), sans-serif;
+    font-family: var(--font-sans);
 }
 
 .se-auth ::selection {

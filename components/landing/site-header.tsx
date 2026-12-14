@@ -1,5 +1,6 @@
 import SalesEngineMark from "@/components/brand/sales-engine-mark";
 import Link from "next/link";
+import { GetAppButton } from "@/components/pwa/get-app-button";
 
 const LINKS = [
   { href: "#product", label: "Product" },
@@ -23,6 +24,7 @@ export function SiteHeader() {
           ))}
         </nav>
         <div className="se-header-actions">
+          <GetAppButton className="se-btn se-btn-ghost se-get-app" />
           <Link href="/login" className="se-btn se-btn-ghost">
             Login
           </Link>
@@ -40,6 +42,7 @@ export function SiteHeader() {
                   {link.label}
                 </a>
               ))}
+              <GetAppButton className="se-menu-app" showIcon={false} />
             </nav>
           </details>
         </div>

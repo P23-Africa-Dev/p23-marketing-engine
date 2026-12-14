@@ -188,7 +188,7 @@ function AvatarPicker({
             {isLoadingMore ? (
               <span className="animate-spin text-lg">⟳</span>
             ) : (
-              <span className="text-2xl font-light leading-none">+</span>
+              <span className="text-2xl font-normal leading-none">+</span>
             )}
           </button>
         )}

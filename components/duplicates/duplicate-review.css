@@ -193,7 +193,7 @@
   border-radius: 8px;
   border: 1px solid rgba(245, 158, 11, 0.38);
   display: inline-block;
-  font-family: monospace;
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, monospace);
   font-size: 12.5px;
 }
 

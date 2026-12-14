@@ -167,7 +167,11 @@ export function AnalyticsView() {
   ];
 
   return (
-    <div className="an-page" data-testid="analytics-view">
+    <div
+      className="se-workspace min-h-[calc(100vh-76px)]"
+      data-testid="analytics-workspace"
+    >
+      <div className="an-page" data-testid="analytics-view">
       {/* Toast Notification */}
       {toastMessage && (
         <div
@@ -247,9 +251,9 @@ export function AnalyticsView() {
             type="button"
             onClick={handleSimulateDispatch}
             data-testid="analytics-simulate-dispatch-btn"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white border border-slate-200 text-[#070b16] text-xs font-semibold cursor-pointer hover:border-[#2ae9c9]"
+            className="se-control inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold cursor-pointer border"
           >
-            <Send className="w-3.5 h-3.5 text-[#0d9488]" />
+            <Send className="w-3.5 h-3.5 text-[#2ae9c9]" />
             <span>Dispatch Batch (+50)</span>
           </button>
 
@@ -258,7 +262,7 @@ export function AnalyticsView() {
             type="button"
             onClick={handleExportEmailReport}
             data-testid="export-email-report-btn"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#022228] text-[#2ae9c9] text-xs font-semibold cursor-pointer hover:opacity-95"
+            className="se-primary inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold cursor-pointer border"
           >
             <Download className="w-3.5 h-3.5" />
             <span>Export Email Report</span>
@@ -267,22 +271,22 @@ export function AnalyticsView() {
           <Link
             href="/email-automation?source=analytics"
             data-testid="analytics-view-email-automation-btn"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white border border-slate-200 text-[#070b16] text-xs font-semibold hover:border-slate-300"
+            className="se-control inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold border"
           >
-            <Mail className="w-3.5 h-3.5 text-[#0d9488]" />
+            <Mail className="w-3.5 h-3.5 text-[#2ae9c9]" />
             <span>View Email Automation</span>
           </Link>
         </div>
       </div>
 
-      {/* KPI Stats Grid — Ticket 7: Sent, Delivered, Opened, Link Performance (Clicks) */}
+      {/* KPI Stats Grid — Dashboard-aligned Mint-Lemon Hero + Dark-Teal Elevated Cards */}
       <div className="an-kpi-grid">
         <div
           className="an-kpi-card an-kpi-card-mint"
           data-testid="kpi-total-emails-sent"
         >
           <span>
-            <Mail className="w-4 h-4 text-[#0d9488]" /> Sent &amp; Delivered
+            <Mail className="w-4 h-4 text-[#022228]" /> Sent &amp; Delivered
           </span>
           <strong>
             {dynamicPerf.totalSentFormatted}{" "}
@@ -290,7 +294,7 @@ export function AnalyticsView() {
               ({dynamicPerf.totalDeliveredFormatted} deliv)
             </span>
           </strong>
-          <small className="flex items-center gap-1 text-[#065f46]">
+          <small className="flex items-center gap-1 text-[#022228]/80">
             <ArrowUpRight className="w-3.5 h-3.5" />{" "}
             {dynamicPerf.deliverabilityRatePct}% inbox deliverability · Smart
             Lead synced: {dynamicPerf.smartLeadSyncedFormatted}
@@ -302,7 +306,7 @@ export function AnalyticsView() {
           data-testid="kpi-email-open-rate"
         >
           <span>
-            <TrendingUp className="w-4 h-4 text-[#7c3aed]" /> Opened Emails
+            <TrendingUp className="w-4 h-4 text-[#b8f78e]" /> Opened Emails
           </span>
           <strong>
             {dynamicPerf.openRatePct}%{" "}
@@ -310,7 +314,7 @@ export function AnalyticsView() {
               ({dynamicPerf.totalOpenedFormatted})
             </span>
           </strong>
-          <small className="text-[#5b21b6]">
+          <small className="text-[#b8f78e]">
             +{data.openRateDeltaPct}% vs. prior 30-day period
           </small>
         </div>
@@ -320,7 +324,7 @@ export function AnalyticsView() {
           data-testid="kpi-email-ctr-reply"
         >
           <span>
-            <MousePointerClick className="w-4 h-4 text-[#d97706]" /> Link
+            <MousePointerClick className="w-4 h-4 text-[#2ae9c9]" /> Link
             Performance (Clicks)
           </span>
           <strong>
@@ -329,7 +333,7 @@ export function AnalyticsView() {
               ({dynamicPerf.totalClickedFormatted} clicks)
             </span>
           </strong>
-          <small className="text-[#92400e]">
+          <small className="text-white/65">
             {data.unsubscribeRatePct}% unsubscribe · {data.bounceRatePct}% bounce
           </small>
         </div>
@@ -339,10 +343,10 @@ export function AnalyticsView() {
           data-testid="kpi-email-attributed-revenue"
         >
           <span>
-            <Zap className="w-4 h-4 text-[#c026d3]" /> Email-Attributed Revenue
+            <Zap className="w-4 h-4 text-[#b8f78e]" /> Email-Attributed Revenue
           </span>
           <strong>{dynamicPerf.totalRevenueFormatted}</strong>
-          <small className="text-[#86198f]">
+          <small className="text-[#b8f78e]">
             +{data.revenueDeltaPct}% across {dynamicPerf.activeWorkflowsCount}{" "}
             active AI flows
           </small>
@@ -590,7 +594,7 @@ export function AnalyticsView() {
                     emails
                   </span>
                 </div>
-                <p className="text-[11px] text-slate-600 mt-1">
+                <p className="an-method-note mt-1">
                   {stage.dropOffNote}
                 </p>
               </div>
@@ -620,24 +624,24 @@ export function AnalyticsView() {
           {dynamicPerf.allTrackedLinks.map((lnk) => (
             <div
               key={lnk.id}
-              className="p-3.5 rounded-2xl border border-slate-200/80 bg-slate-50/70 flex items-center justify-between gap-3"
+              className="p-3.5 rounded-2xl border border-[#477893]/30 bg-white/[0.04] hover:bg-white/[0.07] hover:border-[#2ae9c9]/40 transition-colors flex items-center justify-between gap-3"
             >
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
-                  <Link2 className="w-3.5 h-3.5 text-[#0d9488] shrink-0" />
-                  <span className="text-xs font-bold text-[#070b16] truncate">
+                  <Link2 className="w-3.5 h-3.5 text-[#2ae9c9] shrink-0" />
+                  <span className="text-xs font-bold text-white truncate">
                     {lnk.label}
                   </span>
                 </div>
-                <p className="text-[11px] text-slate-500 truncate mt-0.5">
+                <p className="text-[11px] text-white/55 truncate mt-0.5">
                   {lnk.url}
                 </p>
               </div>
               <div className="text-right shrink-0 tabular-nums">
-                <span className="block text-xs font-extrabold text-[#070b16]">
+                <span className="block text-xs font-extrabold text-white">
                   {lnk.clicks.toLocaleString("en-US")} clicks
                 </span>
-                <span className="block text-[10.5px] font-semibold text-[#0d9488]">
+                <span className="block text-[10.5px] font-semibold text-[#2ae9c9]">
                   {lnk.uniqueClicks.toLocaleString("en-US")} unique · {lnk.ctrPct}% CTR
                 </span>
               </div>
@@ -648,7 +652,7 @@ export function AnalyticsView() {
 
       {/* Dedicated Email Automation Workflow Performance Report Table */}
       <div
-        className="an-chart-card"
+        className="an-chart-card an-chart-card-light"
         data-testid="email-automation-reports-table"
       >
         <div className="an-chart-card-header">
@@ -728,6 +732,7 @@ export function AnalyticsView() {
             </tbody>
           </table>
         </div>
+      </div>
       </div>
     </div>
   );
