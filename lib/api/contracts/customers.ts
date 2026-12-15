@@ -1,15 +1,248 @@
-export type CustomerEngine =
-  | "B2B Market Entry"
-  | "Membership"
-  | "Paid Programmes";
+/**
+ * Customers API contract (backend: app/Http/Controllers/Api/V1/CustomerController.php)
+ * and the view model the Customers page renders.
+ *
+ * The API returns raw values (slugs, ISO dates, USD numbers); everything
+ * display-only (labels, colours, initials, relative times) is derived here.
+ */
 
-export type CustomerStatus =
-  | "Active"
-  | "Renewal due"
-  | "Onboarding"
-  | "At risk";
+export type CustomerEngineSlug = "b2b_market_entry" | "membership" | "paid_programmes";
+
+export type CustomerEngine = "B2B Market Entry" | "Membership" | "Paid Programmes";
+
+export type CustomerStatusSlug = "onboarding" | "active" | "renewal_due" | "at_risk" | "churned";
+
+export type CustomerStatus = "Onboarding" | "Active" | "Renewal due" | "At risk" | "Churned";
+
+export const ENGINE_LABELS: Record<CustomerEngineSlug, CustomerEngine> = {
+  b2b_market_entry: "B2B Market Entry",
+  membership: "Membership",
+  paid_programmes: "Paid Programmes",
+};
+
+export const ENGINE_SLUGS: CustomerEngineSlug[] = ["b2b_market_entry", "membership", "paid_programmes"];
+
+export const STATUS_LABELS: Record<CustomerStatusSlug, CustomerStatus> = {
+  onboarding: "Onboarding",
+  active: "Active",
+  renewal_due: "Renewal due",
+  at_risk: "At risk",
+  churned: "Churned",
+};
+
+export const STATUS_SLUGS: CustomerStatusSlug[] = ["active", "renewal_due", "onboarding", "at_risk", "churned"];
+
+export function engineSlugFromLabel(label: CustomerEngine): CustomerEngineSlug {
+  return (Object.keys(ENGINE_LABELS) as CustomerEngineSlug[]).find((slug) => ENGINE_LABELS[slug] === label) ?? "b2b_market_entry";
+}
+
+// ---------------------------------------------------------------------------
+// API shapes
+// ---------------------------------------------------------------------------
+
+export interface ApiCustomerOwner {
+  id: number;
+  name: string;
+  email: string;
+  avatar_url: string | null;
+}
+
+export interface ApiHealthComponent {
+  key: string;
+  label: string;
+  score: number;
+  max: number;
+  detail: string;
+}
+
+export interface ApiHealthBreakdown {
+  score: number;
+  components: ApiHealthComponent[];
+  penalties: Array<{ key: string; label: string; score: number }>;
+}
+
+export interface ApiCustomerEngagement {
+  id: number;
+  engine: CustomerEngineSlug;
+  engine_label: string;
+  product_name: string;
+  tier: string | null;
+  billing_type: "one_off" | "term" | "retainer";
+  value: number | null;
+  currency: string;
+  value_usd: number;
+  starts_at: string | null;
+  ends_at: string | null;
+  status: "onboarding" | "active" | "completed" | "expired" | "cancelled";
+  onboarding_steps_total: number;
+  onboarding_steps_done: number;
+  crm_lead_id: number | null;
+  renewed_from_id: number | null;
+  source: string;
+  source_label: string;
+}
+
+export interface ApiCustomerContact {
+  id: number;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  role: string | null;
+  is_primary: boolean;
+  email_opt_out: boolean;
+  source: string;
+}
+
+export interface ApiCustomer {
+  id: number;
+  name: string;
+  industry: string | null;
+  city: string | null;
+  country: string | null;
+  website: string | null;
+  domain: string | null;
+  email: string | null;
+  phone: string | null;
+  primary_engine: CustomerEngineSlug | null;
+  engines: CustomerEngineSlug[];
+  lifetime_value_usd: number;
+  ltv_90d_usd: number;
+  health_score: number;
+  status: CustomerStatusSlug;
+  status_label: CustomerStatus | null;
+  pinned_status: CustomerStatusSlug | null;
+  pinned_status_reason: string | null;
+  owner: ApiCustomerOwner | null;
+  customer_since: string | null;
+  last_activity_at: string | null;
+  deals_won: number;
+  open_opps: number;
+  next_renewal_at: string | null;
+  source_crm_lead_id: number | null;
+  created_at: string | null;
+  updated_at: string | null;
+  // Detail only
+  health_breakdown?: ApiHealthBreakdown | null;
+  health_computed_at?: string | null;
+  engagements?: ApiCustomerEngagement[];
+  contacts?: ApiCustomerContact[];
+  email_lead_id?: number | null;
+}
+
+export interface CustomersFacets {
+  engines: { all: number } & Record<CustomerEngineSlug, number>;
+  statuses: Record<CustomerStatusSlug, number>;
+  countries: string[];
+}
+
+export interface CustomersPagination {
+  per_page: number;
+  current_page: number;
+  last_page: number;
+  total: number;
+  from: number | null;
+  to: number | null;
+}
+
+export interface CustomersListResponse {
+  items: ApiCustomer[];
+  pagination: CustomersPagination;
+  facets: CustomersFacets;
+}
+
+export interface CustomersListFilters {
+  engine?: CustomerEngineSlug;
+  status?: CustomerStatusSlug;
+  country?: string;
+  owner_id?: number;
+  q?: string;
+  sort?: string;
+  include_churned?: boolean;
+  page?: number;
+  per_page?: number;
+}
+
+export interface CustomersOverview {
+  period_days: number;
+  total_customers: { value: number; delta_percent: number | null; new_this_period: number };
+  active_accounts: { value: number; delta_percent: number | null; share_percent: number };
+  avg_lifetime_value: { value_usd: number; delta_percent: number | null };
+  churn_rate: { value_percent: number; previous_percent: number; delta_points: number; churned_this_period: number };
+  status_counts: Record<CustomerStatusSlug, number>;
+  engine_counts: { all: number } & Record<CustomerEngineSlug, number>;
+  engines: Array<{ slug: CustomerEngineSlug; label: string; color: string }>;
+}
+
+export interface ApiTimelineItem {
+  id: string;
+  kind: "customer" | "deal" | "email";
+  type: string;
+  title: string;
+  subtitle: string | null;
+  happened_at: string | null;
+  actor: string | null;
+  source: string;
+  meta: Record<string, unknown> | null;
+}
+
+export interface CustomerTimelineResponse {
+  items: ApiTimelineItem[];
+  has_more: boolean;
+}
+
+export interface CreateCustomerPayload {
+  name: string;
+  industry?: string | null;
+  city?: string | null;
+  country?: string | null;
+  website?: string | null;
+  email?: string | null;
+  owner_user_id?: number | null;
+  engine: CustomerEngineSlug;
+  product_name?: string | null;
+  value?: number | null;
+  currency?: string;
+  contacts?: Array<{ name: string; email?: string | null; role?: string | null }>;
+}
+
+export interface CreateDealPayload {
+  title: string;
+  value?: number | null;
+  currency?: string;
+  engine?: CustomerEngineSlug;
+  notes?: string | null;
+}
+
+export interface LogActivityPayload {
+  type?: "note" | "call" | "meeting" | "email" | "task" | "qbr" | "event";
+  title: string;
+  body?: string | null;
+}
+
+export interface UpdateCustomerPayload {
+  name?: string;
+  industry?: string | null;
+  city?: string | null;
+  country?: string | null;
+  website?: string | null;
+  owner_user_id?: number | null;
+  pinned_status?: CustomerStatusSlug | null;
+  pinned_status_reason?: string | null;
+}
+
+export interface AudiencePreview {
+  customers: number;
+  recipients: number;
+  excluded_opted_out: number;
+  sample: Array<{ contact_id: number; customer_id: number; email: string; variables: Record<string, unknown> }>;
+}
+
+// ---------------------------------------------------------------------------
+// View model (what customers-view.tsx renders)
+// ---------------------------------------------------------------------------
 
 export interface CustomerOwner {
+  id: number | null;
   initials: string;
   name: string;
   bg: string;
@@ -25,17 +258,18 @@ export interface CustomerTimelineItem {
 }
 
 export interface CustomerContact {
-  id: string;
+  id: number;
   initials: string;
   name: string;
   role: string;
-  email: string;
+  email: string | null;
+  emailOptOut: boolean;
   avatarBg: string;
   avatarText: string;
 }
 
 export interface CustomerRecord {
-  id: string;
+  id: number;
   initials: string;
   avatarBg: string;
   avatarText: string;
@@ -44,588 +278,184 @@ export interface CustomerRecord {
   city: string;
   country: string;
   sinceLabel: string;
-  primaryEngine: CustomerEngine;
+  primaryEngine: CustomerEngine | null;
   engines: CustomerEngine[];
   lifetimeValueUsd: number;
   lifetimeValueFormatted: string;
   ltvDelta90dFormatted: string;
   healthScore: number;
+  healthBreakdown: ApiHealthBreakdown | null;
   status: CustomerStatus;
+  statusSlug: CustomerStatusSlug;
+  pinnedReason: string | null;
   owner: CustomerOwner;
   lastActivity: string;
   dealsWon: number;
   openOpps: number;
+  nextRenewalLabel: string | null;
   timeline: CustomerTimelineItem[];
   contacts: CustomerContact[];
+  engagements: ApiCustomerEngagement[];
+  emailLeadId: number | null;
 }
 
-export interface CustomersOverviewMetrics {
-  totalCustomers: {
-    value: number;
-    formatted: string;
-    deltaPercent: number;
-    subtext: string;
-  };
-  activeAccounts: {
-    value: number;
-    formatted: string;
-    deltaPercent: number;
-    subtext: string;
-  };
-  avgLifetimeValue: {
-    valueUsd: number;
-    formatted: string;
-    deltaPercent: number;
-    subtext: string;
-  };
-  churnRate: {
-    valuePercent: number;
-    formatted: string;
-    deltaPercent: number;
-    subtext: string;
-  };
-  engineCounts: {
-    all: number;
-    "B2B Market Entry": number;
-    Membership: number;
-    "Paid Programmes": number;
-  };
-}
+// ---------------------------------------------------------------------------
+// Formatting
+// ---------------------------------------------------------------------------
 
-export const OWNERS: Record<"AO" | "TB" | "CE", CustomerOwner> = {
-  AO: {
-    initials: "AO",
-    name: "Adeze Okafor",
-    bg: "#ddd6fe",
-    text: "#4c1d95",
-  },
-  TB: {
-    initials: "TB",
-    name: "Tunde Bello",
-    bg: "#99f6e4",
-    text: "#115e59",
-  },
-  CE: {
-    initials: "CE",
-    name: "Chidi Eze",
-    bg: "#fde68a",
-    text: "#78350f",
-  },
-};
-
-export const INITIAL_CUSTOMERS_METRICS: CustomersOverviewMetrics = {
-  totalCustomers: {
-    value: 4720,
-    formatted: "4,720",
-    deltaPercent: 9.6,
-    subtext: "+414 converted this period",
-  },
-  activeAccounts: {
-    value: 3985,
-    formatted: "3,985",
-    deltaPercent: 6.1,
-    subtext: "84.4% of all customers",
-  },
-  avgLifetimeValue: {
-    valueUsd: 1240,
-    formatted: "$1,240",
-    deltaPercent: 4.3,
-    subtext: "across all engines",
-  },
-  churnRate: {
-    valuePercent: 2.4,
-    formatted: "2.4%",
-    deltaPercent: 0.8,
-    subtext: "monthly · lower is better",
-  },
-  engineCounts: {
-    all: 4720,
-    "B2B Market Entry": 1982,
-    Membership: 1558,
-    "Paid Programmes": 1180,
-  },
-};
-
-export const INITIAL_CUSTOMERS: CustomerRecord[] = [
-  {
-    id: "cust-techglobal",
-    initials: "TM",
-    avatarBg: "#ddd6fe",
-    avatarText: "#3730a3",
-    name: "TechGlobal Ltd",
-    industry: "Fintech",
-    city: "Lagos",
-    country: "Nigeria",
-    sinceLabel: "Mar 2025",
-    primaryEngine: "B2B Market Entry",
-    engines: ["B2B Market Entry", "Membership"],
-    lifetimeValueUsd: 48600,
-    lifetimeValueFormatted: "$48,600",
-    ltvDelta90dFormatted: "+$12,400 in the last 90 days",
-    healthScore: 92,
-    status: "Active",
-    owner: OWNERS.AO,
-    lastActivity: "2h ago",
-    dealsWon: 6,
-    openOpps: 2,
-    timeline: [
-      {
-        id: "tl-1",
-        title: "Opportunity: Kenya expansion",
-        subtitle: "$18,000 · Proposal sent by Adeze Okafor",
-        relativeTime: "2d",
-        dotColor: "#8b5cf6",
-      },
-      {
-        id: "tl-2",
-        title: "Membership renewed",
-        subtitle: "Gold tier · 12 months",
-        relativeTime: "1w",
-        dotColor: "#14b8a6",
-      },
-      {
-        id: "tl-3",
-        title: "Attended CFO Roundtable",
-        subtitle: "3 attendees · Event campaign",
-        relativeTime: "3w",
-        dotColor: "#f59e0b",
-      },
-    ],
-    contacts: [
-      {
-        id: "ct-1",
-        initials: "FA",
-        name: "Folake Adeyemi",
-        role: "CFO · Primary",
-        email: "f.adeyemi@techglobal.ng",
-        avatarBg: "#f5d0fe",
-        avatarText: "#701a75",
-      },
-      {
-        id: "ct-2",
-        initials: "KO",
-        name: "Kunle Ojo",
-        role: "Head of Growth",
-        email: "k.ojo@techglobal.ng",
-        avatarBg: "#bae6fd",
-        avatarText: "#0c4a6e",
-      },
-    ],
-  },
-  {
-    id: "cust-kora",
-    initials: "KS",
-    avatarBg: "#99f6e4",
-    avatarText: "#115e59",
-    name: "Kora Systems",
-    industry: "SaaS",
-    city: "Nairobi",
-    country: "Kenya",
-    sinceLabel: "Jan 2025",
-    primaryEngine: "B2B Market Entry",
-    engines: ["B2B Market Entry", "Paid Programmes"],
-    lifetimeValueUsd: 31200,
-    lifetimeValueFormatted: "$31,200",
-    ltvDelta90dFormatted: "+$8,200 in the last 90 days",
-    healthScore: 84,
-    status: "Active",
-    owner: OWNERS.TB,
-    lastActivity: "5h ago",
-    dealsWon: 4,
-    openOpps: 1,
-    timeline: [
-      {
-        id: "tl-k1",
-        title: "East Africa B2B Advisory Kickoff",
-        subtitle: "$14,500 · Signed with Tunde Bello",
-        relativeTime: "5h",
-        dotColor: "#8b5cf6",
-      },
-      {
-        id: "tl-k2",
-        title: "Executive Leadership Cohort",
-        subtitle: "4 seats enrolled · Paid Programmes",
-        relativeTime: "2w",
-        dotColor: "#14b8a6",
-      },
-    ],
-    contacts: [
-      {
-        id: "ct-k1",
-        initials: "WM",
-        name: "Wanjiku Mwangi",
-        role: "VP Operations · Primary",
-        email: "wanjiku@korasystems.co.ke",
-        avatarBg: "#99f6e4",
-        avatarText: "#115e59",
-      },
-      {
-        id: "ct-k2",
-        initials: "DO",
-        name: "David Ochieng",
-        role: "Head of Partnerships",
-        email: "d.ochieng@korasystems.co.ke",
-        avatarBg: "#ddd6fe",
-        avatarText: "#3730a3",
-      },
-    ],
-  },
-  {
-    id: "cust-alpha",
-    initials: "AR",
-    avatarBg: "#f5d0fe",
-    avatarText: "#701a75",
-    name: "Alpha Retail",
-    industry: "Retail",
-    city: "Accra",
-    country: "Ghana",
-    sinceLabel: "Nov 2024",
-    primaryEngine: "Membership",
-    engines: ["Membership"],
-    lifetimeValueUsd: 12800,
-    lifetimeValueFormatted: "$12,800",
-    ltvDelta90dFormatted: "+$2,400 in the last 90 days",
-    healthScore: 58,
-    status: "Renewal due",
-    owner: OWNERS.CE,
-    lastActivity: "1d ago",
-    dealsWon: 2,
-    openOpps: 1,
-    timeline: [
-      {
-        id: "tl-a1",
-        title: "Annual Membership Renewal Notice",
-        subtitle: "$6,400 · Renewal review scheduled",
-        relativeTime: "1d",
-        dotColor: "#f59e0b",
-      },
-      {
-        id: "tl-a2",
-        title: "West Africa Retail Trade Forum",
-        subtitle: "2 attendees · Accra Summit",
-        relativeTime: "1m",
-        dotColor: "#14b8a6",
-      },
-    ],
-    contacts: [
-      {
-        id: "ct-a1",
-        initials: "KM",
-        name: "Kwame Mensah",
-        role: "Managing Director · Primary",
-        email: "k.mensah@alpharetail.com.gh",
-        avatarBg: "#fde68a",
-        avatarText: "#78350f",
-      },
-    ],
-  },
-  {
-    id: "cust-nova",
-    initials: "NH",
-    avatarBg: "#d9f99d",
-    avatarText: "#365314",
-    name: "Nova Health",
-    industry: "Healthtech",
-    city: "Lagos",
-    country: "Nigeria",
-    sinceLabel: "Aug 2025",
-    primaryEngine: "Paid Programmes",
-    engines: ["Paid Programmes", "Membership"],
-    lifetimeValueUsd: 9450,
-    lifetimeValueFormatted: "$9,450",
-    ltvDelta90dFormatted: "+$9,450 in the last 90 days",
-    healthScore: 76,
-    status: "Onboarding",
-    owner: OWNERS.AO,
-    lastActivity: "1d ago",
-    dealsWon: 2,
-    openOpps: 2,
-    timeline: [
-      {
-        id: "tl-n1",
-        title: "Programme onboarding workshop",
-        subtitle: "Completed module 1 with Adeze Okafor",
-        relativeTime: "1d",
-        dotColor: "#14b8a6",
-      },
-      {
-        id: "tl-n2",
-        title: "Regulatory Market Entry Scoping",
-        subtitle: "$11,000 · Discovery call booked",
-        relativeTime: "5d",
-        dotColor: "#8b5cf6",
-      },
-    ],
-    contacts: [
-      {
-        id: "ct-n1",
-        initials: "CB",
-        name: "Dr. Chidinma Balogun",
-        role: "CEO · Primary",
-        email: "chidinma@novahealth.africa",
-        avatarBg: "#d9f99d",
-        avatarText: "#365314",
-      },
-    ],
-  },
-  {
-    id: "cust-delta",
-    initials: "DF",
-    avatarBg: "#bae6fd",
-    avatarText: "#0c4a6e",
-    name: "Delta Finance",
-    industry: "Banking",
-    city: "Johannesburg",
-    country: "South Africa",
-    sinceLabel: "Jun 2024",
-    primaryEngine: "B2B Market Entry",
-    engines: ["B2B Market Entry"],
-    lifetimeValueUsd: 27300,
-    lifetimeValueFormatted: "$27,300",
-    ltvDelta90dFormatted: "+$1,500 in the last 90 days",
-    healthScore: 41,
-    status: "At risk",
-    owner: OWNERS.TB,
-    lastActivity: "6d ago",
-    dealsWon: 3,
-    openOpps: 0,
-    timeline: [
-      {
-        id: "tl-d1",
-        title: "Executive check-in escalated",
-        subtitle: "Sponsor transition flagged by Tunde Bello",
-        relativeTime: "6d",
-        dotColor: "#f43f5e",
-      },
-      {
-        id: "tl-d2",
-        title: "Q3 Cross-Border Advisory Delivery",
-        subtitle: "Milestone 2 signed off",
-        relativeTime: "1m",
-        dotColor: "#8b5cf6",
-      },
-    ],
-    contacts: [
-      {
-        id: "ct-d1",
-        initials: "SN",
-        name: "Sipho Ndlovu",
-        role: "Head of Strategy · Primary",
-        email: "s.ndlovu@deltafinance.co.za",
-        avatarBg: "#bae6fd",
-        avatarText: "#0c4a6e",
-      },
-    ],
-  },
-  {
-    id: "cust-savanna",
-    initials: "SA",
-    avatarBg: "#fef08a",
-    avatarText: "#713f12",
-    name: "Savanna Agro",
-    industry: "Agritech",
-    city: "Nakuru",
-    country: "Kenya",
-    sinceLabel: "Apr 2025",
-    primaryEngine: "Paid Programmes",
-    engines: ["Paid Programmes"],
-    lifetimeValueUsd: 6900,
-    lifetimeValueFormatted: "$6,900",
-    ltvDelta90dFormatted: "+$3,100 in the last 90 days",
-    healthScore: 81,
-    status: "Active",
-    owner: OWNERS.CE,
-    lastActivity: "2d ago",
-    dealsWon: 2,
-    openOpps: 1,
-    timeline: [
-      {
-        id: "tl-s1",
-        title: "Agri-Export Accelerator Cohort",
-        subtitle: "Graduated with 94% completion score",
-        relativeTime: "2d",
-        dotColor: "#14b8a6",
-      },
-    ],
-    contacts: [
-      {
-        id: "ct-s1",
-        initials: "JK",
-        name: "Jomo Kariuki",
-        role: "Founder · Primary",
-        email: "jomo@savannaagro.ke",
-        avatarBg: "#fef08a",
-        avatarText: "#713f12",
-      },
-    ],
-  },
-  {
-    id: "cust-lumen",
-    initials: "LL",
-    avatarBg: "#fed7aa",
-    avatarText: "#7c2d12",
-    name: "Lumen Logistics",
-    industry: "Logistics",
-    city: "Cairo",
-    country: "Egypt",
-    sinceLabel: "Feb 2025",
-    primaryEngine: "B2B Market Entry",
-    engines: ["B2B Market Entry", "Membership"],
-    lifetimeValueUsd: 22150,
-    lifetimeValueFormatted: "$22,150",
-    ltvDelta90dFormatted: "+$7,800 in the last 90 days",
-    healthScore: 88,
-    status: "Active",
-    owner: OWNERS.AO,
-    lastActivity: "3d ago",
-    dealsWon: 4,
-    openOpps: 2,
-    timeline: [
-      {
-        id: "tl-l1",
-        title: "North Africa Corridor Expansion",
-        subtitle: "$14,000 · Contract active",
-        relativeTime: "3d",
-        dotColor: "#8b5cf6",
-      },
-    ],
-    contacts: [
-      {
-        id: "ct-l1",
-        initials: "TH",
-        name: "Tarek Hassan",
-        role: "COO · Primary",
-        email: "t.hassan@lumenlogistics.eg",
-        avatarBg: "#fed7aa",
-        avatarText: "#7c2d12",
-      },
-    ],
-  },
-  {
-    id: "cust-zuri",
-    initials: "ZB",
-    avatarBg: "#e9d5ff",
-    avatarText: "#581c87",
-    name: "Zuri Beauty Co",
-    industry: "Consumer",
-    city: "Dar es Salaam",
-    country: "Tanzania",
-    sinceLabel: "Dec 2024",
-    primaryEngine: "Membership",
-    engines: ["Membership"],
-    lifetimeValueUsd: 4300,
-    lifetimeValueFormatted: "$4,300",
-    ltvDelta90dFormatted: "+$0 in the last 90 days",
-    healthScore: 35,
-    status: "At risk",
-    owner: OWNERS.TB,
-    lastActivity: "12d ago",
-    dealsWon: 1,
-    openOpps: 0,
-    timeline: [
-      {
-        id: "tl-z1",
-        title: "Re-engagement call scheduled",
-        subtitle: "Low portal utilization alert",
-        relativeTime: "12d",
-        dotColor: "#f43f5e",
-      },
-    ],
-    contacts: [
-      {
-        id: "ct-z1",
-        initials: "NM",
-        name: "Neema Mwakasege",
-        role: "Brand Director · Primary",
-        email: "neema@zuribeauty.co.tz",
-        avatarBg: "#e9d5ff",
-        avatarText: "#581c87",
-      },
-    ],
-  },
-  {
-    id: "cust-baobab",
-    initials: "BC",
-    avatarBg: "#bbf7d0",
-    avatarText: "#14532d",
-    name: "Baobab Capital",
-    industry: "Investment",
-    city: "Accra",
-    country: "Ghana",
-    sinceLabel: "May 2025",
-    primaryEngine: "Membership",
-    engines: ["Membership", "B2B Market Entry"],
-    lifetimeValueUsd: 15700,
-    lifetimeValueFormatted: "$15,700",
-    ltvDelta90dFormatted: "+$5,200 in the last 90 days",
-    healthScore: 90,
-    status: "Active",
-    owner: OWNERS.CE,
-    lastActivity: "4d ago",
-    dealsWon: 3,
-    openOpps: 1,
-    timeline: [
-      {
-        id: "tl-b1",
-        title: "Investor Deal Room Co-Hosting",
-        subtitle: "West Africa LP Showcase",
-        relativeTime: "4d",
-        dotColor: "#14b8a6",
-      },
-    ],
-    contacts: [
-      {
-        id: "ct-b1",
-        initials: "KO",
-        name: "Kofi Osei",
-        role: "Managing Partner · Primary",
-        email: "k.osei@baobabcapital.gh",
-        avatarBg: "#bbf7d0",
-        avatarText: "#14532d",
-      },
-    ],
-  },
-  {
-    id: "cust-ife",
-    initials: "IF",
-    avatarBg: "#fed7aa",
-    avatarText: "#9a3412",
-    name: "Ife Foods",
-    industry: "FMCG",
-    city: "Ibadan",
-    country: "Nigeria",
-    sinceLabel: "Sep 2025",
-    primaryEngine: "Paid Programmes",
-    engines: ["Paid Programmes"],
-    lifetimeValueUsd: 3850,
-    lifetimeValueFormatted: "$3,850",
-    ltvDelta90dFormatted: "+$3,850 in the last 90 days",
-    healthScore: 67,
-    status: "Onboarding",
-    owner: OWNERS.AO,
-    lastActivity: "1w ago",
-    dealsWon: 1,
-    openOpps: 1,
-    timeline: [
-      {
-        id: "tl-i1",
-        title: "Supply Chain Readiness Assessment",
-        subtitle: "Onboarding step 2 of 3 completed",
-        relativeTime: "1w",
-        dotColor: "#f59e0b",
-      },
-    ],
-    contacts: [
-      {
-        id: "ct-i1",
-        initials: "AA",
-        name: "Adebayo Adeyemi",
-        role: "Operations Director · Primary",
-        email: "a.adeyemi@ifefoods.ng",
-        avatarBg: "#fed7aa",
-        avatarText: "#9a3412",
-      },
-    ],
-  },
+const AVATAR_PALETTE: Array<[string, string]> = [
+  ["#ddd6fe", "#3730a3"],
+  ["#99f6e4", "#115e59"],
+  ["#fde68a", "#78350f"],
+  ["#bae6fd", "#0c4a6e"],
+  ["#f5d0fe", "#701a75"],
+  ["#bbf7d0", "#14532d"],
+  ["#fed7aa", "#9a3412"],
+  ["#fecdd3", "#9f1239"],
 ];
 
+export function avatarColors(seed: string | number): { bg: string; text: string } {
+  const str = String(seed);
+  let hash = 0;
+  for (let i = 0; i < str.length; i += 1) hash = (hash * 31 + str.charCodeAt(i)) >>> 0;
+  const [bg, text] = AVATAR_PALETTE[hash % AVATAR_PALETTE.length];
+  return { bg, text };
+}
+
+export function initialsOf(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return "?";
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+  return `${words[0][0]}${words[1][0]}`.toUpperCase();
+}
+
+export function formatUsd(value: number): string {
+  return `$${Math.round(value).toLocaleString("en-US")}`;
+}
+
+export function formatCompactNumber(value: number): string {
+  return value.toLocaleString("en-US");
+}
+
+/** "2h ago", "3d ago", "Just now" (long) or "2h", "3d" (short). */
+export function relativeTime(iso: string | null | undefined, short = false, now: Date = new Date()): string {
+  if (!iso) return short ? "—" : "No activity";
+  const then = new Date(iso).getTime();
+  if (Number.isNaN(then)) return "—";
+  const diff = Math.max(0, now.getTime() - then);
+  const minutes = Math.floor(diff / 60000);
+  const unit = (value: number, suffix: string) => (short ? `${value}${suffix}` : `${value}${suffix} ago`);
+  if (minutes < 1) return short ? "now" : "Just now";
+  if (minutes < 60) return unit(minutes, "m");
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return unit(hours, "h");
+  const days = Math.floor(hours / 24);
+  if (days < 7) return unit(days, "d");
+  const weeks = Math.floor(days / 7);
+  if (days < 60) return unit(weeks, "w");
+  const months = Math.floor(days / 30);
+  if (months < 12) return unit(months, "mo");
+  return unit(Math.floor(days / 365), "y");
+}
+
+export function monthYear(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "—";
+  return date.toLocaleDateString("en-US", { month: "short", year: "numeric" });
+}
+
+const TIMELINE_COLORS: Record<string, string> = {
+  conversion: "#8b5cf6",
+  deal: "#8b5cf6",
+  renewal: "#14b8a6",
+  meeting: "#0ea5e9",
+  call: "#0ea5e9",
+  qbr: "#0ea5e9",
+  event: "#f59e0b",
+  feedback: "#f59e0b",
+  enquiry: "#ec4899",
+  email_sent: "#64748b",
+  email_received: "#22c55e",
+  status_change: "#ef4444",
+  deal_reopened: "#ef4444",
+  task: "#f97316",
+};
+
+export function toTimelineItem(item: ApiTimelineItem, now: Date = new Date()): CustomerTimelineItem {
+  return {
+    id: item.id,
+    title: item.title,
+    subtitle: item.subtitle ?? (item.actor ? `Logged by ${item.actor}` : ""),
+    relativeTime: relativeTime(item.happened_at, true, now),
+    dotColor: TIMELINE_COLORS[item.type] ?? "#14b8a6",
+  };
+}
+
+export function toCustomerRecord(
+  customer: ApiCustomer,
+  timeline: ApiTimelineItem[] = [],
+  now: Date = new Date(),
+): CustomerRecord {
+  const colors = avatarColors(customer.id);
+  const ownerName = customer.owner?.name ?? "Unassigned";
+  const ownerColors = avatarColors(customer.owner?.id ?? "none");
+  const ltv90 = customer.ltv_90d_usd ?? 0;
+
+  return {
+    id: customer.id,
+    initials: initialsOf(customer.name),
+    avatarBg: colors.bg,
+    avatarText: colors.text,
+    name: customer.name,
+    industry: customer.industry ?? "—",
+    city: customer.city ?? "",
+    country: customer.country ?? "—",
+    sinceLabel: monthYear(customer.customer_since),
+    primaryEngine: customer.primary_engine ? ENGINE_LABELS[customer.primary_engine] : null,
+    engines: (customer.engines ?? []).map((slug) => ENGINE_LABELS[slug]).filter(Boolean),
+    lifetimeValueUsd: customer.lifetime_value_usd,
+    lifetimeValueFormatted: formatUsd(customer.lifetime_value_usd),
+    ltvDelta90dFormatted: ltv90 > 0 ? `+${formatUsd(ltv90)} in the last 90 days` : "No new revenue in the last 90 days",
+    healthScore: customer.health_score,
+    healthBreakdown: customer.health_breakdown ?? null,
+    status: STATUS_LABELS[customer.status] ?? "Active",
+    statusSlug: customer.status,
+    pinnedReason: customer.pinned_status ? customer.pinned_status_reason ?? "Pinned by a manager" : null,
+    owner: {
+      id: customer.owner?.id ?? null,
+      initials: customer.owner ? initialsOf(ownerName) : "—",
+      name: ownerName,
+      bg: ownerColors.bg,
+      text: ownerColors.text,
+    },
+    lastActivity: relativeTime(customer.last_activity_at, false, now),
+    dealsWon: customer.deals_won,
+    openOpps: customer.open_opps,
+    nextRenewalLabel: customer.next_renewal_at
+      ? `Renews ${new Date(customer.next_renewal_at).toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" })}`
+      : null,
+    timeline: timeline.map((item) => toTimelineItem(item, now)),
+    contacts: (customer.contacts ?? []).map((contact) => {
+      const c = avatarColors(contact.email ?? contact.name);
+      return {
+        id: contact.id,
+        initials: initialsOf(contact.name),
+        name: contact.name,
+        role: [contact.role, contact.is_primary ? "Primary" : null].filter(Boolean).join(" · ") || "Contact",
+        email: contact.email,
+        emailOptOut: contact.email_opt_out,
+        avatarBg: c.bg,
+        avatarText: c.text,
+      };
+    }),
+    engagements: customer.engagements ?? [],
+    emailLeadId: customer.email_lead_id ?? null,
+  };
+}
+
+export function formatDeltaPercent(delta: number | null | undefined): { arrow: "↑" | "↓" | ""; text: string } {
+  if (delta === null || delta === undefined) return { arrow: "", text: "—" };
+  if (delta === 0) return { arrow: "", text: "0%" };
+  return { arrow: delta > 0 ? "↑" : "↓", text: `${Math.abs(delta)}%` };
+}

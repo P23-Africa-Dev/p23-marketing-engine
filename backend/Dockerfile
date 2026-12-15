@@ -1,7 +1,8 @@
 # syntax=docker/dockerfile:1
 
 # P23 Marketing Engine API — Laravel app in backend/ (build context = backend/).
-# Pinned to Debian Bookworm for stable PHP extension packages.
+# Pinned to Debian Bookworm: it still ships libc-client-dev, needed to build the
+# imap extension used by IMAP/SMTP CRM mailboxes (Trixie dropped it).
 FROM php:8.3-fpm-bookworm
 
 RUN apt-get update && apt-get install -y \
@@ -10,6 +11,9 @@ RUN apt-get update && apt-get install -y \
     libonig-dev \
     libxml2-dev \
     libzip-dev \
+    libc-client-dev \
+    libkrb5-dev \
+ && docker-php-ext-configure imap --with-kerberos --with-imap-ssl \
  && docker-php-ext-install \
     pdo_mysql \
     mbstring \
@@ -19,6 +23,7 @@ RUN apt-get update && apt-get install -y \
     gd \
     zip \
     opcache \
+    imap \
  && rm -rf /var/lib/apt/lists/*
 
 COPY --from=composer:latest /usr/bin/composer /usr/bin/composer

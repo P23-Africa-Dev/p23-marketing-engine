@@ -22,7 +22,9 @@ import { resolveAvatarSrc } from "@/lib/avatar";
 import { getSalesEngineToken, setSalesEngineSession } from "@/lib/sales-engine/session";
 import { useAuthStore } from "@/store/auth";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { CrmSettingsPanel } from "@/components/settings/organization/crm-settings-panel";
+import { EmailAccountsPanel } from "@/components/settings/personal/email-accounts-panel";
 import { toast } from "sonner";
 
 function tokenOrThrow() {
@@ -31,7 +33,18 @@ function tokenOrThrow() {
   return token;
 }
 
-export default function WorkspaceSettings() {
+export type WorkspaceSettingsFocus = "email-accounts" | "crm";
+
+export default function WorkspaceSettings({ focusSection }: { focusSection?: WorkspaceSettingsFocus } = {}) {
+  useEffect(() => {
+    if (!focusSection) return;
+    // Wait a frame so the panels have mounted before scrolling to them.
+    const id = window.requestAnimationFrame(() =>
+      document.getElementById(`settings-${focusSection}`)?.scrollIntoView({ behavior: "smooth", block: "start" }),
+    );
+    return () => window.cancelAnimationFrame(id);
+  }, [focusSection]);
+
   const queryClient = useQueryClient();
   const setUser = useAuthStore((state) => state.setUser);
   const account = useQuery({
@@ -98,6 +111,14 @@ export default function WorkspaceSettings() {
         <h1 className="text-2xl font-semibold">Settings</h1>
         <p className="text-sm text-gray-500">Profile, password, organisation, and the people in this workspace.</p>
       </header>
+
+      <div id="settings-email-accounts" className="scroll-mt-24">
+        <EmailAccountsPanel />
+      </div>
+
+      <div id="settings-crm" className="scroll-mt-24">
+        <CrmSettingsPanel />
+      </div>
 
       <section className="rounded-2xl border bg-white p-5">
         <h2 className="mb-3 font-semibold">Profile</h2>

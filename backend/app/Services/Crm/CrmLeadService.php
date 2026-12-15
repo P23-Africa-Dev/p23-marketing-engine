@@ -2,6 +2,7 @@
 
 namespace App\Services\Crm;
 
+use App\Enums\LeadFieldStatus;
 use App\Models\Crm\CrmLabel;
 use App\Models\Crm\CrmLead;
 use App\Models\Crm\CrmLeadActivity;
@@ -9,11 +10,16 @@ use App\Models\Crm\CrmLeadContact;
 use App\Models\Crm\CrmLeadNote;
 use App\Models\Crm\CrmPipeline;
 use App\Models\Lead;
+use App\Models\LeadFieldDefinition;
 use App\Models\Organization;
 use App\Models\SocialSignal;
 use App\Models\User;
+use App\Services\Company\CompanyContextService;
+use App\Services\Customers\CustomerConversionService;
 use App\Services\Intent\SignalToLeadService;
 use App\Support\CompanyLogo;
+use App\Support\CustomerEngines;
+use App\Support\LeadCustomFieldValues;
 use App\Support\OrgContext;
 use App\Support\Roles;
 use Illuminate\Database\Eloquent\Builder;
@@ -49,7 +55,7 @@ class CrmLeadService
         'name', 'email', 'phone', 'location', 'company_name', 'company_email', 'website', 'position',
         'industry', 'profile_urls', 'source', 'capture_method', 'channel', 'status', 'priority',
         'budget_amount', 'budget_currency', 'next_action', 'last_interaction', 'last_interaction_at',
-        'summary', 'assigned_to_user_id', 'pipeline_id', 'converted_at',
+        'summary', 'assigned_to_user_id', 'pipeline_id', 'converted_at', 'engine',
     ];
 
     public const EXPORT_COLUMNS = [
@@ -74,6 +80,27 @@ class CrmLeadService
         return $this->closedSlugCache[$this->org()->id] ??= $this->labels()
             ->where(fn (Builder $q) => $q->where('is_won', true)->orWhere('is_lost', true))
             ->pluck('slug')->all();
+    }
+
+    /** @var array<int, array<int, string>> */
+    private array $activeFieldKeyCache = [];
+
+    /**
+     * Keys of active custom lead fields (memoised per request).
+     *
+     * @return array<int, string>
+     */
+    public function activeFieldKeys(): array
+    {
+        return $this->activeFieldKeyCache[$this->org()->id] ??= LeadFieldDefinition::query()
+            ->where('company_id', $this->org()->id)
+            ->where('status', LeadFieldStatus::ACTIVE->value)
+            ->pluck('key')->all();
+    }
+
+    public function forgetFieldCache(): void
+    {
+        $this->activeFieldKeyCache = [];
     }
 
     public function org(): Organization
@@ -159,6 +186,30 @@ class CrmLeadService
             ?? $this->pipelines()->orderByDesc('is_default')->orderBy('sort_order')->orderBy('id')->firstOrFail();
     }
 
+    public function bulkImportEnabled(): bool
+    {
+        return (bool) ($this->org()->fresh()?->crm_bulk_import_enabled ?? true);
+    }
+
+    /**
+     * CRM settings (Factory23 updateCrmSettings): owners and admins only.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array{bulk_import_enabled: bool}
+     */
+    public function updateSettings(User $user, array $data): array
+    {
+        if (! in_array(CompanyContextService::roleFor($user), ['owner', 'admin'], true)) {
+            throw ValidationException::withMessages(['authorization' => 'Only owners and admins can change CRM settings.']);
+        }
+
+        if (array_key_exists('bulk_import_enabled', $data)) {
+            $this->org()->forceFill(['crm_bulk_import_enabled' => (bool) $data['bulk_import_enabled']])->save();
+        }
+
+        return ['bulk_import_enabled' => $this->bulkImportEnabled()];
+    }
+
     public function preferredPipelineId(User $user): ?int
     {
         $id = DB::table('crm_preferences')
@@ -201,6 +252,7 @@ class CrmLeadService
             'organization_id' => $this->org()->id,
             'name' => trim($data['name']),
             'currency_code' => strtoupper($data['currency_code'] ?? 'USD'),
+            'engine' => CustomerEngines::normalize($data['engine'] ?? null),
             'sort_order' => (int) $this->pipelines()->max('sort_order') + 1,
             'is_default' => false,
         ]);
@@ -215,7 +267,10 @@ class CrmLeadService
         if (isset($data['currency_code'])) {
             $data['currency_code'] = strtoupper($data['currency_code']);
         }
-        $pipeline->update(Arr::only($data, ['name', 'currency_code', 'sort_order']));
+        if (array_key_exists('engine', $data)) {
+            $data['engine'] = CustomerEngines::normalize($data['engine']);
+        }
+        $pipeline->update(Arr::only($data, ['name', 'currency_code', 'engine', 'sort_order']));
 
         return $pipeline;
     }
@@ -316,9 +371,17 @@ class CrmLeadService
             }
             if (array_key_exists('is_won', $data)) {
                 $label->is_won = (bool) $data['is_won'];
+                $affected = CrmLead::query()->where('organization_id', $this->org()->id)->where('status', $label->slug)
+                    ->when($label->is_won, fn (Builder $q) => $q->whereNull('converted_at'), fn (Builder $q) => $q->whereNotNull('converted_at'))
+                    ->pluck('id')->all();
                 CrmLead::query()->where('organization_id', $this->org()->id)->where('status', $label->slug)
                     ->when($label->is_won, fn (Builder $q) => $q->whereNull('converted_at')->update(['converted_at' => now()]),
                         fn (Builder $q) => $q->update(['converted_at' => null]));
+                // The bulk update skips model events: sync the customers side explicitly.
+                DB::afterCommit(function () use ($affected) {
+                    CrmLead::query()->whereIn('id', $affected)->get()
+                        ->each(fn (CrmLead $lead) => app(CustomerConversionService::class)->syncFromLead($lead));
+                });
             }
             $label->save();
 
@@ -421,7 +484,7 @@ class CrmLeadService
      */
     public function relations(): array
     {
-        return ['pipeline', 'creator', 'assignee', 'contacts'];
+        return ['pipeline', 'creator', 'assignee', 'contacts', 'customer:id,name'];
     }
 
     /**
@@ -461,7 +524,7 @@ class CrmLeadService
         if (filled($filters['search'] ?? null)) {
             $term = '%'.addcslashes(trim((string) $filters['search']), '%_\\').'%';
             $query->where(function (Builder $q) use ($term) {
-                foreach (['name', 'email', 'phone', 'location', 'company_name', 'company_email', 'source', 'position', 'industry'] as $column) {
+                foreach (['name', 'email', 'phone', 'location', 'company_name', 'company_email', 'source', 'position', 'industry', 'custom_fields'] as $column) {
                     $q->orWhere($column, 'like', $term);
                 }
                 $q->orWhereHas('contacts', fn (Builder $c) => $c->where(fn (Builder $inner) => $inner
@@ -536,7 +599,9 @@ class CrmLeadService
             ? ($data['assigned_to_user_id'] ?? $user->id)
             : $user->id;
 
-        return DB::transaction(function () use ($data, $user, $pipeline, $status, $assignee) {
+        $customFields = $this->resolvedCustomFields($data, [], 'create') ?? [];
+
+        return DB::transaction(function () use ($data, $user, $pipeline, $status, $assignee, $customFields) {
             $lead = new CrmLead;
             $lead->fill(Arr::only($data, self::LEAD_FIELDS));
             $lead->fill([
@@ -549,6 +614,7 @@ class CrmLeadService
                 'created_by_user_id' => $user->id,
                 'assigned_to_user_id' => $assignee,
                 'meta' => $data['meta'] ?? null,
+                'custom_fields' => $customFields,
                 'last_activity_at' => now(),
             ]);
             if ($lead->budget_amount !== null && blank($lead->budget_currency)) {
@@ -586,9 +652,14 @@ class CrmLeadService
             $data['pipeline_id'] = $this->resolvePipeline((int) $data['pipeline_id'], $user)->id;
         }
 
-        return DB::transaction(function () use ($lead, $data, $user) {
+        $customFields = $this->resolvedCustomFields($data, is_array($lead->custom_fields) ? $lead->custom_fields : [], 'update');
+
+        return DB::transaction(function () use ($lead, $data, $user, $customFields) {
             $previousStatus = $lead->status;
             $lead->fill(Arr::only($data, self::LEAD_FIELDS));
+            if ($customFields !== null) {
+                $lead->custom_fields = $customFields;
+            }
 
             if (array_key_exists('meta', $data) && $this->canManage($user)) {
                 $lead->meta = array_replace($lead->meta ?? [], (array) ($data['meta'] ?? []));
@@ -663,6 +734,15 @@ class CrmLeadService
      */
     public function normalizePayload(array $data): array
     {
+        // Factory23 stage slugs for the default stages.
+        if (isset($data['status']) && is_string($data['status'])) {
+            $data['status'] = match ($data['status']) {
+                'newly_lead', 'new_lead' => 'new',
+                'won', 'closed_won' => 'converted',
+                default => $data['status'],
+            };
+        }
+
         if (blank($data['phone'] ?? null) && filled($data['mobile'] ?? null)) {
             $data['phone'] = $data['mobile'];
         }
@@ -728,6 +808,34 @@ class CrmLeadService
         }
 
         return $data;
+    }
+
+    /**
+     * Factory23 resolvedCustomFields: validate custom field values against the
+     * active field definitions. On update, a payload without custom_fields
+     * leaves them untouched (null).
+     *
+     * @param  array<string, mixed>  $data
+     * @param  array<string, mixed>  $existing
+     * @return array<string, mixed>|null
+     */
+    public function resolvedCustomFields(array $data, array $existing, string $defaultMode): ?array
+    {
+        if ($defaultMode === 'update' && ! array_key_exists('custom_fields', $data)) {
+            return null;
+        }
+
+        $mode = (string) ($data['custom_fields_mode'] ?? $defaultMode);
+        if (! in_array($mode, ['create', 'update', 'import'], true)) {
+            $mode = $defaultMode;
+        }
+
+        return LeadCustomFieldValues::normalize(
+            LeadCustomFieldValues::visibleDefinitions($this->org()->id),
+            is_array($data['custom_fields'] ?? null) ? $data['custom_fields'] : [],
+            $existing,
+            $mode,
+        );
     }
 
     private function normalizeUrl(mixed $value): ?string
@@ -1318,8 +1426,15 @@ class CrmLeadService
      */
     public function import(array $rows, int $pipelineId, string $policy, User $user, bool $preview, int $rowOffset = 0): array
     {
+        if (! $this->bulkImportEnabled()) {
+            throw ValidationException::withMessages([
+                'import' => 'Bulk import is turned off for your organisation. An owner or admin can turn it on in CRM settings.',
+            ]);
+        }
+
         $pipeline = $this->resolvePipeline($pipelineId, $user);
         $labels = $this->labels()->get();
+        $fieldDefinitions = LeadCustomFieldValues::visibleDefinitions($this->org()->id);
 
         $failed = [];
         $duplicates = [];
@@ -1331,7 +1446,7 @@ class CrmLeadService
 
         foreach (array_values($rows) as $i => $raw) {
             $rowIndex = $rowOffset + $i + 1;
-            [$row, $errors] = $this->validateImportRow((array) $raw, $labels);
+            [$row, $errors] = $this->validateImportRow((array) $raw, $labels, $fieldDefinitions);
 
             if ($errors !== []) {
                 $failed[] = ['row_index' => $rowIndex, 'data' => $raw, 'errors' => array_values($errors), 'field_errors' => $errors];
@@ -1376,7 +1491,15 @@ class CrmLeadService
 
                         continue;
                     }
-                    $this->update($existing, array_filter($row, fn ($v) => $v !== null && $v !== '' && $v !== []) + ['pipeline_id' => $pipeline->id], $user);
+                    $changes = array_filter($row, fn ($v) => $v !== null && $v !== '' && $v !== []);
+                    if (! empty($row['custom_fields'])) {
+                        // Only the columns present in the file change; other values stay.
+                        $changes['custom_fields'] = array_replace(is_array($existing->custom_fields) ? $existing->custom_fields : [], $row['custom_fields']);
+                        $changes['custom_fields_mode'] = 'import';
+                    } else {
+                        unset($changes['custom_fields']);
+                    }
+                    $this->update($existing, $changes + ['pipeline_id' => $pipeline->id], $user);
                     $updatedCount++;
                     $importedIds[] = $existing->id;
                 } else {
@@ -1384,6 +1507,7 @@ class CrmLeadService
                         'pipeline_id' => $pipeline->id,
                         'capture_method' => 'import',
                         'source' => $row['source'] ?? 'bulk_import',
+                        'custom_fields_mode' => 'import',
                     ], $user);
                     $created++;
                     $importedIds[] = $lead->id;
@@ -1420,7 +1544,7 @@ class CrmLeadService
      * @param  array<string, mixed>  $row
      * @return array{0: array<string, mixed>, 1: array<string, string>}
      */
-    private function validateImportRow(array $row, Collection $labels): array
+    private function validateImportRow(array $row, Collection $labels, Collection $fieldDefinitions): array
     {
         $errors = [];
         $clean = $this->normalizePayload(Arr::only($row, [
@@ -1486,6 +1610,21 @@ class CrmLeadService
             }
         }
 
+        $clean['custom_fields'] = [];
+        if (array_key_exists('custom_fields', $row)) {
+            if (! is_array($row['custom_fields'])) {
+                $errors['custom_fields'] = 'Custom fields must be an object.';
+            } else {
+                try {
+                    $clean['custom_fields'] = LeadCustomFieldValues::normalize($fieldDefinitions, $row['custom_fields'], [], 'import');
+                } catch (ValidationException $e) {
+                    foreach ($e->errors() as $key => $messages) {
+                        $errors[str_starts_with((string) $key, 'custom_fields.') ? (string) $key : 'custom_fields'] = (string) ($messages[0] ?? 'Invalid value.');
+                    }
+                }
+            }
+        }
+
         return [$clean, $errors];
     }
 
@@ -1508,16 +1647,21 @@ class CrmLeadService
     {
         // Resolve everything org-scoped now: the generator body runs while the
         // response streams, after the request's organization context is cleared.
-        return $this->exportGenerator($query, $this->labels()->pluck('name', 'slug'));
+        return $this->exportGenerator(
+            $query,
+            $this->labels()->pluck('name', 'slug'),
+            LeadCustomFieldValues::visibleDefinitions($this->org()->id)->values(),
+        );
     }
 
     /**
      * @param  Collection<string, string>  $labels
      * @return \Generator<int, array<int, string>>
      */
-    private function exportGenerator(Builder $query, Collection $labels): \Generator
+    private function exportGenerator(Builder $query, Collection $labels, Collection $customFields): \Generator
     {
-        yield array_keys(self::EXPORT_COLUMNS);
+        // Every active custom field becomes a column after the standard ones.
+        yield array_merge(array_keys(self::EXPORT_COLUMNS), $customFields->map(fn (LeadFieldDefinition $f) => $f->label)->all());
 
         foreach ($query->reorder()->orderBy('id')->lazyById(250) as $lead) {
             $record = [
@@ -1532,12 +1676,14 @@ class CrmLeadService
                 'updated_at' => $lead->updated_at?->toIso8601String(),
             ];
 
-            yield array_map(function ($field) use ($record) {
-                $value = (string) ($record[$field] ?? '');
+            $stored = is_array($lead->custom_fields) ? $lead->custom_fields : [];
+            $values = array_merge(
+                array_map(fn ($field) => (string) ($record[$field] ?? ''), array_values(self::EXPORT_COLUMNS)),
+                $customFields->map(fn (LeadFieldDefinition $f) => LeadCustomFieldValues::exportValue($f, $stored[$f->key] ?? null))->all(),
+            );
 
-                // Neutralise spreadsheet formula injection.
-                return preg_match('/^[=+@\-\t\r]/', $value) ? "'".$value : $value;
-            }, array_values(self::EXPORT_COLUMNS));
+            // Neutralise spreadsheet formula injection.
+            yield array_map(fn (string $value) => preg_match('/^[=+@\-\t\r]/', $value) ? "'".$value : $value, $values);
         }
     }
 
@@ -1714,7 +1860,10 @@ class CrmLeadService
             'summary' => $lead->summary,
             'score' => $lead->score,
             'meta' => (object) $meta,
-            'custom_fields' => (object) ($lead->custom_fields ?? []),
+            'custom_fields' => (object) array_intersect_key(
+                is_array($lead->custom_fields) ? $lead->custom_fields : [],
+                array_flip($this->activeFieldKeys()),
+            ),
             'converted_at' => $lead->converted_at?->toIso8601String(),
             'creator' => $this->actor($lead->creator),
             'assignee' => $this->actor($lead->assignee),
@@ -1736,6 +1885,9 @@ class CrmLeadService
             'recovery_status' => $lead->recovery_status,
             'discovery_lead_id' => $lead->discovery_lead_id,
             'social_signal_id' => $lead->social_signal_id,
+            'engine' => $lead->engine ?? $lead->pipeline?->engine,
+            'customer_id' => $lead->customer_id,
+            'customer' => $lead->customer ? ['id' => $lead->customer->id, 'name' => $lead->customer->name] : null,
             'created_at' => $lead->created_at?->toIso8601String(),
             'updated_at' => $lead->updated_at?->toIso8601String(),
         ];

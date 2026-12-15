@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { LegacyDestination } from "@/components/legacy/legacy-destination";
 import { Download, Inbox, Loader2, Mail, Phone, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useLegacyAccess } from "@/components/legacy/legacy-access";
@@ -319,6 +320,7 @@ function ContactDrawer({ id, onClose, canDelete, onDelete }: { id: number | null
       }
     >
       <div className="flex-1 overflow-y-auto p-6">
+        {id !== null && <LegacyDestination resource="contact_submissions" legacyId={id} />}
         {isLoading && <div className="flex items-center gap-2 text-[13px] text-gray-500"><Loader2 size={14} className="animate-spin" /> Loading…</div>}
         {isError && <ErrorState title="Could not load this submission" description={errorMessage(error, "It may have been deleted.")} />}
         {c && (

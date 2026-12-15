@@ -22,6 +22,7 @@ class Organization extends Model
         'outreach_email_limit_monthly',
         'enrichment_limit_monthly',
         'crm_stale_days',
+        'crm_bulk_import_enabled',
         'f23_company_id',
         'factory23_crm_sync_enabled',
         'f23_api_token',
@@ -39,6 +40,7 @@ class Organization extends Model
             'outreach_email_limit_monthly' => 'integer',
             'enrichment_limit_monthly' => 'integer',
             'crm_stale_days' => 'integer',
+            'crm_bulk_import_enabled' => 'boolean',
         ];
     }
 

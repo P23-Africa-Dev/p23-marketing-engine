@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useState } from "react";
+import { LegacyDestination } from "@/components/legacy/legacy-destination";
 import { useSearchParams } from "next/navigation";
 import { Award, Check, ExternalLink, Loader2, Network, Search, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
@@ -281,6 +282,7 @@ function BrnDrawer({ id, onClose }: { id: number | null; onClose: () => void }) 
       }
     >
       <div className="flex-1 overflow-y-auto p-6">
+        {id !== null && <LegacyDestination resource="brn_submissions" legacyId={id} />}
         {isLoading && <div className="flex items-center gap-2 text-[13px] text-gray-500"><Loader2 size={14} className="animate-spin" /> Loading…</div>}
         {isError && <ErrorState title="Could not load this application" description={errorMessage(error, "It may have been deleted.")} />}
         {b && <BrnDetails brn={b} />}

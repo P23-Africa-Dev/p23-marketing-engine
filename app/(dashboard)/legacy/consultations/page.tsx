@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { LegacyDestination } from "@/components/legacy/legacy-destination";
 import { CalendarCheck, CheckCheck, CreditCard, ExternalLink, HandCoins, Loader2, MessagesSquare, Send, Trash2, Video } from "lucide-react";
 import { toast } from "sonner";
 import { useLegacyAccess } from "@/components/legacy/legacy-access";
@@ -182,6 +183,7 @@ function ConsultationDrawer({ id, canDelete, onClose }: { id: number | null; can
       }
     >
       <div className="flex-1 overflow-y-auto p-6">
+        {id !== null && <LegacyDestination resource="consultation_applications" legacyId={id} />}
         {isLoading && <div className="flex items-center gap-2 text-[13px] text-gray-500"><Loader2 size={14} className="animate-spin" /> Loading…</div>}
         {isError && <ErrorState title="Could not load this consultation" description={errorMessage(error, "It may have been deleted.")} />}
         {c && <ConsultationBody c={c} />}
