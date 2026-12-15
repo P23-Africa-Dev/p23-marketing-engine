@@ -101,7 +101,7 @@ function BrnWorkspace() {
     <>
       <PageHeader
         title="BRN applications"
-        description="NOEL54 business network applications from the P23 Africa website. Approving or declining sends the applicant the same email as the old dashboard."
+        description="Review NOEL54 business network applications. Applicants receive an email when you approve or decline."
       />
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -271,7 +271,7 @@ function BrnDrawer({ id, onClose }: { id: number | null; onClose: () => void }) 
       isOpen={id !== null}
       onClose={onClose}
       widthClassName="max-w-[640px]"
-      title={<h2 className="text-[17px] font-bold truncate">{b?.full_name || "BRN application"}</h2>}
+      title={<h2 className="text-[17px] font-semibold truncate">{b?.full_name || "BRN application"}</h2>}
       subtitle={b ? `${b.company_name ?? "No company"} · #${b.id}` : undefined}
       headerActions={
         b ? (
@@ -348,7 +348,7 @@ function BrnDetails({ brn: b }: { brn: LegacyBrn }) {
   return (
     <div className="space-y-6">
       <section>
-        <h3 className="text-[13px] font-bold text-[#101828] mb-3">Applicant</h3>
+        <h3 className="text-[13px] font-semibold text-[#101828] mb-3">Applicant</h3>
         <dl className="grid sm:grid-cols-2 gap-x-6 gap-y-4">
           <DetailField label="Full name">{b.full_name}</DetailField>
           <DetailField label="Position">{b.position}</DetailField>
@@ -359,7 +359,7 @@ function BrnDetails({ brn: b }: { brn: LegacyBrn }) {
       </section>
 
       <section>
-        <h3 className="text-[13px] font-bold text-[#101828] mb-3">Business</h3>
+        <h3 className="text-[13px] font-semibold text-[#101828] mb-3">Business</h3>
         <dl className="grid sm:grid-cols-2 gap-x-6 gap-y-4">
           <DetailField label="Company">{b.company_name}</DetailField>
           <DetailField label="Registration no.">{b.reg_number}</DetailField>
@@ -375,7 +375,7 @@ function BrnDetails({ brn: b }: { brn: LegacyBrn }) {
       </section>
 
       <section>
-        <h3 className="text-[13px] font-bold text-[#101828] mb-3">Goals</h3>
+        <h3 className="text-[13px] font-semibold text-[#101828] mb-3">Goals</h3>
         <dl className="grid sm:grid-cols-2 gap-x-6 gap-y-4">
           <DetailField label="Desired outcome">{b.selected_outcome}</DetailField>
           <DetailField label="B2B interest">{b.b2b_interest}</DetailField>

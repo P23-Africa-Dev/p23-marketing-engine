@@ -10,11 +10,11 @@ import { useLegacyConsultationStats, useLegacyEbookStats, useLegacyEventStats } 
 
 function OverviewCard({ icon: Icon, title, href, linkLabel, children }: { icon: LucideIcon; title: string; href: string; linkLabel: string; children: ReactNode }) {
   return (
-    <Card className="p-5">
-      <div className="flex items-center justify-between">
+    <Card className="legacy-summary p-5">
+      <div className="flex flex-wrap gap-2 items-center justify-between">
         <div className="flex items-center gap-2 text-[#101828]">
           <Icon size={18} className="text-[#17586a]" />
-          <h2 className="text-[15px] font-bold">{title}</h2>
+          <h2 className="text-[15px] font-semibold">{title}</h2>
         </div>
         <Link href={href} className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#17586a] hover:underline">
           {linkLabel} <ArrowRight size={13} />
@@ -42,7 +42,7 @@ const RESOURCE_LABELS: Record<string, string> = {
 };
 
 export default function LegacyOverviewPage() {
-  const { user, canReviewApplications } = useLegacyAccess();
+  const { canReviewApplications } = useLegacyAccess();
   const contacts = useLegacyContactStats(canReviewApplications);
   const brn = useLegacyBrnStats(canReviewApplications);
   const events = useLegacyEventStats();
@@ -54,10 +54,10 @@ export default function LegacyOverviewPage() {
     <>
       <PageHeader
         title="Legacy workspace"
-        description={`Everything from the P23 Africa website's control dashboard — Content and Applications — kept in sync. Signed in as ${user.name}.`}
+        description="Manage website content, review applications and check when records last synced."
       />
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <div className={`grid gap-4 md:grid-cols-2 ${canReviewApplications ? "xl:grid-cols-3" : ""}`}>
         <OverviewCard icon={CalendarDays} title="Events" href="/legacy/events" linkLabel="Open">
           <StatCard label="Upcoming" value={events.data?.upcoming ?? 0} loading={events.isLoading} />
           <StatCard label="Bookings" value={events.data?.bookings ?? 0} loading={events.isLoading} />
@@ -76,11 +76,11 @@ export default function LegacyOverviewPage() {
 
       {canReviewApplications ? (
         <div className="grid gap-4 md:grid-cols-2">
-          <Card className="p-5">
-            <div className="flex items-center justify-between">
+          <Card className="legacy-summary p-5">
+            <div className="flex flex-wrap gap-2 items-center justify-between">
               <div className="flex items-center gap-2 text-[#101828]">
                 <Inbox size={18} className="text-[#17586a]" />
-                <h2 className="text-[15px] font-bold">Contact submissions</h2>
+                <h2 className="text-[15px] font-semibold">Contact submissions</h2>
               </div>
               <Link href="/legacy/contacts" className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#17586a] hover:underline">
                 Open <ArrowRight size={13} />
@@ -93,11 +93,11 @@ export default function LegacyOverviewPage() {
             </div>
           </Card>
 
-          <Card className="p-5">
-            <div className="flex items-center justify-between">
+          <Card className="legacy-summary p-5">
+            <div className="flex flex-wrap gap-2 items-center justify-between">
               <div className="flex items-center gap-2 text-[#101828]">
                 <Network size={18} className="text-[#17586a]" />
-                <h2 className="text-[15px] font-bold">BRN applications</h2>
+                <h2 className="text-[15px] font-semibold">BRN applications</h2>
               </div>
               <Link href="/legacy/brn?status=pending" className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#17586a] hover:underline">
                 Review pending <ArrowRight size={13} />
@@ -117,9 +117,9 @@ export default function LegacyOverviewPage() {
       )}
 
       <Card className="p-5">
-        <div className="flex items-center justify-between">
-          <h2 className="text-[15px] font-bold text-[#101828]">Sync with the P23 Africa website</h2>
-          <span className="text-[12px] text-[#667085]">Last change received {timeAgo(sync.data?.last_synced_at)}</span>
+        <div className="flex flex-wrap gap-2 items-center justify-between">
+          <h2 className="text-[15px] font-semibold text-[#101828]">Sync with the P23 Africa website</h2>
+          <span className="text-[12px] text-[#667085]">{sync.data?.last_synced_at && `Last change received ${timeAgo(sync.data.last_synced_at)}`}</span>
         </div>
         <p className="mt-1 text-[12px] text-[#667085]">
           New website submissions arrive within a minute. A full check runs every 10 minutes as a safety net.
@@ -154,6 +154,13 @@ export default function LegacyOverviewPage() {
                     </tr>
                   );
                 })}
+              {!sync.isLoading && !sync.data?.resources?.length && (
+                <tr>
+                  <td colSpan={4} className="py-5 text-center text-[13px] text-slate-500">
+                    {sync.isError ? "Sync status is unavailable." : "No records have synced yet."}
+                  </td>
+                </tr>
+              )}
               {sync.isLoading && (
                 <tr>
                   <td colSpan={4} className="py-4 text-[13px] text-gray-400">Loading…</td>

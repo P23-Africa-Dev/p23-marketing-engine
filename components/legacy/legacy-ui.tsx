@@ -1,5 +1,6 @@
 "use client";
 
+import { useLegacySyncStatus } from "@/hooks/use-legacy";
 import { ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Paginated } from "@/lib/api/legacy";
@@ -51,33 +52,47 @@ export function Pill({ tone = "slate", capitalize = false, children }: { tone?: 
 
 export function StatCard({ label, value, hint, loading }: { label: string; value: ReactNode; hint?: ReactNode; loading?: boolean }) {
   return (
-    <div className="rounded-[20px] bg-white border border-gray-100 px-5 py-4 shadow-sm">
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-[#667085]">{label}</p>
-      <p className="mt-1.5 text-[26px] font-black text-[#101828] leading-none">
+    <div className="legacy-stat">
+      <p className="legacy-label">{label}</p>
+      <p className="legacy-value">
         {loading ? <span className="inline-block h-6 w-12 rounded bg-gray-100 animate-pulse" /> : value}
       </p>
-      {hint && <p className="mt-1.5 text-[11px] text-[#98a2b3]">{hint}</p>}
+      {hint && <p className="legacy-hint">{hint}</p>}
     </div>
   );
 }
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
-    <div className={`bg-white rounded-[24px] border border-gray-100 shadow-[0px_4px_4px_0px_#0000004D,0px_8px_12px_6px_#00000026] ${className}`}>
+    <div className={`legacy-card ${className}`}>
       {children}
     </div>
   );
 }
 
 export function PageHeader({ title, description, actions }: { title: string; description?: string; actions?: ReactNode }) {
+  const { data: sync, isError, isLoading } = useLegacySyncStatus();
+  const issue = isError || sync?.has_errors;
+  const status = isError ? "Sync unavailable" : issue ? "Sync issue" :
+    sync?.last_synced_at ? `Synced ${timeAgo(sync.last_synced_at)}` : isLoading ? "Checking sync…" : "Awaiting first sync";
   return (
-    <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
-      <div>
-        <h1 className="text-[22px] md:text-[26px] font-black text-white tracking-tight">{title}</h1>
-        {description && <p className="mt-1 text-[13px] text-white/70 max-w-2xl">{description}</p>}
+    <header className="legacy-header">
+      <div className="exec-dashboard-hero-band absolute inset-x-0 top-0 -bottom-20 pointer-events-none" />
+      <div className="relative flex flex-wrap items-center justify-between gap-4">
+        <div className="min-w-0">
+          <div className="flex items-center gap-3 text-xs text-white/75">
+            <span className="text-[#69efda] font-medium">P23 Africa</span>
+            <span className="border-l border-white/25 pl-3 flex items-center gap-2">
+              <span className={`size-1.5 rounded-full ${issue ? "bg-amber-300" : sync?.last_synced_at ? "bg-[#2ae9c9]" : "bg-white/50"}`} />
+              {status}
+            </span>
+          </div>
+          <h1 className="mt-2 text-2xl md:text-[28px] font-semibold text-white tracking-tight">{title}</h1>
+          {description && <p className="mt-1 text-[13px] leading-5 text-white/80 max-w-2xl">{description}</p>}
+        </div>
+        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
-    </div>
+    </header>
   );
 }
 
@@ -142,10 +157,10 @@ export const inputClass =
   "w-full bg-white border border-gray-200 rounded-full py-2.5 px-4 text-[13px] text-[#101828] outline-none focus:ring-2 focus:ring-[#2ae9c9]/40 transition-all";
 
 export const primaryButtonClass =
-  "inline-flex items-center justify-center gap-2 rounded-full bg-[#2ae9c9] px-4 py-2 text-[12px] font-bold text-[#022228] hover:brightness-95 transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer";
+  "inline-flex items-center justify-center gap-2 rounded-full bg-[#2ae9c9] px-4 py-2 text-[12px] font-semibold text-[#022228] hover:brightness-95 transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer";
 
 export const secondaryButtonClass =
   "inline-flex items-center justify-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-[12px] font-semibold text-white hover:bg-white/20 transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer";
 
 export const dangerButtonClass =
-  "inline-flex items-center justify-center gap-2 rounded-full bg-red-500 px-4 py-2 text-[12px] font-bold text-white hover:bg-red-600 transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer";
+  "inline-flex items-center justify-center gap-2 rounded-full bg-red-500 px-4 py-2 text-[12px] font-semibold text-white hover:bg-red-600 transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer";

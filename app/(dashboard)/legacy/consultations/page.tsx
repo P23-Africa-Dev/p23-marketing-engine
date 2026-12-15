@@ -56,7 +56,7 @@ export default function ConsultationsPage() {
 
   return (
     <>
-      <PageHeader title="Consultations" description="Paid 90-minute consultation bookings from the P23 Africa website: payments, client messages and Google Meet scheduling." />
+      <PageHeader title="Consultations" description="Track payments, reply to clients and schedule 90-minute consultations on Google Meet." />
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <StatCard label="Paid · to schedule" value={stats.data?.paid ?? 0} loading={stats.isLoading} />
@@ -174,7 +174,7 @@ function ConsultationDrawer({ id, canDelete, onClose }: { id: number | null; can
       isOpen={id !== null}
       onClose={onClose}
       widthClassName="max-w-[760px]"
-      title={<h2 className="text-[17px] font-bold truncate">{c?.name || "Consultation"}</h2>}
+      title={<h2 className="text-[17px] font-semibold truncate">{c?.name || "Consultation"}</h2>}
       subtitle={c ? `${c.company ?? "No company"} · #${c.id}` : undefined}
       headerActions={
         c && canDelete ? (
@@ -246,7 +246,7 @@ function ConsultationBody({ c }: { c: ConsultationDetail }) {
       )}
 
       <section>
-        <h3 className="text-[13px] font-bold text-[#101828] mb-3">Client</h3>
+        <h3 className="text-[13px] font-semibold text-[#101828] mb-3">Client</h3>
         <dl className="grid sm:grid-cols-2 gap-x-6 gap-y-4">
           <DetailField label="Email">{c.email ? <a href={`mailto:${c.email}`} className="text-[#17586a] hover:underline">{c.email}</a> : null}</DetailField>
           <DetailField label="Phone">{c.phone}</DetailField>
@@ -263,7 +263,7 @@ function ConsultationBody({ c }: { c: ConsultationDetail }) {
 
       {(c.payment_assistance_note || c.payment_assistance_admin_note || c.payments.length > 0) && (
         <section>
-          <h3 className="text-[13px] font-bold text-[#101828] mb-3">Payment</h3>
+          <h3 className="text-[13px] font-semibold text-[#101828] mb-3">Payment</h3>
           {c.payment_assistance_note && <p className="mb-2 rounded-xl bg-violet-50 p-3 text-[12px] text-violet-900"><strong>Client asked for help:</strong> {c.payment_assistance_note}</p>}
           {c.payment_assistance_admin_note && <p className="mb-2 rounded-xl bg-[#F9FAFB] p-3 text-[12px] text-[#475467] whitespace-pre-line"><strong>Instructions sent:</strong> {c.payment_assistance_admin_note}</p>}
           {c.payments.map((p) => (
@@ -298,7 +298,7 @@ function ChatThread({ c }: { c: ConsultationDetail }) {
 
   return (
     <section>
-      <h3 className="text-[13px] font-bold text-[#101828] mb-3">Messages</h3>
+      <h3 className="text-[13px] font-semibold text-[#101828] mb-3">Messages</h3>
       {c.messages.length === 0 ? (
         <p className="text-[12px] text-[#98a2b3]">No messages yet.</p>
       ) : (

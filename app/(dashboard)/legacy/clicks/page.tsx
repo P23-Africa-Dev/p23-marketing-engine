@@ -39,7 +39,7 @@ export default function ClickReportsPage() {
             <button type="button" onClick={() => setConfirmBackfill(true)} disabled={backfill.isPending} className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-[12px] font-semibold text-white hover:bg-white/20 cursor-pointer disabled:opacity-50">
               {backfill.isPending ? <Loader2 size={13} className="animate-spin" /> : <MapPinned size={13} />} Fill in missing countries
             </button>
-            <button type="button" onClick={() => exportLegacyClicks(query).catch((err) => toast.error(errorMessage(err, "Export failed.")))} className="inline-flex items-center gap-2 rounded-full bg-[#2ae9c9] px-4 py-2 text-[12px] font-bold text-[#022228] hover:brightness-95 cursor-pointer">
+            <button type="button" onClick={() => exportLegacyClicks(query).catch((err) => toast.error(errorMessage(err, "Export failed.")))} className="inline-flex items-center gap-2 rounded-full bg-[#2ae9c9] px-4 py-2 text-[12px] font-semibold text-[#022228] hover:brightness-95 cursor-pointer">
               <Download size={13} /> Export CSV
             </button>
           </>
@@ -78,46 +78,52 @@ export default function ClickReportsPage() {
 
           <div className="grid gap-4 lg:grid-cols-3">
             <Card className="p-5 lg:col-span-2">
-              <h2 className="text-[14px] font-bold text-[#101828]">Last 14 days</h2>
+              <h2 className="text-[14px] font-semibold text-[#101828]">Last 14 days</h2>
               <div className="mt-3 h-56">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={(d?.daily ?? []).map((x) => ({ ...x, label: x.date.slice(5) }))} margin={{ left: -18, right: 4, top: 4 }}>
-                    <CartesianGrid vertical={false} stroke="#F2F4F7" />
-                    <XAxis dataKey="label" tick={{ fontSize: 11, fill: "#98a2b3" }} tickLine={false} axisLine={false} />
-                    <YAxis tick={{ fontSize: 11, fill: "#98a2b3" }} tickLine={false} axisLine={false} allowDecimals={false} />
-                    <Tooltip cursor={{ fill: "#F2F4F7" }} contentStyle={{ borderRadius: 12, fontSize: 12 }} />
-                    <Bar dataKey="total" name="Visits" fill="#17586a" radius={[6, 6, 0, 0]} />
-                    <Bar dataKey="unique" name="Unique" fill="#2ae9c9" radius={[6, 6, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
+                {report.isLoading ? (
+                  <div className="h-full animate-pulse rounded-xl bg-slate-50" />
+                ) : !d?.daily?.length ? (
+                  <p className="grid h-full place-items-center text-sm text-slate-500">No visits for this period.</p>
+                ) : (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={d.daily.map((x) => ({ ...x, label: x.date.slice(5) }))} margin={{ left: -18, right: 4, top: 4 }}>
+                      <CartesianGrid vertical={false} stroke="#F2F4F7" />
+                      <XAxis dataKey="label" tick={{ fontSize: 11, fill: "#98a2b3" }} tickLine={false} axisLine={false} />
+                      <YAxis tick={{ fontSize: 11, fill: "#98a2b3" }} tickLine={false} axisLine={false} allowDecimals={false} />
+                      <Tooltip cursor={{ fill: "#F2F4F7" }} contentStyle={{ borderRadius: 12, fontSize: 12 }} />
+                      <Bar dataKey="total" name="Visits" fill="#17586a" radius={[6, 6, 0, 0]} />
+                      <Bar dataKey="unique" name="Unique" fill="#2ae9c9" radius={[6, 6, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                )}
               </div>
             </Card>
             <Card className="p-5">
-              <h2 className="text-[14px] font-bold text-[#101828]">Devices</h2>
+              <h2 className="text-[14px] font-semibold text-[#101828]">Devices</h2>
               <RankedList rows={Object.entries(d?.devices ?? {}).map(([k, v]) => ({ label: k || "Unknown", value: v }))} loading={report.isLoading} />
-              <h2 className="mt-5 text-[14px] font-bold text-[#101828]">Browsers</h2>
+              <h2 className="mt-5 text-[14px] font-semibold text-[#101828]">Browsers</h2>
               <RankedList rows={(d?.browsers ?? []).map((b) => ({ label: b.browser, value: b.total }))} loading={report.isLoading} />
             </Card>
           </div>
 
           <div className="grid gap-4 lg:grid-cols-3">
             <Card className="p-5">
-              <h2 className="text-[14px] font-bold text-[#101828]">Top pages</h2>
+              <h2 className="text-[14px] font-semibold text-[#101828]">Top pages</h2>
               <RankedList rows={(d?.top_pages ?? []).map((p) => ({ label: p.page_title || pretty(p.route_name), value: p.total }))} loading={report.isLoading} limit={8} />
             </Card>
             <Card className="p-5">
-              <h2 className="text-[14px] font-bold text-[#101828]">Top countries</h2>
+              <h2 className="text-[14px] font-semibold text-[#101828]">Top countries</h2>
               <RankedList rows={(d?.top_countries ?? []).map((c) => ({ label: c.country, value: c.total }))} loading={report.isLoading} limit={8} />
             </Card>
             <Card className="p-5">
-              <h2 className="text-[14px] font-bold text-[#101828]">Top cities</h2>
+              <h2 className="text-[14px] font-semibold text-[#101828]">Top cities</h2>
               <RankedList rows={(d?.top_cities ?? []).map((c) => ({ label: `${c.city}${c.country ? `, ${c.country}` : ""}`, value: c.total }))} loading={report.isLoading} limit={8} />
             </Card>
           </div>
 
           <Card className="p-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <h2 className="text-[14px] font-bold text-[#101828]">Visits</h2>
+              <h2 className="text-[14px] font-semibold text-[#101828]">Visits</h2>
               <div className="sm:w-96"><SearchBox value={search} onChange={(s) => { setSearch(s); setFilters((f) => ({ ...f, page: 1 })); }} placeholder="Search page, country, city, IP…" label="Search visits" /></div>
             </div>
             <div className="mt-3 overflow-x-auto">

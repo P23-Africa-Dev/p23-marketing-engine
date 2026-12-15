@@ -60,7 +60,7 @@ export function LegacyAccessGate({ children }: { children: ReactNode }) {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-24 text-white/70 gap-2 text-[13px]">
+      <div className="flex items-center justify-center py-24 text-slate-600 gap-2 text-[13px]">
         <Loader2 size={16} className="animate-spin" /> Loading Legacy workspace…
       </div>
     );
@@ -139,7 +139,7 @@ function ConnectCard() {
             <Archive className="text-[#2ae9c9]" size={20} />
           </div>
           <div>
-            <h2 className="text-[17px] font-black text-[#101828]">Connect the Legacy workspace</h2>
+            <h2 className="text-[17px] font-semibold text-[#101828]">Connect the Legacy workspace</h2>
             <p className="text-[12px] text-[#667085]">P23 Africa website data</p>
           </div>
         </div>

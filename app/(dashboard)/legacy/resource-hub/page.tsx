@@ -79,7 +79,7 @@ function Resources() {
                   <div className="h-14 w-20 shrink-0 rounded-lg bg-white border border-gray-200 flex items-center justify-center text-gray-300"><BookOpen size={18} /></div>
                 )}
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[13px] font-bold text-[#101828]">{b.title}</p>
+                  <p className="truncate text-[13px] font-semibold text-[#101828]">{b.title}</p>
                   {b.subtitle && <p className="truncate text-[12px] text-[#667085]">{b.subtitle}</p>}
                   <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-[#98a2b3]">
                     {b.category_name && <Pill tone="teal">{b.category_name}</Pill>}
@@ -182,7 +182,7 @@ function BlogForm({ blog, categories, onClose }: { blog: LegacyBlog | null; cate
     >
       {preview ? (
         <div className="space-y-3">
-          <h3 className="text-[18px] font-black text-[#101828]">{v.title}</h3>
+          <h3 className="text-[18px] font-semibold text-[#101828]">{v.title}</h3>
           {v.subtitle && <p className="text-[13px] text-[#667085]">{v.subtitle}</p>}
           <HtmlPreview html={v.content_1 + (v.content_2 ? `<hr/>${v.content_2}` : "")} height={420} />
         </div>
@@ -241,7 +241,7 @@ function Categories() {
             {rows.map((c) => (
               <li key={c.id} className="flex items-center gap-3 py-3">
                 <div className="min-w-0 flex-1">
-                  <p className="text-[13px] font-bold text-[#101828]">{c.name}</p>
+                  <p className="text-[13px] font-semibold text-[#101828]">{c.name}</p>
                   {c.description && <p className="text-[12px] text-[#667085] line-clamp-2">{c.description}</p>}
                 </div>
                 <Pill tone="slate">{c.blogs_count ?? 0} resource(s)</Pill>

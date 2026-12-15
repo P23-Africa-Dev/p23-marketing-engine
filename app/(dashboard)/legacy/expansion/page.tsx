@@ -32,7 +32,7 @@ export default function ExpansionGuidePage() {
         title="African Expansion Guide"
         description="Visits to the “African expansion for manufacturers” landing page and opens of the guide."
         actions={
-          <button type="button" onClick={() => exportLegacyExpansion(query).catch((err) => toast.error(errorMessage(err, "Export failed.")))} className="inline-flex items-center gap-2 rounded-full bg-[#2ae9c9] px-4 py-2 text-[12px] font-bold text-[#022228] hover:brightness-95 cursor-pointer">
+          <button type="button" onClick={() => exportLegacyExpansion(query).catch((err) => toast.error(errorMessage(err, "Export failed.")))} className="inline-flex items-center gap-2 rounded-full bg-[#2ae9c9] px-4 py-2 text-[12px] font-semibold text-[#022228] hover:brightness-95 cursor-pointer">
             <Download size={13} /> Export CSV
           </button>
         }
@@ -55,7 +55,7 @@ export default function ExpansionGuidePage() {
 
           <div className="grid gap-4 lg:grid-cols-5">
             <Card className="p-5 lg:col-span-2">
-              <h2 className="text-[14px] font-bold text-[#101828]">By country</h2>
+              <h2 className="text-[14px] font-semibold text-[#101828]">By country</h2>
               {report.isLoading ? <div className="mt-3 h-40 rounded-xl bg-gray-50 animate-pulse" /> : (d?.countries ?? []).length === 0 ? (
                 <p className="mt-3 text-[12px] text-[#98a2b3]">No data for this period.</p>
               ) : (
@@ -75,7 +75,7 @@ export default function ExpansionGuidePage() {
             </Card>
 
             <Card className="p-4 lg:col-span-3">
-              <h2 className="px-1 text-[14px] font-bold text-[#101828]">Activity</h2>
+              <h2 className="px-1 text-[14px] font-semibold text-[#101828]">Activity</h2>
               <div className="mt-2 overflow-x-auto">
                 {report.isLoading ? <div className="h-40 rounded-xl bg-gray-50 animate-pulse" /> : (d?.activity.data ?? []).length === 0 ? (
                   <EmptyState icon={Globe2} title="No activity" description="Nothing in this period." />

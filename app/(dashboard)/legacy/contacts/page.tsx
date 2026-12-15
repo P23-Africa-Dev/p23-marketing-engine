@@ -309,7 +309,7 @@ function ContactDrawer({ id, onClose, canDelete, onDelete }: { id: number | null
       isOpen={id !== null}
       onClose={onClose}
       widthClassName="max-w-[640px]"
-      title={<h2 className="text-[17px] font-bold truncate">{c?.name || c?.email || "Contact submission"}</h2>}
+      title={<h2 className="text-[17px] font-semibold truncate">{c?.name || c?.email || "Contact submission"}</h2>}
       subtitle={c ? `${c.company_name ?? "No company"} · #${c.id}` : undefined}
       headerActions={
         canDelete && c ? (
@@ -353,7 +353,7 @@ function ContactDrawer({ id, onClose, canDelete, onDelete }: { id: number | null
 
             {details.length > 0 && (
               <section>
-                <h3 className="text-[13px] font-bold text-[#101828] mb-3">Project details</h3>
+                <h3 className="text-[13px] font-semibold text-[#101828] mb-3">Project details</h3>
                 <dl className="grid sm:grid-cols-2 gap-x-6 gap-y-4 rounded-2xl bg-[#F9FAFB] p-4">
                   {details.map(([key, value]) => (
                     <DetailField key={key} label={humanize(key)} wide={renderValue(value).length > 60}>
@@ -365,7 +365,7 @@ function ContactDrawer({ id, onClose, canDelete, onDelete }: { id: number | null
             )}
 
             <section>
-              <h3 className="text-[13px] font-bold text-[#101828] mb-3">Activity</h3>
+              <h3 className="text-[13px] font-semibold text-[#101828] mb-3">Activity</h3>
               <dl className="grid sm:grid-cols-2 gap-x-6 gap-y-4">
                 <DetailField label="Received">{formatDateTime(c.created_at)}</DetailField>
                 <DetailField label="Submitted">{formatDateTime(c.submitted_at)}</DetailField>

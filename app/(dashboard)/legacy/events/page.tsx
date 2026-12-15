@@ -60,7 +60,7 @@ export default function LegacyEventsPage() {
     <>
       <PageHeader
         title="Events"
-        description="Events published on the P23 Africa website. Changes here go live on the website, with the same attendee emails as the old dashboard."
+        description="Manage bookings and feedback. Changes go live on the website and may trigger attendee emails."
         actions={
           <button type="button" onClick={() => setEditing("new")} className={primaryButtonClass}>
             <Plus size={14} /> New event
@@ -141,7 +141,7 @@ function EventCard({ event: e, onOpen }: { event: LegacyEvent; onOpen: () => voi
         </div>
       </div>
       <div className="p-4">
-        <p className="text-[14px] font-bold text-[#101828] line-clamp-2 group-hover:text-[#17586a]">{e.title}</p>
+        <p className="text-[14px] font-semibold text-[#101828] line-clamp-2 group-hover:text-[#17586a]">{e.title}</p>
         {e.subtitle && <p className="mt-0.5 text-[12px] text-[#667085] line-clamp-1">{e.subtitle}</p>}
         <div className="mt-3 space-y-1 text-[12px] text-[#475467]">
           <p className="flex items-center gap-1.5"><CalendarDays size={12} /> {formatDate(e.event_date)} {e.event_time && <><Clock size={12} className="ml-1" /> {e.event_time}</>}</p>
@@ -199,7 +199,7 @@ function EventDrawer({ id, onClose, onEdit }: { id: number | null; onClose: () =
       isOpen={id !== null}
       onClose={onClose}
       widthClassName="max-w-[760px]"
-      title={<h2 className="text-[17px] font-bold truncate">{e?.title || "Event"}</h2>}
+      title={<h2 className="text-[17px] font-semibold truncate">{e?.title || "Event"}</h2>}
       subtitle={e ? `${formatDate(e.event_date)} · ${e.event_time ?? ""} · #${e.id}` : undefined}
       headerActions={
         e ? (
@@ -271,7 +271,7 @@ function EventDetails({ event: e }: { event: LegacyEvent }) {
         <DetailField label="Last updated">{formatDateTime(e.updated_at)}</DetailField>
       </dl>
       <section>
-        <h3 className="text-[13px] font-bold text-[#101828] mb-2">Description</h3>
+        <h3 className="text-[13px] font-semibold text-[#101828] mb-2">Description</h3>
         <HtmlPreview html={e.description} height={300} title="Event description" />
       </section>
     </div>
