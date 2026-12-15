@@ -2,10 +2,12 @@
 
 namespace App\Services\Crm;
 
+use App\Enums\EngagementStatus;
 use App\Models\Crm\CrmDuplicateReview;
 use App\Models\Crm\CrmLead;
 use App\Models\Crm\CrmLeadActivity;
 use App\Models\Crm\CrmLeadContact;
+use App\Models\Customers\CustomerEngagement;
 use App\Models\Lead;
 use App\Models\User;
 use App\Support\OrgContext;
@@ -161,11 +163,32 @@ class CrmDuplicateService
             }
             $existing->profile_urls = array_values(array_unique(array_merge($existing->profile_urls ?? [], $candidate->profile_urls ?? [])));
             $existing->meta = array_replace($candidate->meta ?? [], $existing->meta ?? []);
+            // Custom fields: keep the survivor's values, fill the blanks from the newer lead.
+            $survivorFields = is_array($existing->custom_fields) ? $existing->custom_fields : [];
+            foreach ((is_array($candidate->custom_fields) ? $candidate->custom_fields : []) as $key => $value) {
+                if (! array_key_exists($key, $survivorFields) || $survivorFields[$key] === null || $survivorFields[$key] === '' || $survivorFields[$key] === []) {
+                    $survivorFields[$key] = $value;
+                }
+            }
+            $existing->custom_fields = $survivorFields;
             if ($candidate->is_hot && ! $existing->is_hot) {
                 $existing->forceFill(['is_hot' => true, 'hot_trigger_reason' => $candidate->hot_trigger_reason, 'hot_triggered_at' => $candidate->hot_triggered_at]);
             }
             if ($candidate->converted_at && (! $existing->converted_at || $candidate->converted_at->lt($existing->converted_at))) {
                 $existing->converted_at = $candidate->converted_at;
+            }
+            // Customers: keep the account link, and never count one deal twice.
+            if (! $existing->customer_id && $candidate->customer_id) {
+                $existing->customer_id = $candidate->customer_id;
+            }
+            $existing->engine ??= $candidate->engine;
+            $candidateEngagement = CustomerEngagement::query()->where('crm_lead_id', $candidate->id)->first();
+            if ($candidateEngagement) {
+                if (CustomerEngagement::withTrashed()->where('crm_lead_id', $existing->id)->exists()) {
+                    $candidateEngagement->forceFill(['crm_lead_id' => null, 'status' => EngagementStatus::CANCELLED->value, 'cancelled_at' => now()])->save();
+                } else {
+                    $candidateEngagement->forceFill(['crm_lead_id' => $existing->id])->save();
+                }
             }
             $existing->last_activity_at = now();
             $existing->save();

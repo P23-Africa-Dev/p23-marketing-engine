@@ -9,6 +9,7 @@ use App\Services\Chat\IcpChatContextBuilder;
 use App\Services\CompanyCache\CompanyCacheService;
 use App\Services\Crm\CrmAutomationService;
 use App\Services\Crm\CrmLeadService;
+use App\Services\Customers\AutomationEventRecorder;
 use App\Services\Discovery\Adapters\ApolloDiscoveryAdapter;
 use App\Services\Discovery\Adapters\FylingsDiscoveryAdapter;
 use App\Services\Discovery\Adapters\HunterDiscoveryAdapter;
@@ -70,6 +71,9 @@ class AppServiceProvider extends ServiceProvider
         // CRM services memoise per-request lookups; scoped resets them per request/job.
         $this->app->scoped(CrmLeadService::class);
         $this->app->scoped(CrmAutomationService::class);
+
+        // Customers: the event recorder holds per-request state (muting during backfills).
+        $this->app->scoped(AutomationEventRecorder::class);
 
         // Smart Leads / Social Listening wiring, ported from the Sales Engine.
         // Shared per-run retrieval health: adapters record, the orchestrator reports.

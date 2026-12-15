@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { X, ChevronDown, Search, Check, AlertTriangle, ExternalLink } from "lucide-react";
 import { checkLeadDuplicate } from "@/lib/api/crm-mvp";
@@ -10,15 +10,25 @@ import { SectionDivider } from "@/components/ui/form-elements/section-divider";
 import { FormRow } from "@/components/ui/form-elements/form-row";
 import { InlineInput } from "@/components/ui/form-elements/inline-input";
 import { InlineSelect } from "@/components/ui/form-elements/inline-select";
-import { useCreateLead, useUpdateLead, useCrmAssignees, useCrmLabels, useCrmPipelines, useCrmPreferences } from "@/hooks/use-crm";
+import { useCreateLead, useUpdateLead, useCrmAssignees, useCrmLabels, useCrmPipelines, useCrmPreferences, useLeadFields } from "@/hooks/use-crm";
 import { useAuthStore } from "@/store/auth";
 import { getActiveCompanyContext } from "@/lib/company-context";
-import type { ApiLeadStatus, ApiLeadPriority, ApiRoleBasePath, LeadApiItem, LeadContact } from "@/lib/api/crm";
+import type { ApiLeadStatus, ApiLeadPriority, ApiRoleBasePath, LeadApiItem, LeadContact, LeadCustomFields } from "@/lib/api/crm";
 import type { ApiRequestError } from "@/lib/api/onboarding";
 import { ProfileUrlInputs } from "@/components/crm/profile-url-inputs";
 import { LeadContactsSlider, type LeadContactErrors } from "@/components/crm/lead-contacts";
 import { isValidUrl, normalizeWebsite, parseProfileUrls } from "@/lib/crm/lead-fields";
 import { resolveCrmPipelineId } from "@/lib/crm/resolve-pipeline";
+import {
+  formValuesFromLead,
+  serializeCustomFields,
+  validateCustomFieldValues,
+  visibleLeadFieldsForCreate,
+  visibleLeadFieldsForDetail,
+} from "@/lib/crm/custom-fields";
+import { LeadCustomFieldsEditor } from "@/components/crm/lead-custom-fields-editor";
+import { LeadFieldDialog } from "@/components/crm/lead-field-dialog";
+import { FieldRequestsBanner } from "@/components/crm/field-requests-review";
 
 type FormErrors = Partial<{
   pipelineId: string;
@@ -35,6 +45,7 @@ type FormErrors = Partial<{
   nextAction: string;
   lastInteraction: string;
   lastInteractionAt: string;
+  customFields: string;
 }>;
 
 function FieldError({ message }: { message?: string }) {
@@ -193,7 +204,7 @@ export function AddLeadModal({
 }) {
   const user = useAuthStore((s) => s.user);
   const { apiCompanyId: companyId, role } = getActiveCompanyContext(user);
-  const isAgentContext = apiBasePath === "/agent";
+  const isAgentContext = apiBasePath === "/agent" || role === "agent";
   const canManageLeads = role === "owner" || role === "admin" || role === "supervisor";
 
   const [contacts, setContacts] = useState<LeadContact[]>(() =>
@@ -228,6 +239,7 @@ export function AddLeadModal({
   const { data: pipelines = [] } = useCrmPipelines(companyId ?? undefined, apiBasePath);
   const { data: labels = [] } = useCrmLabels(companyId ?? undefined, apiBasePath);
   const { data: preferences } = useCrmPreferences(companyId ?? undefined, apiBasePath);
+  const { data: leadFields = [] } = useLeadFields(companyId ?? undefined, apiBasePath);
 
   const resolvedCreatePipelineId = resolveCrmPipelineId(
     pipelines,
@@ -273,6 +285,36 @@ export function AddLeadModal({
   const [lastInteractionAt, setLastInteractionAt] = useState(initialDate);
 
   const [errors, setErrors] = useState<FormErrors>({});
+
+  // Custom lead fields (Factory23): values keyed by field key.
+  const [customFields, setCustomFields] = useState<LeadCustomFields>({});
+  const [customFieldErrors, setCustomFieldErrors] = useState<Record<string, string>>({});
+  const [showFieldDialog, setShowFieldDialog] = useState(false);
+  const [sessionFieldIds, setSessionFieldIds] = useState<number[]>([]);
+  const customFieldsSeeded = useRef(false);
+
+  const visibleCustomFields = useMemo(
+    () => lead
+      ? visibleLeadFieldsForDetail(leadFields, lead.custom_fields, sessionFieldIds)
+      : visibleLeadFieldsForCreate(leadFields, sessionFieldIds),
+    [lead, leadFields, sessionFieldIds],
+  );
+
+  useEffect(() => {
+    if (leadFields.length === 0) return;
+    setCustomFields((current) => {
+      const base = formValuesFromLead(leadFields, lead?.custom_fields);
+      if (!customFieldsSeeded.current) {
+        customFieldsSeeded.current = true;
+        return base;
+      }
+      const next = { ...base };
+      Object.entries(current).forEach(([key, value]) => {
+        if (key in next) next[key] = value;
+      });
+      return next;
+    });
+  }, [lead, leadFields]);
 
   const effectiveStatus: ApiLeadStatus =
     labels.length > 0 && !labels.some((label) => label.slug === status)
@@ -365,6 +407,11 @@ export function AddLeadModal({
     if (cleanedProfileUrls.some((url) => !isValidUrl(url))) {
       e.profileUrls = "One or more profile URLs are invalid.";
     }
+    const nextCustomErrors = validateCustomFieldValues(visibleCustomFields, customFields);
+    setCustomFieldErrors(nextCustomErrors);
+    if (Object.keys(nextCustomErrors).length > 0) {
+      e.customFields = "Check the custom fields.";
+    }
     return { fields: e, contacts: contactValidation };
   };
 
@@ -399,6 +446,15 @@ export function AddLeadModal({
       if (apiErr.errors.next_action) fe.nextAction = apiErr.errors.next_action[0];
       if (apiErr.errors.last_interaction) fe.lastInteraction = apiErr.errors.last_interaction[0];
       if (apiErr.errors.last_interaction_at) fe.lastInteractionAt = apiErr.errors.last_interaction_at[0];
+      const apiCustomErrors: Record<string, string> = {};
+      Object.entries(apiErr.errors).forEach(([key, messages]) => {
+        const match = key.match(/^custom_fields\.(.+)$/);
+        if (match && messages?.[0]) apiCustomErrors[match[1]] = messages[0];
+      });
+      if (Object.keys(apiCustomErrors).length > 0) {
+        setCustomFieldErrors(apiCustomErrors);
+        fe.customFields = "Check the custom fields.";
+      }
       setErrors(fe);
       setContactErrors(ce);
       const firstContactError = ce.findIndex((contactError) => Object.keys(contactError).length > 0);
@@ -458,6 +514,7 @@ export function AddLeadModal({
       next_action: nextAction.trim() || null,
       last_interaction: lastInteraction.trim() || null,
       last_interaction_at: lastInteractionAt || null,
+      custom_fields: serializeCustomFields(visibleCustomFields, customFields),
     };
 
     if (lead) {
@@ -804,6 +861,25 @@ export function AddLeadModal({
             </div>
           </div>
 
+          <div className="space-y-4 mb-5">
+            <SectionDivider label="Custom fields" subtitle="Add a column when a lead has details this form does not list yet." />
+            {canManageLeads && companyId ? (
+              <FieldRequestsBanner fields={leadFields} companyId={companyId} apiBasePath={apiBasePath} />
+            ) : null}
+            <LeadCustomFieldsEditor
+              fields={visibleCustomFields}
+              values={customFields}
+              errors={customFieldErrors}
+              agentNotice={isAgentContext}
+              onChange={(key, value) => {
+                setCustomFields((current) => ({ ...current, [key]: value }));
+                setCustomFieldErrors((current) => ({ ...current, [key]: "" }));
+              }}
+              onAddField={() => setShowFieldDialog(true)}
+            />
+            <FieldError message={errors.customFields} />
+          </div>
+
           <div className="flex items-center justify-start mt-6">
             <button
               type="submit"
@@ -815,6 +891,24 @@ export function AddLeadModal({
           </div>
         </form>
       </div>
+
+      {showFieldDialog && companyId && (
+        <LeadFieldDialog
+          companyId={companyId}
+          apiBasePath={apiBasePath}
+          canManage={canManageLeads}
+          isAgentContext={isAgentContext}
+          onClose={() => setShowFieldDialog(false)}
+          onCreated={(field) => {
+            setSessionFieldIds((current) => current.includes(field.id) ? current : [...current, field.id]);
+            setCustomFields((current) => ({
+              ...current,
+              [field.key]: field.type === "checkbox" ? false : field.type === "multi_select" ? [] : "",
+            }));
+            setShowFieldDialog(false);
+          }}
+        />
+      )}
     </div>
   );
 }

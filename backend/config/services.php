@@ -168,4 +168,82 @@ return [
         'summary_trigger' => (int) env('CHAT_SUMMARY_TRIGGER', 40),
     ],
 
+    /*
+    | CRM mailboxes (ported from Factory23): connect Gmail, Microsoft 365,
+    | Zoho or any IMAP/SMTP mailbox to email leads from the CRM.
+    */
+
+    // Gmail may reuse a Google Calendar OAuth client; its callback stays separate.
+    'google_calendar' => [
+        'client_id' => env('GOOGLE_CALENDAR_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_CALENDAR_CLIENT_SECRET'),
+    ],
+
+    'google_mail' => [
+        'client_id' => env('GOOGLE_MAIL_CLIENT_ID', env('GOOGLE_CALENDAR_CLIENT_ID')),
+        'client_secret' => env('GOOGLE_MAIL_CLIENT_SECRET', env('GOOGLE_CALENDAR_CLIENT_SECRET')),
+        'redirect_uri' => env(
+            'GOOGLE_MAIL_REDIRECT_URI',
+            rtrim((string) env('APP_URL', 'http://localhost'), '/').'/api/v1/email-accounts/oauth/google/callback',
+        ),
+        'scopes' => array_values(array_filter(array_map('trim', explode(',', (string) env(
+            'GOOGLE_MAIL_SCOPES',
+            'openid,email,profile,https://www.googleapis.com/auth/gmail.send,https://www.googleapis.com/auth/gmail.modify',
+        ))))),
+    ],
+
+    'microsoft_mail' => [
+        'client_id' => env('MICROSOFT_MAIL_CLIENT_ID'),
+        'client_secret' => env('MICROSOFT_MAIL_CLIENT_SECRET'),
+        'tenant' => env('MICROSOFT_MAIL_TENANT', 'common'),
+        'redirect_uri' => env(
+            'MICROSOFT_MAIL_REDIRECT_URI',
+            rtrim((string) env('APP_URL', 'http://localhost'), '/').'/api/v1/email-accounts/oauth/microsoft/callback',
+        ),
+        'scopes' => array_values(array_filter(array_map('trim', explode(',', (string) env(
+            'MICROSOFT_MAIL_SCOPES',
+            'openid,email,profile,offline_access,https://graph.microsoft.com/Mail.ReadWrite,https://graph.microsoft.com/Mail.Send,https://graph.microsoft.com/User.Read',
+        ))))),
+    ],
+
+    'zoho_mail' => [
+        'client_id' => env('ZOHO_MAIL_CLIENT_ID'),
+        'client_secret' => env('ZOHO_MAIL_CLIENT_SECRET'),
+        'datacenter' => env('ZOHO_MAIL_DATACENTER', 'com'),
+        'redirect_uri' => env(
+            'ZOHO_MAIL_REDIRECT_URI',
+            rtrim((string) env('APP_URL', 'http://localhost'), '/').'/api/v1/email-accounts/oauth/zoho/callback',
+        ),
+        'scopes' => array_values(array_filter(array_map('trim', explode(',', (string) env(
+            'ZOHO_MAIL_SCOPES',
+            'ZohoMail.messages.ALL,ZohoMail.accounts.READ',
+        ))))),
+    ],
+
+    'email_accounts' => [
+        'imap_smtp_enabled' => filter_var(env('EMAIL_IMAP_SMTP_ENABLED', 'true'), FILTER_VALIDATE_BOOL),
+
+        // Outbound SMTP ports the host blocks (DigitalOcean blocks 25, 465, 587).
+        // Sends on these ports fail at once with a clear message instead of
+        // timing out. Set to "" where outbound SMTP is open.
+        'smtp_blocked_ports' => array_values(array_filter(array_map(
+            'intval',
+            explode(',', (string) env('EMAIL_SMTP_BLOCKED_PORTS', '25,465,587')),
+        ))),
+
+        // Per-account option for IMAP/SMTP mailboxes: send CRM email through the
+        // platform mailer as "<Name> via P23 Africa" with Reply-To set to the user
+        // (a copy goes to their Sent folder over IMAP).
+        'platform_send' => [
+            'enabled' => filter_var(env('CRM_PLATFORM_SEND_ENABLED', 'true'), FILTER_VALIDATE_BOOL),
+            'mailer' => env('CRM_PLATFORM_SEND_MAILER', env('MAIL_MAILER', 'resend')),
+            'from_address' => env('CRM_PLATFORM_FROM_ADDRESS', env('MAIL_FROM_ADDRESS', 'crm@p23africa.com')),
+            'brand' => env('CRM_PLATFORM_SENDER_BRAND', 'P23 Africa'),
+            // Optional reply routing domain (MX → Resend inbound). Empty: send from from_address.
+            'reply_domain' => strtolower(trim((string) env('CRM_PLATFORM_REPLY_DOMAIN', ''))),
+            'inbound_webhook_secret' => env('RESEND_INBOUND_WEBHOOK_SECRET'),
+            'inbound_api_key' => env('RESEND_INBOUND_API_KEY', env('RESEND_API_KEY')),
+        ],
+    ],
+
 ];

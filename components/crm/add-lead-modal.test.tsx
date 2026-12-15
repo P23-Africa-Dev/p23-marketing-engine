@@ -22,6 +22,7 @@ vi.mock("@/hooks/use-crm", () => ({
   useCrmPipelines: () => ({ data: [{ id: 3, name: "Sales", is_default: true }] }),
   useCrmLabels: () => ({ data: [{ slug: "newly_lead", name: "New Lead" }] }),
   useCrmPreferences: () => ({ data: { preferred_pipeline_id: 3, company_default_pipeline_id: 3 } }),
+  useLeadFields: () => ({ data: [] }),
 }));
 
 vi.mock("@/components/ui/form-elements/inline-select", () => ({

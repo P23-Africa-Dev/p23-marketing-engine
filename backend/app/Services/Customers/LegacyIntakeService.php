@@ -1,0 +1,806 @@
+<?php
+
+namespace App\Services\Customers;
+
+use App\Models\Crm\CrmLabel;
+use App\Models\Crm\CrmLead;
+use App\Models\Crm\CrmLeadActivity;
+use App\Models\Crm\CrmPipeline;
+use App\Models\Customers\Customer;
+use App\Models\Customers\CustomerContact;
+use App\Models\Customers\CustomerEngagement;
+use App\Models\Customers\LegacyLink;
+use App\Models\Legacy\LegacyBrnSubmission;
+use App\Models\Legacy\LegacyConsultationApplication;
+use App\Models\Legacy\LegacyConsultationPayment;
+use App\Models\Legacy\LegacyContactSubmission;
+use App\Models\Legacy\LegacyEvent;
+use App\Models\Legacy\LegacyEventFeedback;
+use App\Models\Legacy\LegacyModel;
+use App\Models\Legacy\LegacyPlaybookDownload;
+use App\Models\Legacy\LegacySalesBookDownload;
+use App\Models\Legacy\LegacyScheduledSession;
+use App\Models\Legacy\LegacySeat;
+use App\Models\Legacy\LegacyUltimateFundingDownload;
+use App\Models\Organization;
+use App\Services\Crm\CrmLeadService;
+use App\Support\OrgContext;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
+use Throwable;
+
+/**
+ * Brings the old P23 Africa website's records into the sales system. The
+ * legacy_* mirror stays read-only; legacy_links records where each record went.
+ *
+ *  intent     contact forms, consultation applications, pending BRN → CRM lead
+ *  purchase   paid consultation, approved BRN                       → customer + engagement
+ *  signal     event seats/feedback, ebook downloads by customers    → customer timeline (health)
+ *
+ * Drafts, page visits, clicks and IP / user-agent / keystroke data are never
+ * copied. Every mapper is idempotent: re-running it changes nothing.
+ */
+class LegacyIntakeService
+{
+    /** @var array<string, class-string<LegacyModel>> */
+    public const MODELS = [
+        'contact_submissions' => LegacyContactSubmission::class,
+        'consultation_applications' => LegacyConsultationApplication::class,
+        'consultation_payments' => LegacyConsultationPayment::class,
+        'scheduled_sessions' => LegacyScheduledSession::class,
+        'brn_submissions' => LegacyBrnSubmission::class,
+        'ultimate_funding_downloads' => LegacyUltimateFundingDownload::class,
+        'seats' => LegacySeat::class,
+        'event_feedback' => LegacyEventFeedback::class,
+        'playbook_downloads' => LegacyPlaybookDownload::class,
+        'sales_book_downloads' => LegacySalesBookDownload::class,
+    ];
+
+    private bool $dryRun = false;
+
+    private Organization $org;
+
+    public function __construct(
+        private readonly CustomerConversionService $conversion,
+        private readonly CustomerHealthService $health,
+        private readonly CustomerMatcher $matcher,
+        private readonly AutomationEventRecorder $events,
+    ) {}
+
+    /**
+     * @return list<string>
+     */
+    public function enabledResources(): array
+    {
+        if (! config('customers.intake.enabled', true)) {
+            return [];
+        }
+
+        return array_values(array_intersect((array) config('customers.intake.resources', []), array_keys(self::MODELS)));
+    }
+
+    /**
+     * @param  list<int>|null  $legacyIds  null = every row (optionally since a date)
+     * @return array<string, int> outcome counts
+     */
+    public function process(string $resource, ?array $legacyIds = null, ?Carbon $since = null, bool $dryRun = false): array
+    {
+        if (! in_array($resource, $this->enabledResources(), true)) {
+            return [];
+        }
+
+        $model = self::MODELS[$resource];
+        $counts = [];
+        $previousOrg = OrgContext::get();
+        $this->org = OrgContext::workspace();
+        OrgContext::set($this->org);
+        $this->dryRun = $dryRun;
+
+        try {
+            $query = $model::query()
+                ->when($legacyIds !== null, fn ($q) => $q->whereIn('legacy_id', $legacyIds))
+                ->when($since, fn ($q) => $q->where(fn ($w) => $w->where('legacy_created_at', '>=', $since)->orWhere('legacy_updated_at', '>=', $since)))
+                ->orderBy('legacy_id');
+
+            $query->chunkById(200, function ($records) use ($resource, &$counts) {
+                foreach ($records as $record) {
+                    try {
+                        $outcome = $this->dryRun
+                            ? $this->preview($resource, $record)
+                            : DB::transaction(fn () => $this->handle($resource, $record));
+                    } catch (Throwable $e) {
+                        $outcome = 'failed';
+                        Log::warning('Legacy intake failed', ['resource' => $resource, 'legacy_id' => $record->legacy_id, 'error' => $e->getMessage()]);
+                    }
+                    $counts[$outcome] = ($counts[$outcome] ?? 0) + 1;
+                }
+            });
+        } finally {
+            OrgContext::set($previousOrg);
+            $this->dryRun = false;
+        }
+
+        return $counts;
+    }
+
+    private function handle(string $resource, LegacyModel $record): string
+    {
+        return match ($resource) {
+            'contact_submissions' => $this->contact($record),
+            'consultation_applications' => $this->consultationApplication($record),
+            'consultation_payments' => $this->consultationPayment($record),
+            'scheduled_sessions' => $this->scheduledSession($record),
+            'brn_submissions' => $this->brn($record),
+            'ultimate_funding_downloads' => $this->fundingDirectory($record),
+            'seats' => $this->seat($record),
+            'event_feedback' => $this->feedback($record),
+            'playbook_downloads', 'sales_book_downloads' => $this->download($resource, $record),
+            default => 'skipped',
+        };
+    }
+
+    /**
+     * What processing would do, without writing.
+     */
+    private function preview(string $resource, LegacyModel $record): string
+    {
+        $link = $this->link($resource, $record->legacy_id);
+
+        return match ($resource) {
+            'contact_submissions' => $record->status !== 'submitted' ? 'skipped' : ($link ? 'unchanged' : 'would_create_lead'),
+            'consultation_applications' => in_array($record->status, [null, 'draft'], true) ? 'skipped' : ($link ? 'unchanged' : 'would_link_lead'),
+            'consultation_payments' => $record->status !== 'successful' ? 'skipped' : ($link ? 'unchanged' : 'would_create_customer'),
+            'brn_submissions' => $record->status === 'approved' && $record->tier
+                ? ($link?->customer_engagement_id ? 'unchanged' : 'would_create_customer')
+                : ($record->status === 'declined' ? 'skipped' : ($link ? 'unchanged' : 'would_create_lead')),
+            'ultimate_funding_downloads' => ! $record->payment_completed ? 'skipped' : ($link ? 'unchanged' : 'would_create_lead'),
+            default => $this->contactByEmail($record->email ?? $record->sender_email ?? null) ? ($link ? 'unchanged' : 'would_add_signal') : 'skipped',
+        };
+    }
+
+    // -----------------------------------------------------------------
+    // Intent → CRM leads
+    // -----------------------------------------------------------------
+
+    private function contact(LegacyContactSubmission $c): string
+    {
+        if ($c->status !== 'submitted' || blank($c->email)) {
+            return $this->skip('contact_submissions', $c->legacy_id, 'draft or no email');
+        }
+
+        $pd = is_array($c->project_details) ? $c->project_details : [];
+        $budget = $c->budget_range !== null ? (float) $c->budget_range : null;
+        $routes = (array) config('customers.intake.budget_routes');
+        [$priority, $hot, $route] = match (true) {
+            $budget !== null && $budget > (float) $routes['discovery_above'] => ['high', true, 'discovery'],
+            $budget !== null && $budget >= (float) $routes['consultation_from'] => ['medium', false, 'consultation'],
+            default => ['low', false, 'resources'],
+        };
+        $markets = array_values(array_filter((array) ($pd['expansion_markets'] ?? [])));
+        $services = array_values(array_filter((array) $c->services));
+
+        [$lead, $outcome] = $this->intakeLead('contact_submissions', $c->legacy_id, [
+            'name' => $c->name ?: Str::before((string) $c->email, '@'),
+            'email' => $c->email,
+            'phone' => $this->phone($c->country_code, $c->phone),
+            'company_name' => $c->company_name,
+            'website' => $pd['company_website'] ?? null,
+            'position' => $pd['role'] ?? null,
+            'industry' => $pd['industry'] ?? null,
+            'location' => $markets !== [] ? implode(', ', array_slice($markets, 0, 3)) : null,
+            'source' => 'website',
+            'capture_method' => 'website_form',
+            'channel' => 'website',
+            'priority' => $priority,
+            'is_hot' => $hot,
+            'hot_trigger_reason' => $hot ? 'Discovery-call budget (over £'.number_format((float) $routes['discovery_above']).')' : null,
+            'budget_amount' => $budget,
+            'budget_currency' => $pd['budget_currency'] ?? 'GBP',
+            'engine' => 'b2b_market_entry',
+            'summary' => Str::limit(trim((string) ($pd['business_description'] ?? $c->message)), 4900, ''),
+            'meta' => array_filter([
+                'legacy' => ['resource' => 'contact_submissions', 'id' => $c->legacy_id],
+                'interests' => $services,
+                'expansion_markets' => $markets,
+                'start_timeline' => $pd['start_timeline'] ?? null,
+                'referral_source' => $pd['referral_source'] ?? null,
+                'budget_route' => $route,
+                'additional_notes' => $pd['additional_notes'] ?? null,
+            ], fn ($v) => $v !== null && $v !== []),
+        ], [
+            'title' => 'Website enquiry received',
+            'description' => trim(implode(' · ', array_filter([
+                $services !== [] ? implode(', ', $services) : null,
+                $budget !== null ? 'Budget £'.number_format($budget) : null,
+                $pd['start_timeline'] ?? null,
+            ]))),
+            'happened_at' => $c->submitted_at ?? $c->legacy_created_at,
+        ]);
+
+        $discovery = $pd['discovery_request'] ?? null;
+        if (is_array($discovery) && ! empty($discovery['preferred_date'])) {
+            $due = Carbon::parse(substr((string) $discovery['preferred_date'], 0, 10).' '.substr((string) ($discovery['preferred_time'] ?? '09:00'), 0, 5));
+            $this->leadActivity($lead, 'contact_submissions:'.$c->legacy_id.':discovery', [
+                'type' => 'follow_up',
+                'title' => 'Discovery call '.(($discovery['status'] ?? '') === 'scheduled' ? 'scheduled' : 'requested'),
+                'description' => $due->format('j M Y, H:i').' '.($discovery['timezone'] ?? '').(! empty($discovery['meet_link']) ? ' · '.$discovery['meet_link'] : ''),
+                'happened_at' => $c->submitted_at ?? now(),
+                'due_at' => $due,
+            ]);
+        }
+
+        return $outcome;
+    }
+
+    private function consultationApplication(LegacyConsultationApplication $a): string
+    {
+        if (in_array($a->status, [null, '', 'draft'], true) || blank($a->email)) {
+            return $this->skip('consultation_applications', $a->legacy_id, 'draft or no email');
+        }
+
+        $lead = $this->leadForConsultation($a);
+        $stage = match ($a->status) {
+            'payment_assistance' => 'Payment assistance requested',
+            'paid' => 'Consultation paid',
+            'scheduled' => 'Consultation scheduled',
+            'completed' => 'Consultation completed',
+            'cancelled' => 'Consultation cancelled',
+            default => 'Consultation application submitted',
+        };
+
+        if ($lead) {
+            $this->leadActivity($lead, 'consultation_applications:'.$a->legacy_id.':'.$a->status, [
+                'type' => 'enquiry',
+                'title' => $stage,
+                'description' => Str::limit(trim(implode(' · ', array_filter([
+                    implode(', ', (array) $a->selected_goals),
+                    implode(', ', (array) $a->selected_challenges),
+                ]))), 500, ''),
+                'happened_at' => $a->legacy_updated_at ?? now(),
+            ]);
+            $this->writeLink('consultation_applications', $a->legacy_id, ['crm_lead_id' => $lead->id, 'outcome' => 'merged']);
+
+            return 'merged';
+        }
+
+        [, $outcome] = $this->intakeLead('consultation_applications', $a->legacy_id, [
+            'name' => $a->name ?: Str::before((string) $a->email, '@'),
+            'email' => $a->email,
+            'phone' => $a->phone,
+            'company_name' => $a->company,
+            'website' => $a->website_or_handle,
+            'industry' => $a->industry,
+            'source' => 'website',
+            'capture_method' => 'consultation_form',
+            'channel' => 'website',
+            'priority' => 'medium',
+            'engine' => 'paid_programmes',
+            'summary' => Str::limit((string) $a->business_description, 4900, ''),
+            'meta' => [
+                'legacy' => ['resource' => 'consultation_applications', 'id' => $a->legacy_id],
+                'interests' => array_values((array) $a->selected_goals),
+                'challenges' => array_values((array) $a->selected_challenges),
+            ],
+        ], ['title' => $stage, 'happened_at' => $a->submitted_at ?? $a->legacy_created_at]);
+
+        return $outcome;
+    }
+
+    private function fundingDirectory(LegacyUltimateFundingDownload $d): string
+    {
+        if (! $d->payment_completed || blank($d->email)) {
+            return $this->skip('ultimate_funding_downloads', $d->legacy_id, 'not paid');
+        }
+
+        $contact = $this->contactByEmail($d->email);
+        if ($contact || config('customers.intake.funding_directory_creates_customer')) {
+            $customer = $contact?->customer ?? $this->conversion->findOrCreateCustomer($this->org->id, [
+                'name' => $d->company ?: $d->name, 'email' => $d->email, 'country' => $d->country,
+                'customer_since' => $d->payment_date ?? $d->legacy_created_at,
+            ]);
+            $this->conversion->addContacts($customer, [['name' => $d->name, 'email' => $d->email]], 'legacy');
+            $engagement = $this->purchase($customer, [
+                'engine' => 'paid_programmes',
+                'product_name' => 'Ultimate Funding Directory',
+                'value' => (float) ($d->amount_paid ?: 50),
+                'currency' => 'USD',
+                'starts_at' => $d->payment_date ?? $d->legacy_created_at,
+                'source' => 'legacy_funding',
+                'source_ref' => 'funding:'.$d->legacy_id,
+            ], 'Bought the Ultimate Funding Directory');
+            $this->writeLink('ultimate_funding_downloads', $d->legacy_id, ['customer_id' => $customer->id, 'customer_engagement_id' => $engagement->id, 'outcome' => 'created']);
+
+            return 'customer';
+        }
+
+        [, $outcome] = $this->intakeLead('ultimate_funding_downloads', $d->legacy_id, [
+            'name' => $d->name ?: Str::before((string) $d->email, '@'),
+            'email' => $d->email,
+            'company_name' => $d->company,
+            'location' => $d->country,
+            'source' => 'funding_directory',
+            'capture_method' => 'website_purchase',
+            'channel' => 'website',
+            'priority' => 'medium',
+            'engine' => 'paid_programmes',
+            'summary' => 'Bought the Ultimate Funding Directory ($'.number_format((float) ($d->amount_paid ?: 50)).'). Warm lead for a paid consultation or programme.',
+            'meta' => ['legacy' => ['resource' => 'ultimate_funding_downloads', 'id' => $d->legacy_id]],
+        ], ['title' => 'Bought the Ultimate Funding Directory', 'happened_at' => $d->payment_date ?? $d->legacy_created_at]);
+
+        return $outcome;
+    }
+
+    // -----------------------------------------------------------------
+    // Purchases → customers
+    // -----------------------------------------------------------------
+
+    private function consultationPayment(LegacyConsultationPayment $p): string
+    {
+        if ($p->status !== 'successful') {
+            return $this->skip('consultation_payments', $p->legacy_id, 'payment '.$p->status);
+        }
+        $application = LegacyConsultationApplication::query()->where('legacy_id', $p->consultation_application_id)->first();
+        if (! $application || blank($application->email)) {
+            return $this->skip('consultation_payments', $p->legacy_id, 'application missing');
+        }
+
+        $lead = $this->leadForConsultation($application);
+        $customer = $this->conversion->findOrCreateCustomer($this->org->id, [
+            'name' => $application->company ?: $application->name,
+            'industry' => $application->industry,
+            'website' => $application->website_or_handle,
+            'email' => $application->email,
+            'phone' => $application->phone,
+            'owner_user_id' => $lead?->assigned_to_user_id,
+            'customer_since' => $p->paid_at ?? $p->legacy_created_at,
+        ], [$application->email]);
+        $this->conversion->addContacts($customer, [[
+            'name' => $application->name, 'email' => $application->email, 'phone' => $application->phone,
+        ]], 'legacy');
+
+        // A consultation-only lead closes as won with this purchase; a market-entry
+        // lead stays open as the expansion opportunity ("land and expand").
+        $closesLead = $lead && ($lead->engine ?? null) === 'paid_programmes' && ! $lead->converted_at;
+        $engagement = $this->purchase($customer, [
+            'crm_lead_id' => $closesLead ? $lead->id : null,
+            'engine' => 'paid_programmes',
+            'product_name' => 'Paid Strategy Consultation',
+            'value' => (float) $p->amount,
+            'currency' => $p->currency ?: 'GBP',
+            'starts_at' => $p->paid_at ?? $p->legacy_created_at,
+            'source' => 'legacy_consultation',
+            'source_ref' => 'payment:'.$p->legacy_id,
+            'meta' => ['payment_method' => $p->payment_method, 'legacy_application_id' => $application->legacy_id],
+        ], 'Paid strategy consultation');
+
+        if ($lead) {
+            $lead->forceFill(['customer_id' => $customer->id])->saveQuietly();
+            if ($closesLead) {
+                $this->closeLeadAsWon($lead);
+            }
+        }
+        $this->writeLink('consultation_payments', $p->legacy_id, [
+            'crm_lead_id' => $lead?->id, 'customer_id' => $customer->id, 'customer_engagement_id' => $engagement->id, 'outcome' => 'created',
+        ]);
+
+        return 'customer';
+    }
+
+    private function brn(LegacyBrnSubmission $b): string
+    {
+        $name = $b->full_name ?: $b->name;
+        if (blank($b->email)) {
+            return $this->skip('brn_submissions', $b->legacy_id, 'no email');
+        }
+
+        if ($b->status === 'declined') {
+            $link = $this->link('brn_submissions', $b->legacy_id);
+            if ($link?->lead) {
+                $this->leadActivity($link->lead, 'brn_submissions:'.$b->legacy_id.':declined', [
+                    'type' => 'note', 'title' => 'NOEL54 application declined', 'happened_at' => $b->legacy_updated_at ?? now(),
+                ]);
+            }
+
+            return $link ? 'unchanged' : $this->skip('brn_submissions', $b->legacy_id, 'declined');
+        }
+
+        [$lead, $outcome] = $this->intakeLead('brn_submissions', $b->legacy_id, [
+            'name' => $name ?: Str::before((string) $b->email, '@'),
+            'email' => $b->email,
+            'phone' => $this->phone($b->country_code, $b->phone),
+            'company_name' => $b->company_name,
+            'website' => $b->website,
+            'position' => $b->position,
+            'industry' => $b->industry,
+            'location' => $b->country,
+            'source' => 'noel54',
+            'capture_method' => 'brn_form',
+            'channel' => 'website',
+            'priority' => 'medium',
+            'engine' => 'membership',
+            'summary' => Str::limit(trim((string) ($b->goals ?: $b->offer_value)), 4900, ''),
+            'meta' => array_filter([
+                'legacy' => ['resource' => 'brn_submissions', 'id' => $b->legacy_id],
+                'annual_revenue' => $b->annual_revenue,
+                'number_of_employees' => $b->number_of_employees,
+                'b2b_interest' => $b->b2b_interest,
+            ], fn ($v) => $v !== null && $v !== ''),
+        ], ['title' => 'NOEL54 membership application', 'happened_at' => $b->legacy_created_at]);
+
+        if ($b->status !== 'approved' || blank($b->tier)) {
+            return $outcome;
+        }
+
+        $tier = Str::lower((string) $b->tier);
+        $customer = $this->conversion->findOrCreateCustomer($this->org->id, [
+            'name' => $b->company_name ?: $name,
+            'industry' => $b->industry,
+            'country' => $b->country,
+            'website' => $b->website,
+            'email' => $b->email,
+            'phone' => $b->phone,
+            'owner_user_id' => $lead->assigned_to_user_id,
+            'customer_since' => $b->legacy_updated_at ?? now(),
+        ], [$b->email]);
+        $this->conversion->addContacts($customer, [['name' => $name, 'email' => $b->email, 'phone' => $b->phone, 'role' => $b->position]], 'legacy');
+        // A lead the team already won by hand has its engagement: give it the tier instead of adding a second one.
+        $wonByHand = CustomerEngagement::query()->where('crm_lead_id', $lead->id)->first();
+        if ($wonByHand) {
+            $wonByHand->forceFill([
+                'tier' => $wonByHand->tier ?? $tier,
+                'billing_type' => 'term',
+                'ends_at' => $wonByHand->ends_at ?? ($wonByHand->starts_at ?? now())->copy()->addMonths(12),
+            ])->save();
+            $this->writeLink('brn_submissions', $b->legacy_id, [
+                'crm_lead_id' => $lead->id, 'customer_id' => $wonByHand->customer_id, 'customer_engagement_id' => $wonByHand->id, 'outcome' => 'merged',
+            ]);
+
+            return 'merged';
+        }
+
+        $engagement = $this->purchase($customer, [
+            'crm_lead_id' => $lead->converted_at ? null : $lead->id,
+            'engine' => 'membership',
+            'product_name' => 'NOEL54 '.ucfirst($tier).' membership',
+            'tier' => $tier,
+            'billing_type' => 'term',
+            'value' => (float) (config('customers.membership_tiers')[$tier] ?? 0) ?: null,
+            'currency' => 'USD',
+            'starts_at' => $b->legacy_updated_at ?? now(),
+            'source' => 'legacy_brn',
+            'source_ref' => 'brn:'.$b->legacy_id,
+        ], 'NOEL54 membership approved ('.ucfirst($tier).')');
+        $lead->forceFill(['customer_id' => $customer->id])->saveQuietly();
+        if (! $lead->converted_at) {
+            $this->closeLeadAsWon($lead);
+        }
+        $this->writeLink('brn_submissions', $b->legacy_id, [
+            'crm_lead_id' => $lead->id, 'customer_id' => $customer->id, 'customer_engagement_id' => $engagement->id, 'outcome' => 'created',
+        ]);
+
+        return 'customer';
+    }
+
+    // -----------------------------------------------------------------
+    // Signals → customer timeline
+    // -----------------------------------------------------------------
+
+    private function scheduledSession(LegacyScheduledSession $s): string
+    {
+        $payment = LegacyLink::query()->where('legacy_resource', 'consultation_payments')
+            ->whereIn('legacy_id', LegacyConsultationPayment::query()->where('consultation_application_id', $s->consultation_application_id)->pluck('legacy_id'))
+            ->whereNotNull('customer_id')->first();
+        if (! $payment?->customer) {
+            return $this->skip('scheduled_sessions', $s->legacy_id, 'no customer yet');
+        }
+        $when = $s->session_date
+            ? Carbon::parse(substr((string) $s->session_date, 0, 10).' '.substr((string) ($s->session_time ?: '09:00'), 0, 5))
+            : ($s->legacy_created_at ?? now());
+
+        return $this->signal('scheduled_sessions', $s->legacy_id, $payment->customer, [
+            'type' => 'meeting',
+            'title' => 'Strategy consultation session'.($s->status === 'cancelled' ? ' (cancelled)' : ''),
+            'body' => trim($when->format('j M Y, H:i').' '.($s->timezone ?? '')),
+            'happened_at' => $when->isFuture() ? now() : $when,
+            'meta' => ['status' => $s->status, 'session_at' => $when->toIso8601String()],
+        ]);
+    }
+
+    private function seat(LegacySeat $s): string
+    {
+        $contact = $this->contactByEmail($s->email);
+        if (! $contact) {
+            return $this->skip('seats', $s->legacy_id, 'not a customer contact');
+        }
+        $event = LegacyEvent::query()->where('legacy_id', $s->event_id)->first();
+
+        return $this->signal('seats', $s->legacy_id, $contact->customer, [
+            'type' => 'event',
+            'title' => 'Booked a seat: '.($event?->title ?? 'P23 event'),
+            'body' => trim(($s->name ?: $contact->name).($event?->event_date ? ' · '.Carbon::parse($event->event_date)->format('j M Y') : '')),
+            'happened_at' => $s->legacy_created_at ?? now(),
+            'meta' => ['event_id' => $s->event_id],
+        ]);
+    }
+
+    private function feedback(LegacyEventFeedback $f): string
+    {
+        $contact = $this->contactByEmail($f->email);
+        if (! $contact) {
+            return $this->skip('event_feedback', $f->legacy_id, 'not a customer contact');
+        }
+        $event = LegacyEvent::query()->where('legacy_id', $f->event_id)->first();
+        $rating = is_numeric($f->rating) ? (float) $f->rating : null;
+
+        return $this->signal('event_feedback', $f->legacy_id, $contact->customer, [
+            'type' => 'feedback',
+            'title' => 'Event feedback'.($rating !== null ? ': '.rtrim(rtrim(number_format($rating, 1), '0'), '.').'/5' : '').' · '.($event?->title ?? 'P23 event'),
+            'body' => Str::limit((string) $f->comments, 300),
+            'happened_at' => $f->legacy_created_at ?? now(),
+            'meta' => ['rating' => $rating, 'event_id' => $f->event_id],
+        ]);
+    }
+
+    private function download(string $resource, LegacyModel $d): string
+    {
+        $contact = $this->contactByEmail($d->email);
+        if (! $contact) {
+            return $this->skip($resource, $d->legacy_id, 'not a customer contact');
+        }
+        $title = $resource === 'playbook_downloads' ? "Founders' Playbook" : 'Sales Book';
+
+        return $this->signal($resource, $d->legacy_id, $contact->customer, [
+            'type' => 'content',
+            'title' => 'Downloaded the '.$title,
+            'body' => $d->name ?: $contact->name,
+            'happened_at' => $d->legacy_created_at ?? now(),
+        ]);
+    }
+
+    // -----------------------------------------------------------------
+    // Building blocks
+    // -----------------------------------------------------------------
+
+    /**
+     * Find or create the CRM lead for an intent record. Returns the lead and
+     * the outcome: created (new lead), merged (existing lead or customer
+     * expansion), or unchanged (already processed).
+     *
+     * @param  array<string, mixed>  $attributes
+     * @param  array<string, mixed>  $activity  title, description?, happened_at
+     * @return array{0: CrmLead, 1: string}
+     */
+    private function intakeLead(string $resource, int $legacyId, array $attributes, array $activity): array
+    {
+        $ref = $resource.':'.$legacyId;
+        $link = $this->link($resource, $legacyId);
+        if ($link?->lead) {
+            return [$link->lead, 'unchanged'];
+        }
+
+        $crm = app(CrmLeadService::class);
+        $crm->ensureDefaults();
+        $attributes['email'] = filled($attributes['email'] ?? null) ? Str::lower(trim((string) $attributes['email'])) : null;
+        $customer = $this->customerByEmail($attributes['email']);
+        $lead = $crm->findDuplicate($attributes['email'], $attributes['phone'] ?? null);
+        $outcome = 'merged';
+
+        if ($lead) {
+            $fill = [];
+            foreach (['phone', 'company_name', 'website', 'position', 'industry', 'budget_amount', 'budget_currency', 'engine'] as $field) {
+                if (blank($lead->{$field}) && filled($attributes[$field] ?? null)) {
+                    $fill[$field] = $attributes[$field];
+                }
+            }
+            if (($attributes['is_hot'] ?? false) && ! $lead->is_hot) {
+                $fill += ['is_hot' => true, 'hot_trigger_reason' => $attributes['hot_trigger_reason'], 'hot_triggered_at' => now()];
+            }
+            if ($fill !== []) {
+                $lead->forceFill($fill)->saveQuietly();
+            }
+            $activity['title'] = 'New website enquiry: '.$activity['title'];
+        } else {
+            $lead = new CrmLead;
+            $lead->forceFill(array_merge($attributes, [
+                'organization_id' => $this->org->id,
+                'pipeline_id' => CrmPipeline::query()->where('organization_id', $this->org->id)
+                    ->where('engine', $attributes['engine'] ?? null)->orderBy('sort_order')->value('id'),
+                'customer_id' => $customer?->id,
+                'hot_triggered_at' => ($attributes['is_hot'] ?? false) ? now() : null,
+                'last_activity_at' => $activity['happened_at'] ?? now(),
+                'meta' => array_merge($attributes['meta'] ?? [], $customer ? ['customer_id' => $customer->id] : []),
+            ]));
+            $lead->save();
+            $outcome = 'created';
+        }
+
+        $this->leadActivity($lead, $ref, array_merge(['type' => 'enquiry'], $activity));
+
+        if ($customer && ! $lead->customer_id) {
+            $lead->forceFill(['customer_id' => $customer->id])->saveQuietly();
+        }
+        if ($customer) {
+            // The strongest upsell signal: an existing customer asking for more.
+            $this->conversion->activity($customer, [
+                'type' => 'enquiry',
+                'title' => 'Customer submitted a new enquiry',
+                'body' => trim(($attributes['name'] ?? '').' · '.($activity['description'] ?? $activity['title']), ' ·'),
+                'happened_at' => $activity['happened_at'] ?? now(),
+                'source' => 'legacy',
+                'source_ref' => 'legacy:'.$ref,
+                'meta' => ['crm_lead_id' => $lead->id],
+            ]);
+            $this->health->refresh($customer->fresh());
+        }
+
+        $this->writeLink($resource, $legacyId, ['crm_lead_id' => $lead->id, 'customer_id' => $customer?->id, 'outcome' => $outcome]);
+
+        return [$lead, $outcome];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data  engagement attributes (source + source_ref required)
+     */
+    private function purchase(Customer $customer, array $data, string $title): CustomerEngagement
+    {
+        $existing = CustomerEngagement::query()->where('organization_id', $customer->organization_id)
+            ->where('source', $data['source'])->where('source_ref', $data['source_ref'])->first();
+        if ($existing) {
+            return $existing;
+        }
+
+        $engagement = $this->conversion->addEngagement($customer, $data, refresh: false);
+        $this->conversion->activity($customer, [
+            'type' => 'conversion',
+            'title' => $title,
+            'body' => trim(($engagement->value !== null ? $engagement->currency.' '.number_format((float) $engagement->value, 0).' · ' : '').'P23 Africa website'),
+            'happened_at' => $engagement->starts_at ?? now(),
+            'source' => 'legacy',
+            'source_ref' => 'legacy:'.$data['source_ref'],
+            'meta' => ['engagement_id' => $engagement->id],
+        ]);
+        $customer = $this->health->refresh($customer->fresh());
+        $this->events->engagementStarted($customer, $engagement, now());
+
+        return $engagement;
+    }
+
+    /**
+     * Move the lead into the first won stage; the engagement already exists
+     * (crm_lead_id), so the conversion hook only links it.
+     */
+    private function closeLeadAsWon(CrmLead $lead): void
+    {
+        $won = CrmLabel::query()->where('organization_id', $lead->organization_id)->where('is_won', true)->orderBy('sort_order')->value('slug');
+        if ($won && $lead->status !== $won) {
+            $lead->status = $won;
+            $lead->save();
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function signal(string $resource, int $legacyId, Customer $customer, array $data): string
+    {
+        if ($this->link($resource, $legacyId)) {
+            return 'unchanged';
+        }
+        $this->conversion->activity($customer, array_merge($data, [
+            'source' => 'legacy',
+            'source_ref' => 'legacy:'.$resource.':'.$legacyId,
+        ]));
+        $this->health->refresh($customer->fresh());
+        $this->writeLink($resource, $legacyId, ['customer_id' => $customer->id, 'outcome' => 'signal']);
+
+        return 'signal';
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function leadActivity(CrmLead $lead, string $ref, array $data): void
+    {
+        $exists = CrmLeadActivity::query()->where('crm_lead_id', $lead->id)->where('meta->legacy_ref', $ref)->exists();
+        if ($exists) {
+            return;
+        }
+        CrmLeadActivity::query()->create([
+            'organization_id' => $lead->organization_id,
+            'crm_lead_id' => $lead->id,
+            'type' => $data['type'] ?? 'enquiry',
+            'title' => Str::limit((string) $data['title'], 250, ''),
+            'description' => $data['description'] ?? null,
+            'happened_at' => $data['happened_at'] ?? now(),
+            'due_at' => $data['due_at'] ?? null,
+            'meta' => ['legacy_ref' => $ref, 'source' => 'p23_website'],
+        ]);
+    }
+
+    private function leadForConsultation(LegacyConsultationApplication $a): ?CrmLead
+    {
+        $desired = json_decode((string) $a->desired_outcomes, true);
+        $contactId = is_array($desired) ? ($desired['contact_submission_id'] ?? null) : null;
+        if ($contactId && ($lead = $this->link('contact_submissions', (int) $contactId)?->lead)) {
+            return $lead;
+        }
+        if ($lead = $this->link('consultation_applications', $a->legacy_id)?->lead) {
+            return $lead;
+        }
+
+        return app(CrmLeadService::class)->findDuplicate($a->email, $a->phone);
+    }
+
+    private function contactByEmail(?string $email): ?CustomerContact
+    {
+        $email = Str::lower(trim((string) $email));
+        if ($email === '') {
+            return null;
+        }
+
+        return CustomerContact::query()->with('customer')->where('email', $email)
+            ->whereHas('customer')->orderBy('id')->first();
+    }
+
+    private function customerByEmail(?string $email): ?Customer
+    {
+        if (blank($email)) {
+            return null;
+        }
+
+        return $this->contactByEmail($email)?->customer
+            ?? (($domain = CustomerMatcher::domainFromEmail($email))
+                ? Customer::query()->where('organization_id', $this->org->id)->where('domain', $domain)->first()
+                : null);
+    }
+
+    private function phone(?string $countryCode, ?string $phone): ?string
+    {
+        $phone = trim((string) $phone);
+        if ($phone === '') {
+            return null;
+        }
+        if (str_starts_with($phone, '+') || blank($countryCode)) {
+            return $phone;
+        }
+
+        return trim($countryCode).' '.$phone;
+    }
+
+    private function link(string $resource, int $legacyId): ?LegacyLink
+    {
+        return LegacyLink::query()->where('legacy_resource', $resource)->where('legacy_id', $legacyId)->first();
+    }
+
+    private function skip(string $resource, int $legacyId, string $note): string
+    {
+        if (! $this->dryRun) {
+            $existing = $this->link($resource, $legacyId);
+            if ($existing && $existing->outcome !== 'skipped') {
+                return 'unchanged';
+            }
+            $this->writeLink($resource, $legacyId, ['outcome' => 'skipped', 'note' => $note]);
+        }
+
+        return 'skipped';
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function writeLink(string $resource, int $legacyId, array $data): void
+    {
+        $existing = $this->link($resource, $legacyId);
+        $values = array_merge([
+            'organization_id' => $this->org->id,
+            'processed_at' => now(),
+        ], array_filter($data, fn ($v) => $v !== null));
+        if ($existing) {
+            $existing->fill($values)->save();
+        } else {
+            LegacyLink::query()->create(array_merge(['legacy_resource' => $resource, 'legacy_id' => $legacyId], $values));
+        }
+    }
+}

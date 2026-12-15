@@ -41,7 +41,7 @@
     restart: unless-stopped
     env_file: [env/marketing.env]
     entrypoint: ["/bin/sh", "/worker.sh"]
-    command: ["php", "artisan", "queue:work", "redis", "--queue=default", "--sleep=3", "--tries=3", "--max-time=3600", "--timeout=120"]
+    command: ["php", "artisan", "queue:work", "redis", "--queue=email-sync,default,email-attachments", "--sleep=3", "--tries=3", "--max-time=3600", "--timeout=300"]
     depends_on: [marketing-php]
     volumes:
       - ./worker.sh:/worker.sh:ro

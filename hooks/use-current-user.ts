@@ -36,7 +36,10 @@ function resolveRoleFromPayload(payload: Record<string, any> | null | undefined,
     organizations.find((o: any) => String(o?.id) === String(orgId)) ||
     organizations[0];
 
+  // The Marketing Engine's `role` is its own role name (admin/supervisor/staff);
+  // `organization_role` is the owner/admin/member mapping the UI expects.
   const rawRole =
+    (isMarketingAuth ? data?.organization_role : null) ||
     data?.role ||
     data?.organization_role ||
     currentOrg?.role ||
