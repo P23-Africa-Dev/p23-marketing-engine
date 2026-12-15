@@ -14,6 +14,7 @@ import {
   RoleBadge,
   SettingsButton,
   tokenOrThrow,
+  useCanManageWorkspace,
   useSalesEngineAccount,
 } from "@/components/settings/settings-ui";
 import {
@@ -33,7 +34,9 @@ const INVITATIONS_KEY = ["sales-engine-invitations"] as const;
 function formatDate(value?: string | null) {
   if (!value) return null;
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? null : date.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+  return Number.isNaN(date.getTime())
+    ? null
+    : date.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 }
 
 /** A text button that asks once more before doing something that can't be undone. */
@@ -51,7 +54,11 @@ function ConfirmAction({
   const [asking, setAsking] = useState(false);
   if (!asking) {
     return (
-      <button type="button" className="text-[12px] font-semibold text-red-600 hover:underline cursor-pointer" onClick={() => setAsking(true)}>
+      <button
+        type="button"
+        className="text-[12px] font-semibold text-red-600 hover:underline cursor-pointer"
+        onClick={() => setAsking(true)}
+      >
         {label}
       </button>
     );
@@ -66,7 +73,11 @@ function ConfirmAction({
       >
         {confirmLabel}
       </button>
-      <button type="button" className="text-[12px] font-semibold text-gray-500 hover:underline cursor-pointer" onClick={() => setAsking(false)}>
+      <button
+        type="button"
+        className="text-[12px] font-semibold text-gray-500 hover:underline cursor-pointer"
+        onClick={() => setAsking(false)}
+      >
         Cancel
       </button>
     </span>
@@ -81,6 +92,7 @@ export function TeamPanel() {
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteRole, setInviteRole] = useState<"admin" | "member">("member");
   const myId = account.data?.user.id;
+  const canManage = useCanManageWorkspace();
 
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: MEMBERS_KEY });
@@ -112,7 +124,10 @@ export function TeamPanel() {
   });
   const resend = useMutation({
     mutationFn: (id: number) => resendOrganizationInvitation(tokenOrThrow(), id),
-    onSuccess: () => toast.success("Invitation resent."),
+    onSuccess: () => {
+      toast.success("Invitation resent.");
+      refresh();
+    },
     onError: onError("Could not resend the invitation."),
   });
   const revoke = useMutation({
@@ -128,50 +143,62 @@ export function TeamPanel() {
   const invitationList = invitations.data ?? [];
 
   return (
-    <SettingsSectionCard title="Team" description="Invite people and manage who has access to this workspace" scope="organization">
+    <SettingsSectionCard
+      title="Team"
+      description="Invite people and manage who has access to this workspace"
+      scope="organization"
+    >
       <div className="flex flex-col gap-6">
         {/* Invite */}
-        <form
-          className="rounded-xl border border-gray-100 bg-gray-50/60 p-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            invite.mutate();
-          }}
-        >
-          <p className="flex items-center gap-2 text-[13px] font-bold text-dash-dark">
-            <UserPlus size={15} />
-            Invite someone
+        {canManage ? (
+          <form
+            className="rounded-xl border border-gray-100 bg-gray-50/60 p-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              invite.mutate();
+            }}
+          >
+            <p className="flex items-center gap-2 text-[13px] font-bold text-dash-dark">
+              <UserPlus size={15} />
+              Invite someone
+            </p>
+            <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_9rem_auto] sm:items-end">
+              <Field label="Email address" htmlFor="settings-invite-email">
+                <input
+                  id="settings-invite-email"
+                  type="email"
+                  required
+                  placeholder="name@company.com"
+                  className={inputClass}
+                  value={inviteEmail}
+                  onChange={(event) => setInviteEmail(event.target.value)}
+                />
+              </Field>
+              <Field label="Role" htmlFor="settings-invite-role">
+                <select
+                  id="settings-invite-role"
+                  className={inputClass}
+                  value={inviteRole}
+                  onChange={(event) => setInviteRole(event.target.value as "admin" | "member")}
+                >
+                  <option value="member">Member</option>
+                  <option value="admin">Admin</option>
+                </select>
+              </Field>
+              <SettingsButton type="submit" loading={invite.isPending}>
+                <Send size={14} />
+                Send invite
+              </SettingsButton>
+            </div>
+            <p className="mt-2 text-[11px] text-gray-500">
+              Admins can manage settings and the team. Members can use the workspace.
+            </p>
+          </form>
+        ) : (
+          <p className="rounded-xl border border-gray-100 bg-gray-50/60 px-4 py-3 text-[12px] text-gray-500">
+            Only owners and admins can invite people or change who has access.
           </p>
-          <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_9rem_auto] sm:items-end">
-            <Field label="Email address" htmlFor="settings-invite-email">
-              <input
-                id="settings-invite-email"
-                type="email"
-                required
-                placeholder="name@company.com"
-                className={inputClass}
-                value={inviteEmail}
-                onChange={(event) => setInviteEmail(event.target.value)}
-              />
-            </Field>
-            <Field label="Role" htmlFor="settings-invite-role">
-              <select
-                id="settings-invite-role"
-                className={inputClass}
-                value={inviteRole}
-                onChange={(event) => setInviteRole(event.target.value as "admin" | "member")}
-              >
-                <option value="member">Member</option>
-                <option value="admin">Admin</option>
-              </select>
-            </Field>
-            <SettingsButton type="submit" loading={invite.isPending}>
-              <Send size={14} />
-              Send invite
-            </SettingsButton>
-          </div>
-          <p className="mt-2 text-[11px] text-gray-500">Admins can manage settings and the team. Members can use the workspace.</p>
-        </form>
+        )}
 
         {/* Members */}
         <div>
@@ -212,7 +239,7 @@ export function TeamPanel() {
                         ) : null}
                       </span>
                     </span>
-                    {member.role !== "owner" ? (
+                    {canManage && !isMe && member.role !== "owner" ? (
                       <span className="flex shrink-0 items-center gap-4 pl-11 sm:pl-0">
                         <button
                           type="button"
@@ -240,7 +267,8 @@ export function TeamPanel() {
         {/* Pending invitations */}
         <div>
           <p className="text-[13px] font-bold text-dash-dark">
-            Pending invitations{invitations.isSuccess ? <span className="font-medium text-gray-400"> · {invitationList.length}</span> : null}
+            Pending invitations
+            {invitations.isSuccess ? <span className="font-medium text-gray-400"> · {invitationList.length}</span> : null}
           </p>
           {invitations.isLoading ? (
             <PanelLoading />
@@ -255,7 +283,10 @@ export function TeamPanel() {
               {invitationList.map((invitation) => {
                 const expires = formatDate(invitation.expires_at);
                 return (
-                  <li key={invitation.id} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                  <li
+                    key={invitation.id}
+                    className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+                  >
                     <span className="flex min-w-0 items-center gap-3">
                       <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-gray-100 text-gray-500">
                         <Mail size={15} />
@@ -268,22 +299,24 @@ export function TeamPanel() {
                         {expires ? <span className="block text-[12px] text-gray-500">Expires {expires}</span> : null}
                       </span>
                     </span>
-                    <span className="flex shrink-0 items-center gap-4 pl-11 sm:pl-0">
-                      <button
-                        type="button"
-                        disabled={resend.isPending}
-                        className="text-[12px] font-semibold text-gray-700 hover:underline disabled:opacity-50 cursor-pointer"
-                        onClick={() => resend.mutate(invitation.id)}
-                      >
-                        Resend
-                      </button>
-                      <ConfirmAction
-                        label="Revoke"
-                        confirmLabel="Revoke invite"
-                        pending={revoke.isPending}
-                        onConfirm={() => revoke.mutate(invitation.id)}
-                      />
-                    </span>
+                    {canManage ? (
+                      <span className="flex shrink-0 items-center gap-4 pl-11 sm:pl-0">
+                        <button
+                          type="button"
+                          disabled={resend.isPending}
+                          className="text-[12px] font-semibold text-gray-700 hover:underline disabled:opacity-50 cursor-pointer"
+                          onClick={() => resend.mutate(invitation.id)}
+                        >
+                          Resend
+                        </button>
+                        <ConfirmAction
+                          label="Revoke"
+                          confirmLabel="Revoke invite"
+                          pending={revoke.isPending}
+                          onConfirm={() => revoke.mutate(invitation.id)}
+                        />
+                      </span>
+                    ) : null}
                   </li>
                 );
               })}

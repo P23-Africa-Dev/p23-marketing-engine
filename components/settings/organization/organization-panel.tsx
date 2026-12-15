@@ -16,6 +16,7 @@ import {
   SALES_ENGINE_ACCOUNT_KEY,
   SettingsButton,
   tokenOrThrow,
+  useCanManageWorkspace,
   useSalesEngineAccount,
 } from "@/components/settings/settings-ui";
 import { updateCurrentOrganization, type SalesEngineAuthOrganization } from "@/lib/api/sales-engine-native-auth";
@@ -24,11 +25,12 @@ import { setSalesEngineSession } from "@/lib/sales-engine/session";
 export function OrganizationPanel() {
   const queryClient = useQueryClient();
   const account = useSalesEngineAccount();
+  const canManage = useCanManageWorkspace();
   const current = account.data?.current_organization;
   const organizations = account.data?.organizations ?? [];
   const [orgName, setOrgName] = useState<string | null>(null);
   const currentName = orgName ?? current?.name ?? "";
-  const dirty = orgName !== null && orgName.trim() !== "" && orgName.trim() !== (current?.name ?? "");
+  const dirty = orgName !== null && orgName.trim().length >= 2 && orgName.trim() !== (current?.name ?? "");
 
   const save = useMutation({
     mutationFn: () => updateCurrentOrganization(tokenOrThrow(), { name: currentName.trim() || current?.name }),
@@ -47,7 +49,11 @@ export function OrganizationPanel() {
   }
 
   return (
-    <SettingsSectionCard title="Organisation" description="Your workspace's name and location" scope="organization">
+    <SettingsSectionCard
+      title="Organisation"
+      description="Your workspace's name, shown to your team and in invitations"
+      scope="organization"
+    >
       {account.isLoading ? (
         <PanelLoading />
       ) : account.isError ? (
@@ -61,36 +67,35 @@ export function OrganizationPanel() {
               if (dirty) save.mutate();
             }}
           >
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Organisation name" htmlFor="settings-org-name">
+            <div className="sm:max-w-[calc(50%-0.5rem)]">
+              <Field
+                label="Organisation name"
+                htmlFor="settings-org-name"
+                hint={canManage ? undefined : "Only owners and admins can rename the organisation."}
+              >
                 <input
                   id="settings-org-name"
                   className={inputClass}
                   value={currentName}
                   placeholder="Organisation name"
+                  maxLength={120}
+                  disabled={!canManage}
                   onChange={(event) => setOrgName(event.target.value)}
                 />
               </Field>
-              <Field label="Country" htmlFor="settings-org-country" hint="Set during workspace setup.">
-                <input
-                  id="settings-org-country"
-                  className={inputClass}
-                  value={current?.country ?? "Not set"}
-                  disabled
-                  readOnly
-                />
-              </Field>
             </div>
-            <FormActions>
-              {dirty ? (
-                <SettingsButton variant="secondary" onClick={() => setOrgName(null)}>
-                  Cancel
+            {canManage ? (
+              <FormActions>
+                {dirty ? (
+                  <SettingsButton variant="secondary" onClick={() => setOrgName(null)}>
+                    Cancel
+                  </SettingsButton>
+                ) : null}
+                <SettingsButton type="submit" disabled={!dirty} loading={save.isPending}>
+                  Save organisation
                 </SettingsButton>
-              ) : null}
-              <SettingsButton type="submit" disabled={!dirty} loading={save.isPending}>
-                Save organisation
-              </SettingsButton>
-            </FormActions>
+              </FormActions>
+            ) : null}
           </form>
 
           {organizations.length > 1 ? (
@@ -112,7 +117,11 @@ export function OrganizationPanel() {
                           Current
                         </span>
                       ) : (
-                        <SettingsButton variant="secondary" className="h-8 px-3 text-[12px]" onClick={() => switchOrganization(org)}>
+                        <SettingsButton
+                          variant="secondary"
+                          className="h-8 px-3 text-[12px]"
+                          onClick={() => switchOrganization(org)}
+                        >
                           <ArrowLeftRight size={13} />
                           Switch
                         </SettingsButton>

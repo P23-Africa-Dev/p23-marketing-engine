@@ -3,15 +3,13 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { AlertCircle, Loader2 } from "lucide-react";
-import { fetchSalesEngineAccount, SalesEngineAuthError } from "@/lib/api/sales-engine-native-auth";
-import { getAuthTokenFromDocument } from "@/lib/auth/session";
-import { getSalesEngineToken } from "@/lib/sales-engine/session";
+import { fetchSalesEngineAccount, getAccountToken, SalesEngineAuthError } from "@/lib/api/sales-engine-native-auth";
 import { cn } from "@/lib/utils/sample";
 
 /** Shared pieces for the account and workspace panels on the settings page. */
 
 export function tokenOrThrow() {
-  const token = getSalesEngineToken() ?? getAuthTokenFromDocument();
+  const token = getAccountToken();
   if (!token) throw new SalesEngineAuthError("Sign in again to manage settings.", 401);
   return token;
 }
@@ -23,6 +21,13 @@ export function useSalesEngineAccount() {
     queryKey: SALES_ENGINE_ACCOUNT_KEY,
     queryFn: () => fetchSalesEngineAccount(tokenOrThrow()),
   });
+}
+
+/** Owners and admins rename the workspace and manage the team; members only see it. */
+export function useCanManageWorkspace(): boolean {
+  const account = useSalesEngineAccount();
+  const role = account.data?.user.organization_role ?? account.data?.current_organization?.role;
+  return role === "owner" || role === "admin";
 }
 
 export function errorMessage(error: unknown, fallback: string) {

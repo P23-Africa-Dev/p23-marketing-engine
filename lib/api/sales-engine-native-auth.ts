@@ -1,5 +1,7 @@
-import { setAuthSession } from "@/lib/auth/session";
+import { getAuthTokenFromDocument, setAuthSession } from "@/lib/auth/session";
 import { SALES_ENGINE_API_BASE_URL } from "@/lib/api/sales-engine";
+import { getMarketingToken, MARKETING_API_BASE_URL, setMarketingToken } from "@/lib/api/marketing-engine";
+import { isMarketingAuth } from "@/lib/config/auth-provider";
 import { getSalesEngineOrgId, getSalesEngineToken, setSalesEngineSession, SALES_ENGINE_TOKEN_KEY } from "@/lib/sales-engine/session";
 
 export type SalesEngineAuthUser = {
@@ -180,8 +182,28 @@ export async function logoutFromSalesEngine(token: string): Promise<void> {
   }).catch(() => undefined);
 }
 
+/**
+ * Account, organisation, team and invitation calls go to whichever backend
+ * owns sign-in: the Marketing Engine API (/backend) when
+ * NEXT_PUBLIC_AUTH_PROVIDER=marketing, otherwise the external Sales Engine.
+ * Sending a Marketing Engine token to the Sales Engine is rejected with 401.
+ */
+export const ACCOUNT_API_BASE_URL = isMarketingAuth ? MARKETING_API_BASE_URL : SALES_ENGINE_API_BASE_URL;
+
+/** The bearer token for ACCOUNT_API_BASE_URL. */
+export function getAccountToken(): string | null {
+  return isMarketingAuth
+    ? getMarketingToken() ?? getAuthTokenFromDocument()
+    : getSalesEngineToken() ?? getAuthTokenFromDocument();
+}
+
+/** The Marketing Engine is single-tenant: it takes no organization header. */
+function accountOrgId(): string | null {
+  return isMarketingAuth ? null : getSalesEngineOrgId();
+}
+
 function authHeaders(token: string, json = false): HeadersInit {
-  const orgId = getSalesEngineOrgId();
+  const orgId = accountOrgId();
   return {
     Accept: "application/json",
     Authorization: `Bearer ${token}`,
@@ -190,8 +212,8 @@ function authHeaders(token: string, json = false): HeadersInit {
   };
 }
 
-async function publicRequest<T>(path: string, body?: unknown): Promise<T> {
-  const response = await fetch(`${SALES_ENGINE_API_BASE_URL}${path}`, {
+async function publicRequest<T>(path: string, body?: unknown, baseUrl = SALES_ENGINE_API_BASE_URL): Promise<T> {
+  const response = await fetch(`${baseUrl}${path}`, {
     method: body === undefined && path.includes("?") ? "GET" : body === undefined ? "GET" : "POST",
     headers: { Accept: "application/json", ...(body !== undefined ? { "Content-Type": "application/json" } : {}) },
     body: body !== undefined ? JSON.stringify(body) : undefined,
@@ -214,8 +236,8 @@ export async function fetchSalesEngineMe(token: string): Promise<SalesEngineAuth
 }
 
 export async function fetchSalesEngineAccount(token: string): Promise<SalesEngineMe> {
-  const orgId = getSalesEngineOrgId();
-  const response = await fetch(`${SALES_ENGINE_API_BASE_URL}/auth/me`, {
+  const orgId = accountOrgId();
+  const response = await fetch(`${ACCOUNT_API_BASE_URL}/auth/me`, {
     method: "GET",
     headers: authHeaders(token),
   });
@@ -230,7 +252,7 @@ export async function fetchSalesEngineAccount(token: string): Promise<SalesEngin
   };
   const organizations = asList(payload.organizations);
   const stored = getSalesEngineToken();
-  if (!stored && orgId) {
+  if (!isMarketingAuth && !stored && orgId) {
     setSalesEngineSession(token, orgId);
   }
   const current = payload.current_organization ?? null;
@@ -273,7 +295,7 @@ export async function changeSalesEnginePassword(token: string, payload: {
   password: string;
   password_confirmation: string;
 }): Promise<{ message: string }> {
-  const response = await fetch(`${SALES_ENGINE_API_BASE_URL}/auth/password`, {
+  const response = await fetch(`${ACCOUNT_API_BASE_URL}/auth/password`, {
     method: "PUT",
     headers: authHeaders(token, true),
     body: JSON.stringify(payload),
@@ -286,9 +308,10 @@ export async function updateSalesEngineProfile(token: string, payload: { name?: 
   const form = new FormData();
   if (payload.name) form.set("name", payload.name);
   if (payload.avatar) form.set("avatar", payload.avatar);
-  const orgId = getSalesEngineOrgId();
-  const response = await fetch(`${SALES_ENGINE_API_BASE_URL}/auth/me`, {
-    method: "PATCH",
+  const orgId = accountOrgId();
+  const response = await fetch(`${ACCOUNT_API_BASE_URL}/auth/me`, {
+    // PHP does not parse multipart bodies on PATCH, so the Marketing Engine takes POST.
+    method: isMarketingAuth ? "POST" : "PATCH",
     headers: {
       Accept: "application/json",
       Authorization: `Bearer ${token}`,
@@ -314,7 +337,7 @@ export async function updateCurrentOrganization(token: string, payload: {
   purpose?: string;
   user_type?: string;
 }): Promise<SalesEngineAuthOrganization> {
-  const response = await fetch(`${SALES_ENGINE_API_BASE_URL}/organizations/current`, {
+  const response = await fetch(`${ACCOUNT_API_BASE_URL}/organizations/current`, {
     method: "PATCH",
     headers: authHeaders(token, true),
     body: JSON.stringify(payload),
@@ -325,7 +348,7 @@ export async function updateCurrentOrganization(token: string, payload: {
 }
 
 async function orgRequest<T>(token: string, method: string, path: string, body?: unknown): Promise<T> {
-  const response = await fetch(`${SALES_ENGINE_API_BASE_URL}${path}`, {
+  const response = await fetch(`${ACCOUNT_API_BASE_URL}${path}`, {
     method,
     headers: authHeaders(token, body !== undefined),
     body: body !== undefined ? JSON.stringify(body) : undefined,
@@ -367,7 +390,7 @@ export function resendOrganizationInvitation(token: string, id: number): Promise
 export function previewSalesEngineInvitation(token: string): Promise<{
   data: { email: string; role: string; organization: { id: number; name: string } };
 }> {
-  return publicRequest("/invitations/preview", { token });
+  return publicRequest("/invitations/preview", { token }, ACCOUNT_API_BASE_URL);
 }
 
 export async function acceptSalesEngineInvitation(payload: {
@@ -376,7 +399,12 @@ export async function acceptSalesEngineInvitation(payload: {
   password: string;
   password_confirmation: string;
 }): Promise<SalesEngineAuthSession> {
-  const session = await publicRequest<SalesEngineAuthSession>("/invitations/accept", payload);
-  persistSession(session);
+  const session = await publicRequest<SalesEngineAuthSession>("/invitations/accept", payload, ACCOUNT_API_BASE_URL);
+  if (isMarketingAuth) {
+    setAuthSession(session.token, true);
+    setMarketingToken(session.token);
+  } else {
+    persistSession(session);
+  }
   return session;
 }

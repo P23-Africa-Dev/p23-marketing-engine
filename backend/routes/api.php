@@ -1,8 +1,10 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\AvatarController;
 use App\Http\Controllers\Api\Crm\CrmController;
 use App\Http\Controllers\Api\HealthController;
+use App\Http\Controllers\Api\InvitationController;
 use App\Http\Controllers\Api\Legacy\AnalyticsController;
 use App\Http\Controllers\Api\Legacy\BrnSubmissionController;
 use App\Http\Controllers\Api\Legacy\ConsultationController;
@@ -12,7 +14,9 @@ use App\Http\Controllers\Api\Legacy\EventController;
 use App\Http\Controllers\Api\Legacy\ResourceHubController;
 use App\Http\Controllers\Api\Legacy\SyncStatusController;
 use App\Http\Controllers\Api\Legacy\WebhookController;
+use App\Http\Controllers\Api\OrganizationController;
 use App\Http\Controllers\Api\PasswordResetController;
+use App\Http\Controllers\Api\TeamController;
 use App\Http\Controllers\Api\V1\ChatController;
 use App\Http\Controllers\Api\V1\CompanyController;
 use App\Http\Controllers\Api\V1\CountryController;
@@ -71,6 +75,11 @@ Route::post('/webhooks/whatsapp', [WhatsAppWebhookController::class, 'receive'])
 Route::get('/whatsapp/media/{message}', [WhatsAppConversationController::class, 'media'])
     ->whereNumber('message')->middleware('signed')->name('whatsapp.media');
 
+// Profile photos (see User::avatarUrl); names are random, so no auth.
+Route::get('/avatars/{file}', AvatarController::class)
+    ->where('file', '[A-Za-z0-9_-]+\\.(?:jpe?g|png|webp)')
+    ->name('avatars.show');
+
 Route::prefix('auth')->name('auth.')->group(function () {
     Route::post('/login', [AuthController::class, 'login'])
         ->middleware('throttle:login')->name('login');
@@ -87,6 +96,32 @@ Route::prefix('auth')->name('auth.')->group(function () {
         Route::match(['patch', 'post'], '/me', [AuthController::class, 'updateMe'])->name('me.update');
         Route::put('/password', [AuthController::class, 'changePassword'])->name('password.change');
     });
+});
+
+/*
+| Settings › Organisation and Team
+|
+| Everyone in the workspace can see the team; owners and admins
+| (admin|supervisor) rename the workspace, invite, change roles and remove.
+*/
+Route::middleware(['auth:sanctum', 'active', 'role:admin|supervisor|staff'])->prefix('organizations/current')->group(function () {
+    Route::get('/members', [TeamController::class, 'members'])->name('team.members');
+    Route::get('/invitations', [TeamController::class, 'invitations'])->name('team.invitations');
+
+    Route::middleware('role:admin|supervisor')->group(function () {
+        Route::patch('/', [OrganizationController::class, 'update'])->name('organization.update');
+        Route::patch('/members/{user}', [TeamController::class, 'updateMember'])->whereNumber('user')->name('team.members.update');
+        Route::delete('/members/{user}', [TeamController::class, 'removeMember'])->whereNumber('user')->name('team.members.remove');
+        Route::post('/invitations', [TeamController::class, 'invite'])->name('team.invitations.store');
+        Route::post('/invitations/{invitation}/resend', [TeamController::class, 'resend'])->whereNumber('invitation')->name('team.invitations.resend');
+        Route::delete('/invitations/{invitation}', [TeamController::class, 'revoke'])->whereNumber('invitation')->name('team.invitations.revoke');
+    });
+});
+
+// The page an invitation email links to (no account yet).
+Route::middleware('throttle:invitations')->prefix('invitations')->name('invitations.')->group(function () {
+    Route::post('/preview', [InvitationController::class, 'preview'])->name('preview');
+    Route::post('/accept', [InvitationController::class, 'accept'])->name('accept');
 });
 
 /*

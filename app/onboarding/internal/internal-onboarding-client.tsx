@@ -7,6 +7,8 @@ import {
   previewSalesEngineInvitation,
   SalesEngineAuthError,
 } from "@/lib/api/sales-engine-native-auth";
+import { resolvePostLoginPath } from "@/lib/auth/return-to";
+import { isMarketingAuth } from "@/lib/config/auth-provider";
 import { useAuthStore } from "@/store/auth";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -18,7 +20,11 @@ import { z } from "zod";
 const schema = z
   .object({
     name: z.string().min(2, "Name must be at least 2 characters."),
-    password: z.string().min(8, "Password must be at least 8 characters."),
+    password: z
+      .string()
+      .min(8, "Password must be at least 8 characters.")
+      .regex(/[A-Za-z]/, "Password must contain at least one letter.")
+      .regex(/[0-9]/, "Password must contain at least one number."),
     password_confirmation: z.string().min(1, "Confirm your password."),
   })
   .refine((values) => values.password === values.password_confirmation, {
@@ -48,10 +54,11 @@ export default function InternalOnboardingClient() {
         name: session.user.name,
         email: session.user.email,
         avatar: session.user.avatar_url ?? null,
+        access_role: session.user.organization_role,
         active_company: null,
       });
       toast.success("Welcome to the workspace.");
-      router.push("/sales-engine");
+      router.push(isMarketingAuth ? resolvePostLoginPath(session.user.id, null) : "/sales-engine");
     },
     onError: (error) => {
       toast.error(error instanceof SalesEngineAuthError ? error.message : "Could not accept the invitation.");

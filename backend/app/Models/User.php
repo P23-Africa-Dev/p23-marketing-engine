@@ -58,9 +58,20 @@ class User extends Authenticatable
         return $this->status === self::STATUS_ACTIVE;
     }
 
+    /**
+     * Served by AvatarController, so photos load without a public/storage
+     * symlink. Paths outside avatars/ (none are written today) fall back to
+     * the disk URL.
+     */
     public function avatarUrl(): ?string
     {
-        return $this->avatar_path ? Storage::disk('public')->url($this->avatar_path) : null;
+        if (! $this->avatar_path) {
+            return null;
+        }
+
+        return str_starts_with($this->avatar_path, 'avatars/')
+            ? route('avatars.show', ['file' => basename($this->avatar_path)])
+            : Storage::disk('public')->url($this->avatar_path);
     }
 
     /**

@@ -2,9 +2,7 @@
 
 import Button from "@/components/ui/button";
 import Input from "@/components/ui/input";
-import { changeSalesEnginePassword, SalesEngineAuthError } from "@/lib/api/sales-engine-native-auth";
-import { getAuthTokenFromDocument } from "@/lib/auth/session";
-import { getSalesEngineToken } from "@/lib/sales-engine/session";
+import { changeSalesEnginePassword, getAccountToken, SalesEngineAuthError } from "@/lib/api/sales-engine-native-auth";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -36,7 +34,7 @@ export default function SetNewPasswordForm() {
   });
 
   async function onSubmit(values: Values) {
-    const token = getSalesEngineToken() ?? getAuthTokenFromDocument();
+    const token = getAccountToken();
     if (!token) {
       toast.error("Sign in before changing your password.");
       return;

@@ -8,6 +8,7 @@ use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\UpdateProfileRequest;
 use App\Http\Resources\AuthUserResource;
 use App\Models\User;
+use App\Support\AuthSession;
 use App\Support\Workspace;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -37,22 +38,7 @@ class AuthController extends Controller
             ], 403);
         }
 
-        $ttl = config('marketing.token_ttl_days');
-        $token = $user->createToken(
-            config('marketing.token_name'),
-            ['*'],
-            $ttl ? now()->addDays((int) $ttl) : null,
-        );
-
-        $user->forceFill(['last_login_at' => now()])->save();
-
-        return response()->json([
-            'token' => $token->plainTextToken,
-            'token_type' => 'Bearer',
-            'expires_at' => $token->accessToken->expires_at?->toIso8601String(),
-            'user' => new AuthUserResource($user),
-            'organization' => Workspace::organizationFor($user),
-        ]);
+        return response()->json(AuthSession::issue($user));
     }
 
     /**

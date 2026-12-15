@@ -138,6 +138,30 @@ class AuthTest extends TestCase
         Storage::disk('public')->assertExists($user->avatar_path);
     }
 
+    public function test_avatar_url_is_served_through_the_api_without_a_storage_symlink(): void
+    {
+        Storage::fake('public');
+        $user = $this->makeUser();
+        $token = $user->createToken('test')->plainTextToken;
+
+        $url = $this->withToken($token)->post('/api/v1/auth/me', [
+            'avatar' => UploadedFile::fake()->image('me.png', 64, 64),
+        ], ['Accept' => 'application/json'])->assertOk()->json('user.avatar_url');
+
+        $this->assertStringContainsString('/api/v1/avatars/', $url);
+        $this->get(parse_url($url, PHP_URL_PATH))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'image/png');
+
+        // A replaced photo is deleted, and unknown or unsafe names are not served.
+        $this->withToken($token)->post('/api/v1/auth/me', [
+            'avatar' => UploadedFile::fake()->image('new.jpg', 64, 64),
+        ], ['Accept' => 'application/json'])->assertOk();
+        $this->get(parse_url($url, PHP_URL_PATH))->assertNotFound();
+        $this->get('/api/v1/avatars/missing.png')->assertNotFound();
+        $this->get('/api/v1/avatars/..%2F.env')->assertNotFound();
+    }
+
     public function test_change_password_requires_current_password_and_revokes_other_tokens(): void
     {
         $user = $this->makeUser();

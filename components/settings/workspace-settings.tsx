@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ComponentType, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { Building2, KeyRound, Kanban, Mail, MessageCircle, User, Users, type LucideIcon } from "lucide-react";
 import { CrmSettingsPanel } from "@/components/settings/organization/crm-settings-panel";
 import { OrganizationPanel } from "@/components/settings/organization/organization-panel";
@@ -10,6 +10,7 @@ import { EmailAccountsPanel } from "@/components/settings/personal/email-account
 import { PasswordPanel } from "@/components/settings/personal/password-panel";
 import { ProfilePanel } from "@/components/settings/personal/profile-panel";
 import { useSettingsAccess } from "@/hooks/use-settings-access";
+import { pickActiveSection } from "@/components/settings/active-section";
 import { cn } from "@/lib/utils/sample";
 
 export type WorkspaceSettingsFocus = "email-accounts" | "crm" | "whatsapp";
@@ -80,31 +81,41 @@ function useFocusSection(focusSection?: string) {
   }, [focusSection]);
 }
 
-/** The section nearest the top of the viewport, for highlighting the nav. */
 function useActiveSection(ids: SectionId[], initial: SectionId) {
   const [active, setActive] = useState<SectionId>(initial);
+  // After a nav click, keep that item lit while the page scrolls to it.
+  const pinnedUntil = useRef(0);
   useEffect(() => {
-    if (typeof IntersectionObserver === "undefined") return;
-    const visible = new Set<string>();
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          const id = entry.target.id.replace("settings-", "");
-          if (entry.isIntersecting) visible.add(id);
-          else visible.delete(id);
-        }
-        const first = ids.find((id) => visible.has(id));
-        if (first) setActive(first);
-      },
-      { rootMargin: "-96px 0px -55% 0px" },
-    );
-    ids.forEach((id) => {
-      const element = document.getElementById(anchorId(id));
-      if (element) observer.observe(element);
-    });
-    return () => observer.disconnect();
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      if (Date.now() < pinnedUntil.current) return;
+      const sections = ids.flatMap((id) => {
+        const element = document.getElementById(anchorId(id));
+        return element ? [{ id, top: element.getBoundingClientRect().top }] : [];
+      });
+      const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+      // A section counts as being read once its top is in the upper part of the window.
+      const next = pickActiveSection(sections, atBottom, Math.max(120, window.innerHeight * 0.3));
+      if (next) setActive(next);
+    };
+    const schedule = () => {
+      if (!frame) frame = window.requestAnimationFrame(update);
+    };
+    schedule();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+    };
   }, [ids]);
-  return [active, setActive] as const;
+  const pin = useCallback((id: SectionId) => {
+    pinnedUntil.current = Date.now() + 1000;
+    setActive(id);
+  }, []);
+  return [active, pin] as const;
 }
 
 function GroupHeading({ title, description }: { title: string; description: string }) {
@@ -161,10 +172,10 @@ export default function WorkspaceSettings({ focusSection }: { focusSection?: Wor
     [companyId],
   );
   const sectionIds = useMemo(() => groups.flatMap((group) => group.sections.map((section) => section.id)), [groups]);
-  const [active, setActive] = useActiveSection(sectionIds, focusSection ?? "profile");
+  const [active, pinActive] = useActiveSection(sectionIds, focusSection ?? "profile");
 
   const select = (id: SectionId) => {
-    setActive(id);
+    pinActive(id);
     document.getElementById(anchorId(id))?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
