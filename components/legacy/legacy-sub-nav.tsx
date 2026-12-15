@@ -41,19 +41,43 @@ export function LegacySubNav() {
     item.access === "admin" ? isAdmin : item.access === "reviewers" ? canReviewApplications : true;
 
   const items = SECTIONS.filter(allowed);
+  const current = items.find((item) => item.href === pathname) ?? items[0];
+  const CurrentIcon = current?.icon ?? LayoutGrid;
+
   return (
     <nav aria-label="Legacy sections" className="legacy-nav">
       <div className="legacy-width">
-        <select aria-label="Legacy section" className="legacy-select" value={pathname}
-          onChange={event => router.push(event.target.value)}>
-          {items.map(item => <option key={item.href} value={item.href}>{item.label}</option>)}
-        </select>
-        <div className="legacy-links">
-          {items.map(({ href, icon: Icon, label }) => (
-            <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined}>
-              <Icon size={15} strokeWidth={1.7} aria-hidden />{label}
-            </Link>
-          ))}
+        <div className="legacy-select-wrap">
+          <CurrentIcon size={15} className="text-[#2ae9c9] shrink-0" aria-hidden />
+          <select
+            aria-label="Legacy section"
+            className="legacy-select"
+            value={pathname}
+            onChange={(event) => router.push(event.target.value)}
+          >
+            {items.map((item) => (
+              <option key={item.href} value={item.href}>
+                {item.label}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="legacy-nav-dock">
+          {items.map(({ href, icon: Icon, label }) => {
+            const active = pathname === href;
+            return (
+              <Link
+                key={href}
+                href={href}
+                aria-current={active ? "page" : undefined}
+                className="legacy-nav-link"
+              >
+                <Icon size={14} strokeWidth={active ? 2.1 : 1.75} aria-hidden className="shrink-0" />
+                <span>{label}</span>
+              </Link>
+            );
+          })}
         </div>
       </div>
     </nav>
