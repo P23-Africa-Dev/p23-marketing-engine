@@ -4,9 +4,10 @@ import { useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { BarChart3, Database, KanbanSquare, ListFilter, RotateCcw, Zap } from "lucide-react";
+import { BarChart3, Database, KanbanSquare, ListFilter, MessageCircle, RotateCcw, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { useCrmAutomationDashboard } from "@/hooks/use-crm-automation";
+import { useWhatsAppStatus } from "@/hooks/use-whatsapp";
 import { queryKeys } from "@/lib/query-keys";
 import {
   isCrmFallbackActive,
@@ -18,6 +19,7 @@ const CRM_NAV_ITEMS = [
   { href: "/crm", label: "Pipeline", icon: KanbanSquare, exact: true },
   { href: "/crm/leads", label: "All Leads", icon: ListFilter, exact: false },
   { href: "/crm/automation", label: "Automation", icon: Zap, exact: false },
+  { href: "/crm/whatsapp", label: "WhatsApp", icon: MessageCircle, exact: false },
   { href: "/crm/analytics", label: "Analytics", icon: BarChart3, exact: false },
 ];
 
@@ -25,6 +27,8 @@ export function CrmSubNav() {
   const pathname = usePathname();
   const queryClient = useQueryClient();
   const { data: automation } = useCrmAutomationDashboard();
+  const { data: whatsapp } = useWhatsAppStatus({ poll: true });
+  const whatsappUnread = whatsapp?.unread ?? 0;
   const isFallback = useSyncExternalStore(
     subscribeCrmFallback,
     isCrmFallbackActive,
@@ -44,7 +48,7 @@ export function CrmSubNav() {
     <div className="w-full bg-[linear-gradient(0deg,#103f4c_0%,#17586a_100%)] border-b border-[#294f5d]/40">
       <div className="max-w-350 mx-auto px-4 md:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
         <div className="no-scrollbar flex min-w-0 max-w-full items-center gap-1.5 bg-[#022228] border border-[#294f5d] p-1 rounded-full overflow-x-auto">
-          {CRM_NAV_ITEMS.map((item) => {
+          {CRM_NAV_ITEMS.filter((item) => item.href !== "/crm/whatsapp" || whatsapp?.configured !== false).map((item) => {
             const Icon = item.icon;
             const isActive = item.exact
               ? pathname === item.href
@@ -71,6 +75,15 @@ export function CrmSubNav() {
                     }`}
                   >
                     {alertCount}
+                  </span>
+                )}
+                {item.href === "/crm/whatsapp" && whatsappUnread > 0 && (
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none ${
+                      isActive ? "bg-[#022228] text-[#2ae9c9]" : "bg-[#16A34A] text-white"
+                    }`}
+                  >
+                    {whatsappUnread}
                   </span>
                 )}
               </Link>

@@ -3,6 +3,9 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Models\WhatsApp\WhatsAppSetting;
+use App\Services\WhatsApp\WhatsAppClient;
+use App\Support\OrgContext;
 use Illuminate\Http\JsonResponse;
 
 /**
@@ -15,7 +18,7 @@ class OutreachSetupController extends Controller
 {
     private const NOT_AVAILABLE = 'Outreach sending isn\'t set up in the Marketing Engine yet. Copy drafts and send them from your own mailbox.';
 
-    public function senderSettings(): JsonResponse
+    public function senderSettings(WhatsAppClient $whatsapp): JsonResponse
     {
         return response()->json(['data' => [
             'sender_mode' => 'platform',
@@ -43,7 +46,11 @@ class OutreachSetupController extends Controller
             'support_request' => null,
             'quota' => null,
             'sms' => ['configured' => false, 'from' => null, 'quota' => null],
-            'whatsapp' => ['configured' => false, 'from' => null, 'quota' => null],
+            'whatsapp' => [
+                'configured' => $whatsapp->isConfigured(),
+                'from' => WhatsAppSetting::for(OrgContext::workspace()->id)->number_info['display_phone_number'] ?? null,
+                'quota' => null,
+            ],
         ]]);
     }
 

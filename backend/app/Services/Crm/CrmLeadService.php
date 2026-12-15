@@ -1004,16 +1004,20 @@ class CrmLeadService
      */
     public function activityEvent(CrmLeadActivity $activity): array
     {
-        $type = in_array($activity->type, ['call', 'email', 'enquiry', 'note', 'follow_up', 'stage_change', 'automation_trigger'], true)
+        $type = in_array($activity->type, ['call', 'email', 'enquiry', 'note', 'follow_up', 'stage_change', 'automation_trigger', 'whatsapp'], true)
             ? $activity->type
             : 'note';
+        $summary = (string) ($activity->description ?: $activity->title ?: Str::headline($activity->type));
+        if ($type === 'whatsapp' && $activity->title && $activity->description) {
+            $summary = $activity->title.': '.$activity->description;
+        }
 
         return [
             'id' => $activity->id,
             'lead_id' => $activity->crm_lead_id,
             'type' => $type,
             'actor_name' => $activity->creator?->name ?? 'System',
-            'summary' => (string) ($activity->description ?: $activity->title ?: Str::headline($activity->type)),
+            'summary' => $summary,
             'metadata' => $activity->meta,
             'due_at' => $activity->due_at?->toIso8601String(),
             'created_at' => ($activity->happened_at ?? $activity->created_at)?->toIso8601String(),

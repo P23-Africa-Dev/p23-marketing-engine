@@ -9,6 +9,7 @@ import {
   Flame,
   Inbox,
   Mail,
+  MessageCircle,
   PhoneCall,
   Sparkles,
 } from "lucide-react";
@@ -21,14 +22,14 @@ type FilterGroup = "all" | "comms" | "notes" | "system";
 
 const FILTER_PILLS: Array<{ id: FilterGroup; label: string }> = [
   { id: "all", label: "All" },
-  { id: "comms", label: "Calls & Emails" },
+  { id: "comms", label: "Calls & Messages" },
   { id: "notes", label: "Notes" },
   { id: "system", label: "System & Status" },
 ];
 
 function matchesFilter(type: ActivityEventType, filter: FilterGroup): boolean {
   if (filter === "all") return true;
-  if (filter === "comms") return type === "call" || type === "email" || type === "enquiry";
+  if (filter === "comms") return type === "call" || type === "email" || type === "enquiry" || type === "whatsapp";
   if (filter === "notes") return type === "note" || type === "follow_up";
   return type === "stage_change" || type === "automation_trigger";
 }
@@ -60,6 +61,8 @@ function EventIcon({ type }: { type: ActivityEventType }) {
       return <Mail size={14} className="text-blue-600" />;
     case "enquiry":
       return <Inbox size={14} className="text-indigo-600" />;
+    case "whatsapp":
+      return <MessageCircle size={14} className="text-[#16A34A]" />;
     case "note":
       return <FileText size={14} className="text-slate-600" />;
     case "follow_up":

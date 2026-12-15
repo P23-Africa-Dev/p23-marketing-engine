@@ -58,7 +58,7 @@ export function useCrmUrlFilters() {
   );
 
   const closeLeadDrawer = useCallback(() => {
-    updateParams({ leadId: null });
+    updateParams({ leadId: null, tab: null });
   }, [updateParams]);
 
   const clearFilters = useCallback(() => {

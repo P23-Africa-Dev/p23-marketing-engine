@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   Building2,
   CalendarClock,
@@ -19,6 +20,7 @@ import { SlideOverDrawer } from "@/components/ui/slide-over-drawer";
 import { ErrorState } from "@/components/ui/error-state";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { EmailPanel } from "@/components/crm/email/email-panel";
+import { WhatsAppPanel } from "@/components/crm/whatsapp/whatsapp-panel";
 import { ActivityComposer } from "@/components/crm/activities/activity-composer";
 import { ActivityTimeline } from "@/components/crm/activities/activity-timeline";
 import { useAuthStore } from "@/store/auth";
@@ -120,7 +122,17 @@ export function LeadProfileDrawer() {
     }
   }
 
-  const [rightMode, setRightMode] = useState<"activity" | "email">("activity");
+  // ?tab=whatsapp (from a reply notification) opens the WhatsApp tab.
+  const requestedTab = useSearchParams().get("tab");
+  const [rightMode, setRightMode] = useState<"activity" | "email" | "whatsapp">(
+    requestedTab === "whatsapp" ? "whatsapp" : "activity",
+  );
+  const tabRequestKey = `${leadId ?? ""}:${requestedTab ?? ""}`;
+  const [seenTabRequest, setSeenTabRequest] = useState(tabRequestKey);
+  if (seenTabRequest !== tabRequestKey) {
+    setSeenTabRequest(tabRequestKey);
+    if (requestedTab === "whatsapp") setRightMode("whatsapp");
+  }
   const [savedField, setSavedField] = useState<string | null>(null);
   const [draft, setDraft] = useState({
     name: "",
@@ -502,6 +514,17 @@ export function LeadProfileDrawer() {
                   >
                     Emails
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => setRightMode("whatsapp")}
+                    className={`rounded-full px-3.5 py-1 text-[12px] font-semibold transition-colors cursor-pointer ${
+                      rightMode === "whatsapp"
+                        ? "bg-[#022228] text-white"
+                        : "text-gray-600 hover:text-[#022228]"
+                    }`}
+                  >
+                    WhatsApp
+                  </button>
                 </div>
               </div>
 
@@ -515,6 +538,10 @@ export function LeadProfileDrawer() {
                     onRetry={() => void refetchTimeline()}
                   />
                 </>
+              ) : rightMode === "whatsapp" ? (
+                <div className="flex flex-1 min-h-0 flex-col">
+                  <WhatsAppPanel leadId={lead.id} />
+                </div>
               ) : (
                 <div className="flex-1 min-h-0 overflow-y-auto">
                   <EmailPanel

@@ -26,6 +26,7 @@ use App\Models\Organization;
 use App\Models\User;
 use App\Notifications\NewWebsiteLeadNotification;
 use App\Services\Crm\CrmLeadService;
+use App\Services\WhatsApp\WhatsAppLeadGreeter;
 use App\Support\OrgContext;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -73,6 +74,7 @@ class LegacyIntakeService
         private readonly CustomerMatcher $matcher,
         private readonly AutomationEventRecorder $events,
         private readonly WebsiteLeadAssigner $assigner,
+        private readonly WhatsAppLeadGreeter $greeter,
     ) {}
 
     /**
@@ -656,6 +658,10 @@ class LegacyIntakeService
         // Only fresh enquiries page a rep; a re-synced old record is assigned silently.
         if (! $happened || Carbon::parse($happened)->gte(now()->subDays(7))) {
             $this->notifyAssignee($lead->fresh(), $resource);
+            if ($this->notify) {
+                // Welcome on WhatsApp (settings decide; never throws, sent after commit).
+                $this->greeter->queueFor($lead, $resource, $legacyId, $happened);
+            }
         }
 
         return [$lead, $outcome];

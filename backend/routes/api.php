@@ -35,6 +35,9 @@ use App\Http\Controllers\Api\V1\ResendInboundWebhookController;
 use App\Http\Controllers\Api\V1\SignalTypeController;
 use App\Http\Controllers\Api\V1\SocialListeningController;
 use App\Http\Controllers\Api\V1\UsageController;
+use App\Http\Controllers\Api\V1\WhatsAppController;
+use App\Http\Controllers\Api\V1\WhatsAppConversationController;
+use App\Http\Controllers\Api\V1\WhatsAppWebhookController;
 use App\Http\Middleware\EnsureEbookAccess;
 use App\Http\Middleware\VerifyLegacyWebhook;
 use Illuminate\Support\Facades\Route;
@@ -58,6 +61,15 @@ Route::get('/email-accounts/oauth/{provider}/callback', [EmailAccountOAuthContro
 Route::post('/webhooks/resend/inbound', ResendInboundWebhookController::class)
     ->middleware('throttle:api')
     ->name('webhooks.resend.inbound');
+
+// Meta WhatsApp Cloud API webhook: GET handshake, POST events (verified by
+// X-Hub-Signature-256). Not throttled: Meta delivers in bursts and retries.
+Route::get('/webhooks/whatsapp', [WhatsAppWebhookController::class, 'verify'])->name('webhooks.whatsapp.verify');
+Route::post('/webhooks/whatsapp', [WhatsAppWebhookController::class, 'receive'])->name('webhooks.whatsapp.receive');
+
+// WhatsApp attachments: short-lived signed links from the message payload.
+Route::get('/whatsapp/media/{message}', [WhatsAppConversationController::class, 'media'])
+    ->whereNumber('message')->middleware('signed')->name('whatsapp.media');
 
 Route::prefix('auth')->name('auth.')->group(function () {
     Route::post('/login', [AuthController::class, 'login'])
@@ -417,4 +429,25 @@ Route::middleware(['auth:sanctum', 'active', 'role:admin|supervisor|staff', 'org
         Route::put('/automation/settings', 'updateAutomationSettings');
         Route::get('/analytics/dashboard', 'analyticsDashboard');
     });
+
+    // WhatsApp Business: settings, templates, inbox and the lead tab.
+    Route::prefix('whatsapp')->name('whatsapp.')->group(function () {
+        Route::get('/status', [WhatsAppController::class, 'status'])->name('status');
+        Route::get('/settings', [WhatsAppController::class, 'settings'])->name('settings');
+        Route::put('/settings', [WhatsAppController::class, 'updateSettings'])->middleware('throttle:api')->name('settings.update');
+        Route::post('/templates/sync', [WhatsAppController::class, 'syncTemplates'])->middleware('throttle:10,1')->name('templates.sync');
+        Route::post('/templates/starter', [WhatsAppController::class, 'createStarterTemplate'])->middleware('throttle:5,1')->name('templates.starter');
+
+        Route::get('/conversations', [WhatsAppConversationController::class, 'index'])->name('conversations.index');
+        Route::prefix('/conversations/{id}')->whereNumber('id')->name('conversations.')->group(function () {
+            Route::get('/', [WhatsAppConversationController::class, 'show'])->name('show');
+            Route::patch('/', [WhatsAppConversationController::class, 'update'])->name('update');
+            Route::get('/messages', [WhatsAppConversationController::class, 'messages'])->name('messages');
+            Route::post('/messages', [WhatsAppConversationController::class, 'send'])->middleware('throttle:60,1')->name('send');
+            Route::post('/read', [WhatsAppConversationController::class, 'markRead'])->name('read');
+            Route::post('/lead', [WhatsAppConversationController::class, 'createLead'])->name('lead');
+        });
+    });
+    Route::get('/crm/leads/{id}/whatsapp', [WhatsAppConversationController::class, 'forLead'])->whereNumber('id')->name('crm.leads.whatsapp');
+    Route::post('/crm/leads/{id}/whatsapp', [WhatsAppConversationController::class, 'startForLead'])->whereNumber('id')->middleware('throttle:60,1')->name('crm.leads.whatsapp.start');
 });

@@ -12,6 +12,7 @@ import {
   KanbanSquare,
   LogOut,
   Mail,
+  MessageCircle,
   Monitor,
   Radar,
   Send,
@@ -79,6 +80,7 @@ export function MobileMore() {
       items: [
         { label: "Pipeline", hint: "Stages board", icon: KanbanSquare, href: "/crm", show: isFeatureEnabled("crm") },
         { label: "Automation", hint: "Reminders, hot leads, recovery", icon: Zap, href: "/crm/automation", show: isFeatureEnabled("crm") },
+        { label: "WhatsApp", hint: "Chats with leads", icon: MessageCircle, href: "/crm/whatsapp", show: isFeatureEnabled("crm") },
         { label: "CRM Analytics", hint: "Conversion and pipeline reports", icon: BarChart3, href: "/crm/analytics", show: isFeatureEnabled("crm") },
         { label: "Customers", hint: "Converted accounts", icon: UsersRound, href: "/customers", show: isFeatureEnabled("customers") },
       ],

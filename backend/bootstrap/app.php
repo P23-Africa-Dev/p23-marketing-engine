@@ -60,7 +60,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // errors in their envelope: { success: false, message, data, errors },
         // with every message joined so the dashboard toast shows the reason.
         $exceptions->render(function (ValidationException $e, Request $request) {
-            if (! $request->is('api/v1/crm/*', 'api/v1/email-accounts', 'api/v1/email-accounts/*', 'api/v1/customers', 'api/v1/customers/*')) {
+            if (! $request->is('api/v1/crm/*', 'api/v1/email-accounts', 'api/v1/email-accounts/*', 'api/v1/customers', 'api/v1/customers/*', 'api/v1/whatsapp/*')) {
                 return null;
             }
 

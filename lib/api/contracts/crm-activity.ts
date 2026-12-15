@@ -8,6 +8,7 @@ export const activityEventTypeSchema = z.enum([
   "follow_up",
   "stage_change",
   "automation_trigger",
+  "whatsapp",
 ]);
 export type ActivityEventType = z.infer<typeof activityEventTypeSchema>;
 

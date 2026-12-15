@@ -24,6 +24,7 @@ import { useAuthStore } from "@/store/auth";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { CrmSettingsPanel } from "@/components/settings/organization/crm-settings-panel";
+import { WhatsAppSettingsPanel } from "@/components/settings/organization/whatsapp-settings-panel";
 import { EmailAccountsPanel } from "@/components/settings/personal/email-accounts-panel";
 import { toast } from "sonner";
 
@@ -33,16 +34,33 @@ function tokenOrThrow() {
   return token;
 }
 
-export type WorkspaceSettingsFocus = "email-accounts" | "crm";
+export type WorkspaceSettingsFocus = "email-accounts" | "crm" | "whatsapp";
 
 export default function WorkspaceSettings({ focusSection }: { focusSection?: WorkspaceSettingsFocus } = {}) {
   useEffect(() => {
     if (!focusSection) return;
-    // Wait a frame so the panels have mounted before scrolling to them.
-    const id = window.requestAnimationFrame(() =>
-      document.getElementById(`settings-${focusSection}`)?.scrollIntoView({ behavior: "smooth", block: "start" }),
-    );
-    return () => window.cancelAnimationFrame(id);
+    // The panels above load their data after mount and push this one down,
+    // so keep it in view while the layout settles (a few seconds at most),
+    // and stop as soon as the person scrolls themselves.
+    let settled = false;
+    const scroll = () => {
+      if (!settled) document.getElementById(`settings-${focusSection}`)?.scrollIntoView({ block: "start" });
+    };
+    const stop = () => {
+      settled = true;
+    };
+    const frame = window.requestAnimationFrame(scroll);
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(scroll);
+    observer?.observe(document.body);
+    const timeout = window.setTimeout(() => observer?.disconnect(), 4000);
+    const events = ["wheel", "touchstart", "keydown", "mousedown"] as const;
+    events.forEach((name) => window.addEventListener(name, stop, { passive: true }));
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.clearTimeout(timeout);
+      observer?.disconnect();
+      events.forEach((name) => window.removeEventListener(name, stop));
+    };
   }, [focusSection]);
 
   const queryClient = useQueryClient();
@@ -118,6 +136,10 @@ export default function WorkspaceSettings({ focusSection }: { focusSection?: Wor
 
       <div id="settings-crm" className="scroll-mt-24">
         <CrmSettingsPanel />
+      </div>
+
+      <div id="settings-whatsapp" className="scroll-mt-24">
+        <WhatsAppSettingsPanel />
       </div>
 
       <section className="rounded-2xl border bg-white p-5">

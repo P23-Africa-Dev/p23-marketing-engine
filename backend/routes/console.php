@@ -43,3 +43,16 @@ Schedule::command('customers:recompute-health')
 Schedule::command('customers:snapshot-metrics')
     ->dailyAt('23:55')
     ->withoutOverlapping(30);
+
+/*
+| WhatsApp — refresh the number's quality rating (pauses automatic welcomes
+| on a red rating) and mirror templates; prune raw webhook copies.
+*/
+Schedule::command('whatsapp:sync')
+    ->hourly()
+    ->withoutOverlapping(30)
+    ->when(fn () => (bool) config('whatsapp.enabled'));
+
+Schedule::command('whatsapp:prune')
+    ->dailyAt('03:40')
+    ->withoutOverlapping(30);
