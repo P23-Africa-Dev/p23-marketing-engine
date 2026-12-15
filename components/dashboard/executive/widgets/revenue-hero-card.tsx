@@ -17,7 +17,7 @@ export function RevenueHeroCard({
   return (
     <div
       data-testid="kpi-total-revenue"
-      className="relative overflow-hidden rounded-[26px] p-6 flex flex-col justify-between min-h-[224px] text-[#022228] shadow-[0_18px_40px_-8px_rgba(0,0,0,0.68),0_8px_18px_-4px_rgba(2,18,22,0.55),inset_0_1px_0_rgba(255,255,255,0.35)]"
+      className="relative overflow-hidden rounded-[22px] p-6 flex flex-col justify-between min-h-[228px] text-[#022228] shadow-[0_18px_38px_-10px_rgba(9,35,45,0.34),0_6px_16px_-4px_rgba(9,35,45,0.18),inset_0_1px_0_rgba(255,255,255,0.4)]"
       style={{
         background:
           "linear-gradient(135deg, #2ae9c9 0%, #6ef3b8 54%, #c4f88c 100%)",

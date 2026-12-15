@@ -7,7 +7,7 @@ import { TRANSLATION_LOCALES, type Locale, type Translations } from "@/lib/api/l
 import { inputClass } from "./legacy-ui";
 
 export const textareaClass =
-  "w-full bg-white border border-gray-200 rounded-2xl py-2.5 px-4 text-[13px] text-[#101828] outline-none focus:ring-2 focus:ring-[#2ae9c9]/40 transition-all";
+  "w-full bg-white border border-[#09232d]/14 rounded-2xl py-2.5 px-4 text-[13px] text-[#09232d] placeholder:text-[#94a3b8] outline-none focus:border-[#0d9488] focus:ring-2 focus:ring-[#2ae9c9]/35 transition-all";
 
 export function useDebounced<T>(value: T, delay = 350): T {
   const [debounced, setDebounced] = useState(value);
@@ -18,24 +18,54 @@ export function useDebounced<T>(value: T, delay = 350): T {
   return debounced;
 }
 
-export function Field({ label, hint, error, required, children, className = "" }: { label: string; hint?: string; error?: string; required?: boolean; children: ReactNode; className?: string }) {
+export function Field({
+  label,
+  hint,
+  error,
+  required,
+  children,
+  className = "",
+}: {
+  label: string;
+  hint?: string;
+  error?: string;
+  required?: boolean;
+  children: ReactNode;
+  className?: string;
+}) {
   return (
     <label className={`block ${className}`}>
-      <span className="text-[12px] font-semibold text-[#344054]">
-        {label} {required && <span className="text-red-500">*</span>}
+      <span className="text-[12px] font-semibold text-[#09232d]">
+        {label} {required && <span className="text-rose-500">*</span>}
       </span>
-      <div className="mt-1">{children}</div>
-      {hint && !error && <p className="mt-1 text-[11px] text-[#98a2b3]">{hint}</p>}
-      {error && <p className="mt-1 text-[11px] font-medium text-red-600">{error}</p>}
+      <div className="mt-1.5">{children}</div>
+      {hint && !error && <p className="mt-1 text-[11px] text-[#64748b]">{hint}</p>}
+      {error && <p className="mt-1 text-[11px] font-semibold text-rose-600">{error}</p>}
     </label>
   );
 }
 
-export function SearchBox({ value, onChange, placeholder, label }: { value: string; onChange: (v: string) => void; placeholder: string; label: string }) {
+export function SearchBox({
+  value,
+  onChange,
+  placeholder,
+  label,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  placeholder: string;
+  label: string;
+}) {
   return (
     <div className="relative flex-1 min-w-0">
-      <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={16} />
-      <input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-label={label} className={`${inputClass} pl-10`} />
+      <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#64748b]" size={15} />
+      <input
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        aria-label={label}
+        className={`${inputClass} pl-10`}
+      />
     </div>
   );
 }
@@ -52,7 +82,11 @@ export function SegmentedTabs<T extends string>({
   label: string;
 }) {
   return (
-    <div role="tablist" aria-label={label} className="flex items-center gap-1 bg-[#F2F4F7] p-1 rounded-full w-fit max-w-full overflow-x-auto shrink-0">
+    <div
+      role="tablist"
+      aria-label={label}
+      className="flex items-center gap-1 rounded-full bg-[#eef3f5] border border-[#09232d]/[0.07] p-1 w-fit max-w-full overflow-x-auto shrink-0"
+    >
       {tabs.map((tab) => {
         const active = value === tab.value;
         return (
@@ -62,12 +96,22 @@ export function SegmentedTabs<T extends string>({
             role="tab"
             aria-selected={active}
             onClick={() => onChange(tab.value)}
-            className={`rounded-full px-3.5 py-1.5 text-[12px] font-semibold transition cursor-pointer whitespace-nowrap ${
-              active ? "bg-[#022228] text-white" : "text-[#475467] hover:text-[#101828]"
+            className={`rounded-full px-3.5 py-1.5 text-[12px] font-semibold transition-all cursor-pointer whitespace-nowrap ${
+              active
+                ? "bg-[#09232d] text-white shadow-xs"
+                : "text-[#475569] hover:text-[#09232d] hover:bg-white/60"
             }`}
           >
             {tab.label}
-            {tab.count !== undefined && <span className={`ml-1.5 ${active ? "text-[#2ae9c9]" : "text-[#98a2b3]"}`}>{tab.count}</span>}
+            {tab.count !== undefined && (
+              <span
+                className={`ml-1.5 inline-flex items-center rounded-full px-1.5 py-0.5 text-[10.5px] font-bold tabular-nums ${
+                  active ? "bg-[#2ae9c9]/20 text-[#2ae9c9]" : "bg-[#09232d]/[0.06] text-[#64748b]"
+                }`}
+              >
+                {tab.count}
+              </span>
+            )}
           </button>
         );
       })}
@@ -79,13 +123,29 @@ export function SegmentedTabs<T extends string>({
  * Renders HTML authored on the old website in a sandboxed frame:
  * no scripts run and it cannot reach this app (tokens stay safe).
  */
-export function HtmlPreview({ html, height = 280, title = "Preview" }: { html: string | null | undefined; height?: number; title?: string }) {
-  if (!html) return <p className="text-[13px] text-gray-400">—</p>;
+export function HtmlPreview({
+  html,
+  height = 280,
+  title = "Preview",
+}: {
+  html: string | null | undefined;
+  height?: number;
+  title?: string;
+}) {
+  if (!html) return <p className="text-[13px] text-[#94a3b8]">—</p>;
   const doc = `<!doctype html><html><head><meta charset="utf-8"><base target="_blank"><style>
-    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:13px;line-height:1.6;color:#101828;margin:0;padding:12px;word-wrap:break-word}
-    img{max-width:100%;height:auto}a{color:#17586a}
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:13px;line-height:1.6;color:#09232d;margin:0;padding:14px;word-wrap:break-word}
+    img{max-width:100%;height:auto;border-radius:10px}a{color:#0d9488}
   </style></head><body>${html}</body></html>`;
-  return <iframe title={title} sandbox="allow-popups allow-popups-to-escape-sandbox" srcDoc={doc} className="w-full rounded-2xl border border-gray-100 bg-white" style={{ height }} />;
+  return (
+    <iframe
+      title={title}
+      sandbox="allow-popups allow-popups-to-escape-sandbox"
+      srcDoc={doc}
+      className="w-full rounded-2xl border border-[#09232d]/10 bg-white"
+      style={{ height }}
+    />
+  );
 }
 
 type EditorTool = "bold" | "italic" | "heading" | "list" | "link";
@@ -106,7 +166,17 @@ const EDITOR_TOOLS = [
 ] as const satisfies ReadonlyArray<{ icon: typeof Bold; label: string; tool: EditorTool }>;
 
 /** Small HTML editor: textarea with formatting shortcuts and a safe preview. */
-export function HtmlEditor({ value, onChange, rows = 10, id }: { value: string; onChange: (v: string) => void; rows?: number; id?: string }) {
+export function HtmlEditor({
+  value,
+  onChange,
+  rows = 10,
+  id,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  rows?: number;
+  id?: string;
+}) {
   const ref = useRef<HTMLTextAreaElement>(null);
   const [preview, setPreview] = useState(false);
 
@@ -134,23 +204,44 @@ export function HtmlEditor({ value, onChange, rows = 10, id }: { value: string; 
   }
 
   return (
-    <div className="rounded-2xl border border-gray-200 overflow-hidden focus-within:ring-2 focus-within:ring-[#2ae9c9]/40">
-      <div className="flex items-center justify-between gap-2 border-b border-gray-100 bg-[#F9FAFB] px-2 py-1.5">
+    <div className="rounded-2xl border border-[#09232d]/14 bg-white overflow-hidden focus-within:border-[#0d9488] focus-within:ring-2 focus-within:ring-[#2ae9c9]/35 transition-all">
+      <div className="flex items-center justify-between gap-2 border-b border-[#09232d]/[0.07] bg-[#f4f7f8] px-2.5 py-1.5">
         <div className="flex items-center gap-0.5">
           {EDITOR_TOOLS.map(({ icon: Icon, label, tool }) => (
-            <button key={label} type="button" title={label} aria-label={label} onClick={() => apply(tool)} disabled={preview} className="rounded-md p-1.5 text-[#475467] hover:bg-gray-200/70 disabled:opacity-40 cursor-pointer">
+            <button
+              key={label}
+              type="button"
+              title={label}
+              aria-label={label}
+              onClick={() => apply(tool)}
+              disabled={preview}
+              className="rounded-lg p-1.5 text-[#475569] hover:bg-white hover:text-[#09232d] disabled:opacity-40 transition-colors cursor-pointer"
+            >
               <Icon size={14} />
             </button>
           ))}
         </div>
-        <button type="button" onClick={() => setPreview((p) => !p)} className="rounded-full px-2.5 py-1 text-[11px] font-semibold text-[#17586a] hover:bg-[#e6fbf7] cursor-pointer">
+        <button
+          type="button"
+          onClick={() => setPreview((p) => !p)}
+          className="rounded-full bg-[#e6fbf7] px-3 py-1 text-[11px] font-bold text-[#0b6b5c] hover:bg-[#ccf7ec] transition-colors cursor-pointer"
+        >
           {preview ? "Edit HTML" : "Preview"}
         </button>
       </div>
       {preview ? (
-        <div className="p-2"><HtmlPreview html={value} height={rows * 22} /></div>
+        <div className="p-2.5 bg-[#f8fafb]">
+          <HtmlPreview html={value} height={rows * 22} />
+        </div>
       ) : (
-        <textarea id={id} ref={ref} value={value} onChange={(e) => onChange(e.target.value)} rows={rows} className="w-full px-4 py-3 text-[13px] font-mono text-[#101828] outline-none resize-y" />
+        <textarea
+          id={id}
+          ref={ref}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          rows={rows}
+          className="w-full px-4 py-3 text-[13px] font-mono text-[#09232d] outline-none resize-y"
+        />
       )}
     </div>
   );
@@ -182,41 +273,69 @@ export function FilePicker({
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const objectUrl = useMemo(() => (file && kind === "image" ? URL.createObjectURL(file) : null), [file, kind]);
-  useEffect(() => () => {
-    if (objectUrl) URL.revokeObjectURL(objectUrl);
-  }, [objectUrl]);
+  useEffect(
+    () => () => {
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    },
+    [objectUrl],
+  );
 
   const shownUrl = objectUrl ?? (!removed ? currentUrl : null);
   const Icon = kind === "image" ? ImageIcon : FileText;
 
   return (
     <Field label={label} hint={hint} error={error}>
-      <div className="flex items-center gap-3 rounded-2xl border border-dashed border-gray-300 bg-[#F9FAFB] p-3">
+      <div className="flex items-center gap-3 rounded-2xl border border-dashed border-[#09232d]/20 bg-white p-3 hover:border-[#0d9488]/60 transition-colors">
         {kind === "image" && shownUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={shownUrl} alt="" className="h-14 w-20 rounded-lg object-cover border border-gray-200" />
+          <img
+            src={shownUrl}
+            alt=""
+            className="h-14 w-20 shrink-0 rounded-xl object-cover border border-[#09232d]/10"
+          />
         ) : (
-          <div className="h-14 w-14 rounded-lg bg-white border border-gray-200 flex items-center justify-center text-gray-400"><Icon size={20} /></div>
+          <div className="h-14 w-14 shrink-0 rounded-xl bg-[#eef7f6] border border-[#0d9488]/15 flex items-center justify-center text-[#0d9488]">
+            <Icon size={20} />
+          </div>
         )}
         <div className="min-w-0 flex-1 text-[12px]">
           {file ? (
-            <p className="truncate font-semibold text-[#101828]">{file.name}</p>
+            <p className="truncate font-semibold text-[#09232d]">{file.name}</p>
           ) : shownUrl ? (
-            <a href={shownUrl} target="_blank" rel="noopener noreferrer" className="truncate block font-semibold text-[#17586a] hover:underline">Current {kind}</a>
+            <a
+              href={shownUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="truncate block font-semibold text-[#0d9488] hover:underline"
+            >
+              Current {kind}
+            </a>
           ) : (
-            <p className="text-[#98a2b3]">{removed ? `The current ${kind} will be removed` : `No ${kind}`}</p>
+            <p className="text-[#64748b]">{removed ? `The current ${kind} will be removed` : `No ${kind} uploaded`}</p>
           )}
-          <div className="mt-1 flex items-center gap-3">
-            <button type="button" onClick={() => inputRef.current?.click()} className="inline-flex items-center gap-1 font-semibold text-[#17586a] hover:underline cursor-pointer">
-              <Upload size={12} /> {file || shownUrl ? "Replace" : "Upload"}
+          <div className="mt-1.5 flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => inputRef.current?.click()}
+              className="inline-flex items-center gap-1 rounded-full bg-[#e6fbf7] px-2.5 py-0.5 text-[11px] font-bold text-[#0b6b5c] hover:bg-[#ccf7ec] transition-colors cursor-pointer"
+            >
+              <Upload size={11} /> {file || shownUrl ? "Replace" : "Upload"}
             </button>
             {file && (
-              <button type="button" onClick={() => onFile(null)} className="inline-flex items-center gap-1 text-[#667085] hover:underline cursor-pointer">
-                <X size={12} /> Clear
+              <button
+                type="button"
+                onClick={() => onFile(null)}
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#64748b] hover:text-[#09232d] cursor-pointer"
+              >
+                <X size={11} /> Clear
               </button>
             )}
             {!file && currentUrl && onRemoveChange && (
-              <button type="button" onClick={() => onRemoveChange(!removed)} className="text-red-600 hover:underline cursor-pointer">
+              <button
+                type="button"
+                onClick={() => onRemoveChange(!removed)}
+                className="text-[11px] font-semibold text-rose-600 hover:underline cursor-pointer"
+              >
                 {removed ? "Keep current" : "Remove"}
               </button>
             )}
@@ -252,21 +371,42 @@ export function TranslationsEditor({
   const set = (key: string, v: string) => onChange({ ...value, [locale]: { ...current, [key]: v } });
 
   return (
-    <div className="rounded-2xl border border-gray-100 bg-[#F9FAFB] p-4">
+    <div
+      className="rounded-2xl border border-[#7c3aed]/15 p-4"
+      style={{ background: "linear-gradient(135deg, #faf7ff 0%, #f3ecff 100%)" }}
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[12px] font-semibold text-[#344054]">Translations</p>
-        <SegmentedTabs label="Language" value={locale} onChange={setLocale} tabs={TRANSLATION_LOCALES.map((l) => ({ value: l.code, label: l.label }))} />
+        <div>
+          <p className="text-[12.5px] font-bold text-[#241b38]">Translations</p>
+          <p className="mt-0.5 text-[11px] text-[#5b3f8c]">
+            Leave a field blank to show the English text on the website.
+          </p>
+        </div>
+        <SegmentedTabs
+          label="Language"
+          value={locale}
+          onChange={setLocale}
+          tabs={TRANSLATION_LOCALES.map((l) => ({ value: l.code, label: l.label }))}
+        />
       </div>
-      <p className="mt-1 text-[11px] text-[#98a2b3]">Leave a field blank to show the English text on the website.</p>
-      <div className="mt-3 space-y-3">
+      <div className="mt-3.5 space-y-3">
         {fields.map((f) => (
           <Field key={`${locale}-${f.key}`} label={f.label}>
             {f.html ? (
               <HtmlEditor value={current[f.key] ?? ""} onChange={(v) => set(f.key, v)} rows={6} />
             ) : f.multiline ? (
-              <textarea value={current[f.key] ?? ""} onChange={(e) => set(f.key, e.target.value)} rows={3} className={textareaClass} />
+              <textarea
+                value={current[f.key] ?? ""}
+                onChange={(e) => set(f.key, e.target.value)}
+                rows={3}
+                className={textareaClass}
+              />
             ) : (
-              <input value={current[f.key] ?? ""} onChange={(e) => set(f.key, e.target.value)} className={inputClass} />
+              <input
+                value={current[f.key] ?? ""}
+                onChange={(e) => set(f.key, e.target.value)}
+                className={inputClass}
+              />
             )}
           </Field>
         ))}
@@ -275,17 +415,24 @@ export function TranslationsEditor({
   );
 }
 
-/** Centered modal (portaled above drawers) for forms. */
+/**
+ * Centered modal (portaled above drawers) for forms.
+ * Strictly enforces a fixed header, scrollable middle body, and fixed footer.
+ */
 export function FormModal({
   isOpen,
+  eyebrow = "P23 Africa · Legacy",
   title,
+  subtitle,
   onClose,
   children,
   footer,
   width = "max-w-[720px]",
 }: {
   isOpen: boolean;
+  eyebrow?: string;
   title: string;
+  subtitle?: string;
   onClose: () => void;
   children: ReactNode;
   footer: ReactNode;
@@ -306,15 +453,56 @@ export function FormModal({
   if (!isOpen || typeof document === "undefined") return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-[9990] flex items-end sm:items-center justify-center sm:p-4" role="dialog" aria-modal="true" aria-label={title}>
-      <div className="fixed inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
-      <div className={`relative z-10 flex max-h-[94vh] w-full ${width} flex-col overflow-hidden rounded-t-3xl sm:rounded-3xl bg-white shadow-2xl`}>
-        <div className="flex items-center justify-between gap-3 border-b border-gray-100 px-6 py-4">
-          <h2 className="text-[16px] font-bold text-[#101828]">{title}</h2>
-          <button type="button" onClick={onClose} aria-label="Close" className="rounded-full p-1.5 text-gray-500 hover:bg-gray-100 cursor-pointer"><X size={18} /></button>
+    <div
+      className="fixed inset-0 z-[9990] flex items-end sm:items-center justify-center sm:p-5"
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+    >
+      <div className="fixed inset-0 bg-[#021920]/70 backdrop-blur-[4px]" onClick={onClose} />
+      <div
+        className={`relative z-10 flex max-h-[92dvh] sm:max-h-[88dvh] w-full ${width} flex-col overflow-hidden rounded-t-[28px] sm:rounded-[28px] bg-white shadow-[0_28px_72px_-12px_rgba(2,24,30,0.48)] border border-[#09232d]/12`}
+      >
+        {/* Fixed Header */}
+        <div
+          className="relative shrink-0 overflow-hidden flex items-start justify-between gap-4 border-b border-white/10 px-5 sm:px-6 py-4 text-white"
+          style={{
+            background:
+              "radial-gradient(65% 130% at 92% 0%, rgba(42, 233, 201, 0.16) 0%, transparent 65%), linear-gradient(135deg, #071e24 0%, #09232d 58%, #123e4c 100%)",
+          }}
+        >
+          <div className="relative z-10 min-w-0">
+            {eyebrow && (
+              <p className="text-[10.5px] font-bold uppercase tracking-[0.15em] text-[#2ae9c9]">
+                {eyebrow}
+              </p>
+            )}
+            <h2 className="mt-0.5 text-[17px] sm:text-[18px] font-bold text-white leading-snug">
+              {title}
+            </h2>
+            {subtitle && <p className="mt-0.5 text-[12px] text-white/70">{subtitle}</p>}
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white/85 hover:bg-white/20 hover:text-white transition-colors cursor-pointer"
+          >
+            <X size={16} />
+          </button>
         </div>
-        <div className="flex-1 overflow-y-auto px-6 py-5">{children}</div>
-        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-gray-100 bg-[#F9FAFB] px-6 py-4">{footer}</div>
+
+        {/* Scrollable Middle Body */}
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain legacy-scroll bg-[#f8fafb] px-5 sm:px-6 py-5">
+          {children}
+        </div>
+
+        {/* Fixed Footer */}
+        {footer !== null && footer !== undefined && (
+          <div className="shrink-0 flex flex-wrap items-center justify-end gap-2 border-t border-[#09232d]/[0.08] bg-white px-5 sm:px-6 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-12px_rgba(9,35,45,0.1)]">
+            {footer}
+          </div>
+        )}
       </div>
     </div>,
     document.body,
@@ -322,7 +510,7 @@ export function FormModal({
 }
 
 export const ghostButtonClass =
-  "inline-flex items-center justify-center gap-2 rounded-full border border-gray-200 bg-white px-4 py-2 text-[12px] font-semibold text-[#344054] hover:bg-gray-50 transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer";
+  "inline-flex items-center justify-center gap-2 rounded-full border border-[#09232d]/14 bg-white px-4 py-2 text-[12px] font-semibold text-[#09232d] hover:bg-[#f0f6f8] hover:border-[#0d9488]/40 transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap";
 
 /** First validation message per field from a MarketingApiError. */
 export function fieldErrors(err: unknown): Record<string, string> {

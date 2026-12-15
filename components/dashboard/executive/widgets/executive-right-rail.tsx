@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Briefcase, ChevronRight, GraduationCap, Plus, Users } from "lucide-react";
+import { isFeatureEnabled } from "@/lib/config/feature-flags";
 import type {
   BusinessEngineItem,
   ExecutiveDashboardData,
@@ -40,23 +41,25 @@ export function ExecutiveRightRail({ engines, hotLeads }: ExecutiveRightRailProp
     });
 
   return (
-    <aside className="rounded-[28px] border border-[#477893]/30 bg-[#022228]/85 backdrop-blur-md p-5 flex flex-col gap-6 shadow-[var(--se-raised-shadow)]">
-      {/* Top: Stacked 3 Business Engines Deck (mirrors "My cards 3") */}
+    <aside className="h-full rounded-[22px] border border-[#09232d]/[0.08] bg-white p-5 flex flex-col gap-6 text-[#09232d] shadow-[var(--exec-light-card-shadow)]">
+      {/* Top: Stacked 3 Business Engines Deck (mirrors wireframe 3 overlapping cards) */}
       <div data-testid="card-business-engines">
         <div className="flex items-center justify-between gap-2 mb-4">
           <div className="flex items-baseline gap-1.5">
-            <h2 className="text-[15px] font-semibold text-white">Business Engines</h2>
-            <span className="text-[11px] font-bold text-white/45 tabular-nums">
+            <h2 className="text-[15px] font-bold text-[#09232d]">Business Engines</h2>
+            <span className="text-[11px] font-bold text-[#09232d]/45 tabular-nums">
               {engines.totalCount}
             </span>
           </div>
-          <Link
-            href="/campaigns"
-            className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[11px] font-bold text-[#022228] hover:bg-[#2ae9c9] transition-colors"
-          >
-            <span>View</span>
-            <Plus size={12} />
-          </Link>
+          {isFeatureEnabled("campaigns") && (
+            <Link
+              href="/campaigns"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#09232d] px-3 py-1 text-[11px] font-bold text-white hover:bg-[#133b49] transition-colors"
+            >
+              <span>View</span>
+              <Plus size={12} />
+            </Link>
+          )}
         </div>
 
         {/* Interactive Stacked Card Deck */}
@@ -71,12 +74,12 @@ export function ExecutiveRightRail({ engines, hotLeads }: ExecutiveRightRailProp
                 key={item.id}
                 type="button"
                 onClick={() => setSelectedIdx(originalIdx)}
-                className={`relative block w-full text-left rounded-[22px] transition-all duration-200 cursor-pointer ${
+                className={`relative block w-full text-left rounded-[20px] transition-all duration-200 cursor-pointer ${
                   isFront ? "p-4" : "px-4 pt-3.5 pb-9"
                 } ${stackPos > 0 ? "-mt-6" : ""} ${
                   isFront
-                    ? "shadow-[0_-8px_22px_-4px_rgba(0,0,0,0.48),0_18px_36px_-8px_rgba(0,0,0,0.72),inset_0_1px_0_rgba(255,255,255,0.3)] ring-1 ring-white/25"
-                    : "shadow-[0_-6px_16px_-4px_rgba(0,0,0,0.42),0_10px_22px_-6px_rgba(0,0,0,0.58),inset_0_1px_0_rgba(255,255,255,0.25)] opacity-95 hover:-translate-y-1"
+                    ? "shadow-[0_14px_28px_-8px_rgba(9,35,45,0.28),0_4px_10px_-2px_rgba(9,35,45,0.14),inset_0_1px_0_rgba(255,255,255,0.35)] ring-1 ring-black/5"
+                    : "shadow-[0_8px_18px_-6px_rgba(9,35,45,0.2),inset_0_1px_0_rgba(255,255,255,0.25)] opacity-95 hover:-translate-y-1"
                 }`}
                 style={{
                   background: ENGINE_CARD_GRADIENTS[item.iconType],
@@ -103,7 +106,7 @@ export function ExecutiveRightRail({ engines, hotLeads }: ExecutiveRightRailProp
                         {item.activeDeals} active deals
                       </span>
                     </div>
-                    <p className="mt-1 text-[11px] text-white/75 line-clamp-1">
+                    <p className="mt-1 text-[11px] text-white/80 line-clamp-1">
                       {item.description}
                     </p>
                   </div>
@@ -114,32 +117,32 @@ export function ExecutiveRightRail({ engines, hotLeads }: ExecutiveRightRailProp
         </div>
       </div>
 
-      {/* Bottom: Hot Leads (mirrors "Subscriptions 5" icon strip + list) */}
-      <div data-testid="card-hot-leads" className="flex flex-col">
+      {/* Bottom: Hot Leads (mirrors wireframe 5-circle row + stacked cards) */}
+      <div data-testid="card-hot-leads" className="flex flex-col flex-1">
         <div className="flex items-center justify-between gap-2 mb-3">
           <div className="flex items-baseline gap-1.5">
-            <h2 className="text-[15px] font-semibold text-white">Hot Leads</h2>
-            <span className="text-[11px] font-bold text-white/45 tabular-nums">
+            <h2 className="text-[15px] font-bold text-[#09232d]">Hot Leads</h2>
+            <span className="text-[11px] font-bold text-[#09232d]/45 tabular-nums">
               {hotLeads.totalCount}
             </span>
           </div>
           <Link
             href="/crm"
-            className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-white/65 hover:text-[#2ae9c9] transition-colors"
+            className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#09232d]/65 hover:text-[#0f766e] transition-colors"
           >
             Manage
             <ChevronRight size={13} />
           </Link>
         </div>
 
-        {/* Circular Avatar Strip */}
-        <div className="flex items-center gap-2 mb-3.5 overflow-x-auto pb-1">
+        {/* Circular Avatar Strip (5 circles matching wireframe) */}
+        <div className="flex items-center gap-2.5 mb-4 overflow-x-auto pb-1">
           {hotLeads.items.slice(0, 5).map((lead) => (
             <Link
               key={lead.id}
               href={lead.leadId ? `/crm/leads?leadId=${lead.leadId}` : "/crm"}
               title={`${lead.company} (${lead.matchScore}% match)`}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ring-2 ring-[#022228] hover:scale-105 transition-transform"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ring-2 ring-white shadow-sm hover:scale-105 transition-transform"
               style={{ backgroundColor: lead.avatarBg, color: lead.avatarText }}
             >
               {lead.initials}
@@ -148,35 +151,35 @@ export function ExecutiveRightRail({ engines, hotLeads }: ExecutiveRightRailProp
         </div>
 
         {/* Vertical Lead Rows */}
-        <div className="space-y-2 overflow-y-auto pr-0.5">
+        <div className="space-y-2.5 overflow-y-auto pr-0.5">
           {hotLeads.items.map((lead) => (
             <Link
               key={lead.id}
               href={lead.leadId ? `/crm/leads?leadId=${lead.leadId}` : "/crm"}
-              className="flex items-center justify-between gap-3 rounded-2xl bg-white/[0.04] border border-white/[0.06] px-3.5 py-2.5 hover:bg-white/[0.09] hover:border-[#2ae9c9]/35 transition-all"
+              className="flex items-center justify-between gap-3 rounded-2xl bg-[#f4f7f8] border border-[#09232d]/[0.08] px-3.5 py-2.5 hover:bg-[#e8f1f3] hover:border-[#0d9488]/40 transition-all"
             >
               <div className="flex items-center gap-2.5 min-w-0">
                 <span
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[10px] font-bold"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[10px] font-bold shadow-xs"
                   style={{ backgroundColor: lead.avatarBg, color: lead.avatarText }}
                 >
                   {lead.initials}
                 </span>
                 <div className="min-w-0">
-                  <p className="text-[12px] font-semibold text-white truncate">
+                  <p className="text-[12px] font-semibold text-[#09232d] truncate">
                     {lead.company}
                   </p>
-                  <p className="text-[10px] text-white/50 truncate">
+                  <p className="text-[10px] text-[#475569] truncate">
                     {lead.intentLabel}
                   </p>
                 </div>
               </div>
 
               <div className="text-right shrink-0">
-                <p className="text-[12px] font-bold text-[#2ae9c9] tabular-nums">
+                <p className="text-[12px] font-bold text-[#0f766e] tabular-nums">
                   {lead.matchScore}%
                 </p>
-                <span className="text-[10px] text-white/55">{lead.temperature}</span>
+                <span className="text-[10px] text-[#64748b]">{lead.temperature}</span>
               </div>
             </Link>
           ))}

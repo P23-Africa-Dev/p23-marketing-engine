@@ -1,7 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import React from "react";
-import { resetEmailAutomationStore } from "@/lib/api/contracts/email-automation";
 import { AnalyticsView } from "./analytics-view";
 
 const mockPush = vi.fn();
@@ -22,74 +21,119 @@ vi.mock("recharts", async (importOriginal) => {
   };
 });
 
-describe("AnalyticsView Component (Dedicated Email Automation Analytics & Reports)", () => {
+describe("AnalyticsView (Website & Social Media Telemetry Hub)", () => {
   beforeEach(() => {
     mockPush.mockClear();
-    resetEmailAutomationStore();
   });
 
-  it("exclusively renders Email Automation Analytics & Reports with Sent, Delivered, Opened, and Link Performance (Clicks)", () => {
+  it("renders Website analytics by default with Website and Social media anchor buttons", () => {
     render(<AnalyticsView />);
 
+    const websiteBtn = screen.getByTestId("toggle-website-channel");
+    const socialBtn = screen.getByTestId("toggle-social-channel");
+
+    expect(websiteBtn.textContent).toContain("Website");
+    expect(socialBtn.textContent).toContain("Social media");
+    expect(websiteBtn.classList.contains("is-active")).toBe(true);
+    expect(socialBtn.classList.contains("is-active")).toBe(false);
+
     expect(
-      screen.getByText("Email Automation Analytics & Reports")
+      screen.getByText("Website Traffic & Conversion Analytics")
     ).toBeDefined();
-    expect(screen.getByTestId("kpi-total-emails-sent").textContent).toContain(
-      "13,720"
+    expect(screen.getByTestId("kpi-channel-hero").textContent).toContain(
+      "48,920"
     );
-    expect(screen.getByTestId("kpi-total-emails-sent").textContent).toContain(
-      "13,585 deliv"
+    expect(screen.getByTestId("kpi-channel-pipeline").textContent).toContain(
+      "$264,500"
     );
-    expect(screen.getByTestId("kpi-email-open-rate").textContent).toContain(
-      "64.3%"
+    expect(screen.getByTestId("kpi-channel-efficiency").textContent).toContain(
+      "2.89%"
     );
-    expect(screen.getByTestId("kpi-email-ctr-reply").textContent).toContain(
-      "3,399 clicks"
+    expect(screen.getByTestId("channel-conversion-funnel").textContent).toContain(
+      "Website Conversion Funnel"
     );
     expect(
-      screen.getByTestId("kpi-email-attributed-revenue").textContent
-    ).toContain("$199,000");
-    expect(screen.getByTestId("email-sequence-funnel")).toBeDefined();
+      screen.getByTestId("analytics-tracked-assets-card").textContent
+    ).toContain("Book Strategy Call CTA");
     expect(
-      screen.getByTestId("analytics-link-performance-card")
+      screen.getByTestId("channel-analytics-report-table").textContent
+    ).toContain("/market-entry/west-africa");
+  });
+
+  it("switches cleanly to Social media analytics with platform KPIs, funnel, and campaign table", () => {
+    render(<AnalyticsView />);
+
+    fireEvent.click(screen.getByTestId("toggle-social-channel"));
+
+    expect(
+      screen.getByTestId("toggle-social-channel").classList.contains("is-active")
+    ).toBe(true);
+    expect(
+      screen.getByText("Social Media Reach & Attribution Analytics")
     ).toBeDefined();
-    expect(screen.getByTestId("email-automation-reports-table")).toBeDefined();
+    expect(screen.getByTestId("kpi-channel-hero").textContent).toContain(
+      "312,400"
+    );
+    expect(screen.getByTestId("kpi-channel-pipeline").textContent).toContain(
+      "$158,400"
+    );
+    expect(screen.getByTestId("kpi-channel-efficiency").textContent).toContain(
+      "5.84%"
+    );
+    expect(screen.getByTestId("chart-channel-mix").textContent).toContain(
+      "Thought Leadership Carousels"
+    );
+    expect(screen.getByTestId("channel-conversion-funnel").textContent).toContain(
+      "Social Discovery to Lead Funnel"
+    );
+    expect(
+      screen.getByTestId("channel-analytics-report-table").textContent
+    ).toContain("West Africa Market Entry Carousel");
   });
 
-  it("dynamically updates Sent, Delivered, Opened, and Link Click metrics when automated emails are dispatched", () => {
+  it("updates live telemetry metrics on simulate pulse and triggers CSV export toast", () => {
     render(<AnalyticsView />);
 
-    fireEvent.click(screen.getByTestId("analytics-simulate-dispatch-btn"));
-    expect(screen.getByTestId("kpi-total-emails-sent").textContent).toContain(
-      "13,770"
+    // Website live traffic pulse (+250 sessions)
+    fireEvent.click(screen.getByTestId("analytics-simulate-pulse-btn"));
+    expect(screen.getByTestId("kpi-channel-hero").textContent).toContain(
+      "49,170"
+    );
+
+    // Export CSV report for Website
+    fireEvent.click(screen.getByTestId("export-analytics-report-btn"));
+    expect(screen.getByTestId("analytics-toast").textContent).toContain(
+      "Exported p23-website-analytics-30d.csv"
+    );
+
+    // Switch to Social media and export CSV report
+    fireEvent.click(screen.getByTestId("toggle-social-channel"));
+    fireEvent.click(screen.getByTestId("export-analytics-report-btn"));
+    expect(screen.getByTestId("analytics-toast").textContent).toContain(
+      "Exported p23-social-media-analytics-30d.csv"
     );
   });
 
-  it("allows toggling between Open & Click Rate focus and Reply & Conversion focus", () => {
+  it("filters the granular report table by engine (Website) and platform (Social media)", () => {
     render(<AnalyticsView />);
 
-    const openBtn = screen.getByTestId("toggle-open-rate-focus");
-    const replyBtn = screen.getByTestId("toggle-reply-rate-focus");
-
-    expect(openBtn.classList.contains("is-active")).toBe(true);
-    expect(replyBtn.classList.contains("is-active")).toBe(false);
-
-    fireEvent.click(replyBtn);
-
-    expect(openBtn.classList.contains("is-active")).toBe(false);
-    expect(replyBtn.classList.contains("is-active")).toBe(true);
-  });
-
-  it("renders AI Tone legend and navigates to Email Automation Dashboard on click", () => {
-    render(<AnalyticsView />);
-
-    const founderToneItem = screen.getByTitle(
-      "Inspect Founder-to-Founder Direct workflows"
+    // Website filter by engine
+    const websiteSelect = screen.getByLabelText(
+      "Filter website reports by engine"
     );
-    fireEvent.click(founderToneItem);
+    fireEvent.change(websiteSelect, { target: { value: "Membership" } });
+    const websiteTable = screen.getByTestId("channel-analytics-report-table");
+    expect(websiteTable.textContent).toContain("/membership/apply");
+    expect(websiteTable.textContent).not.toContain("/market-entry/west-africa");
 
-    expect(mockPush).toHaveBeenCalledWith(
-      "/email-automation?tone=founder_casual"
+    // Switch to Social media and filter by platform
+    fireEvent.click(screen.getByTestId("toggle-social-channel"));
+    const socialSelect = screen.getByLabelText(
+      "Filter social reports by platform"
     );
+    fireEvent.change(socialSelect, { target: { value: "LinkedIn" } });
+    const socialTable = screen.getByTestId("channel-analytics-report-table");
+    expect(socialTable.textContent).toContain("West Africa Market Entry Carousel");
+    expect(socialTable.textContent).not.toContain("Lagos Founder Summit Reel Series");
   });
 });

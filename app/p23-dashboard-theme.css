@@ -278,3 +278,42 @@
 @media (prefers-reduced-motion: reduce) {
   .customers-details-sheet[open] { animation: none; }
 }
+
+/* ==========================================================================
+   Executive Dashboard — Split Dark-Hero / Light-Canvas Wireframe Layout
+   ========================================================================== */
+.se-workspace.exec-dashboard-canvas {
+  background: #f8f8f8 !important;
+  color: #09232d;
+  --exec-dark-card-shadow: 0 14px 32px -10px rgba(9, 35, 45, 0.28),
+    0 4px 12px -2px rgba(9, 35, 45, 0.14);
+  --exec-light-card-shadow: 0 16px 38px -10px rgba(9, 35, 45, 0.14),
+    0 4px 12px -2px rgba(9, 35, 45, 0.06);
+}
+
+.se-workspace.exec-dashboard-canvas::before {
+  display: none;
+}
+
+.exec-dashboard-hero-band {
+  background:
+    radial-gradient(65% 110% at 82% 10%, rgba(42, 233, 201, 0.11) 0%, transparent 65%),
+    radial-gradient(45% 90% at 15% 20%, rgba(23, 88, 106, 0.35) 0%, transparent 70%),
+    linear-gradient(180deg, #081e24 0%, #09232d 100%);
+}
+
+.exec-dashboard-hero-band::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+.p23-mobile-app .se-workspace.exec-dashboard-canvas {
+  background: transparent !important;
+  color: #ffffff;
+}

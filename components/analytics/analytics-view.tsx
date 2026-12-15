@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -11,106 +11,253 @@ import {
   YAxis,
   Tooltip,
   Cell,
-  PieChart,
-  Pie,
 } from "recharts";
 import {
+  Activity,
   ArrowUpRight,
-  Bot,
+  Briefcase,
+  Calendar,
   CheckCircle2,
   Download,
-  Filter,
-  Layers,
+  Globe,
+  GraduationCap,
   Link2,
-  Mail,
   MousePointerClick,
-  Send,
+  Share2,
+  Sparkles,
   TrendingUp,
+  Users,
   Zap,
 } from "lucide-react";
 import {
-  EMAIL_AUTOMATION_ANALYTICS_DATA,
-  computeDynamicEmailPerformance,
-  getEmailAutomationStore,
-  recordEmailDispatchAndTrackingEvent,
-  subscribeEmailAutomationStore,
-} from "@/lib/api/contracts/email-automation";
+  getChannelAnalyticsSnapshot,
+  type AnalyticsChannel,
+  type AnalyticsDateRange,
+} from "@/lib/api/contracts/channel-analytics";
 import "./analytics.css";
+
+const FUNNEL_THEMES = [
+  {
+    accent: "#0d9488",
+    bg: "linear-gradient(135deg, #ecfdf9 0%, #cffaf0 100%)",
+    border: "rgba(13, 148, 136, 0.24)",
+    pillBg: "rgba(13, 148, 136, 0.14)",
+  },
+  {
+    accent: "#0284c7",
+    bg: "linear-gradient(135deg, #f0f9ff 0%, #d8eefe 100%)",
+    border: "rgba(2, 132, 199, 0.24)",
+    pillBg: "rgba(2, 132, 199, 0.14)",
+  },
+  {
+    accent: "#7c3aed",
+    bg: "linear-gradient(135deg, #f5f3ff 0%, #e7dcff 100%)",
+    border: "rgba(124, 58, 237, 0.24)",
+    pillBg: "rgba(124, 58, 237, 0.14)",
+  },
+  {
+    accent: "#db2777",
+    bg: "linear-gradient(135deg, #fdf2f8 0%, #fce0ef 60%, #ffedd5 100%)",
+    border: "rgba(219, 39, 119, 0.24)",
+    pillBg: "rgba(219, 39, 119, 0.14)",
+  },
+  {
+    accent: "#15803d",
+    bg: "linear-gradient(135deg, #f0fdf4 0%, #d5f9df 60%, #e4fcc2 100%)",
+    border: "rgba(21, 128, 61, 0.24)",
+    pillBg: "rgba(21, 128, 61, 0.14)",
+  },
+];
+
+function GroupBrandIcon({ group }: { group: string }) {
+  switch (group) {
+    case "LinkedIn":
+      return (
+        <span
+          aria-hidden="true"
+          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#0A66C2] text-white shadow-xs"
+        >
+          <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 fill-current">
+            <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z" />
+          </svg>
+        </span>
+      );
+    case "X (Twitter)":
+      return (
+        <span
+          aria-hidden="true"
+          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#09090B] text-white shadow-xs"
+        >
+          <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 fill-current">
+            <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+          </svg>
+        </span>
+      );
+    case "Instagram":
+      return (
+        <span
+          aria-hidden="true"
+          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-white shadow-xs"
+          style={{
+            background:
+              "linear-gradient(135deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%)",
+          }}
+        >
+          <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 fill-current">
+            <path d="M7.8 2h8.4C19.4 2 22 4.6 22 7.8v8.4a5.8 5.8 0 0 1-5.8 5.8H7.8C4.6 22 2 19.4 2 16.2V7.8A5.8 5.8 0 0 1 7.8 2m-.2 2A3.6 3.6 0 0 0 4 7.6v8.8C4 18.39 5.61 20 7.6 20h8.8a3.6 3.6 0 0 0 3.6-3.6V7.6C20 5.61 18.39 4 16.4 4H7.6m9.65 1.5a1.25 1.25 0 0 1 1.25 1.25A1.25 1.25 0 0 1 17.25 8 1.25 1.25 0 0 1 16 6.75a1.25 1.25 0 0 1 1.25-1.25M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3z" />
+          </svg>
+        </span>
+      );
+    case "YouTube":
+      return (
+        <span
+          aria-hidden="true"
+          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#FF0000] text-white shadow-xs"
+        >
+          <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 fill-current">
+            <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
+          </svg>
+        </span>
+      );
+    case "TikTok":
+      return (
+        <span
+          aria-hidden="true"
+          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#09090B] text-white shadow-xs"
+        >
+          <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 fill-current">
+            <path
+              fill="#25F4EE"
+              d="M16.6 5.82s.51.5 0 0A4.28 4.28 0 0 1 15.54 3h-3.09v12.4a2.59 2.59 0 0 1-2.59 2.5c-1.42 0-2.6-1.16-2.6-2.6 0-1.72 1.66-3.01 3.37-2.48V9.66c-3.45-.46-6.47 2.22-6.47 5.64 0 3.33 2.76 5.7 5.69 5.7 3.14 0 5.69-2.55 5.69-5.7V9.01a7.35 7.35 0 0 0 4.3 1.38V7.3s-1.88.09-3.24-1.48z"
+            />
+          </svg>
+        </span>
+      );
+    case "Facebook":
+      return (
+        <span
+          aria-hidden="true"
+          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#1877F2] text-white shadow-xs"
+        >
+          <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 fill-current">
+            <path d="M14 13.5h2.5l1-4H14v-2c0-1.03 0-2 2-2h1.5V2.14c-.326-.043-1.557-.14-2.857-.14C11.928 2 10 3.657 10 6.7v2.8H7v4h3V22h4v-8.5z" />
+          </svg>
+        </span>
+      );
+    case "B2B Market Entry":
+      return (
+        <span
+          aria-hidden="true"
+          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#fff1ed] text-[#ea580c] border border-[#fed7aa]"
+        >
+          <Briefcase className="h-3.5 w-3.5" />
+        </span>
+      );
+    case "Membership":
+      return (
+        <span
+          aria-hidden="true"
+          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#ecfdf5] text-[#0d9488] border border-[#a7f3d0]"
+        >
+          <Users className="h-3.5 w-3.5" />
+        </span>
+      );
+    case "Paid Programmes":
+      return (
+        <span
+          aria-hidden="true"
+          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#f5f3ff] text-[#7c3aed] border border-[#ddd6fe]"
+        >
+          <GraduationCap className="h-3.5 w-3.5" />
+        </span>
+      );
+    default:
+      return (
+        <span
+          aria-hidden="true"
+          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#f1f5f9] text-[#475569]"
+        >
+          <Globe className="h-3.5 w-3.5" />
+        </span>
+      );
+  }
+}
 
 export function AnalyticsView() {
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
-  const [metricFocus, setMetricFocus] = useState<"open_rate" | "reply_rate">(
-    "open_rate"
+  const [channel, setChannel] = useState<AnalyticsChannel>("website");
+  const [dateRange, setDateRange] = useState<AnalyticsDateRange>("30d");
+  const [barMetricMode, setBarMetricMode] = useState<"primary" | "rate">(
+    "primary"
   );
-  const [dateRange, setDateRange] = useState<string>("30d");
-  const [engineFilter, setEngineFilter] = useState<string>("All engines");
+  const [groupFilter, setGroupFilter] = useState<string>("All Engines");
+  const [hoveredDonutId, setHoveredDonutId] = useState<string | null>(null);
+  const [pulseByChannel, setPulseByChannel] = useState<
+    Record<AnalyticsChannel, number>
+  >({
+    website: 0,
+    social: 0,
+  });
   const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const [storeState, setStoreState] = useState(() => getEmailAutomationStore());
 
   useEffect(() => {
     setMounted(true);
-    setStoreState(getEmailAutomationStore());
-    return subscribeEmailAutomationStore(() => {
-      setStoreState({ ...getEmailAutomationStore() });
-    });
   }, []);
 
-  const data = EMAIL_AUTOMATION_ANALYTICS_DATA;
-  const dynamicPerf = computeDynamicEmailPerformance(storeState);
-
-  const filteredWorkflows = storeState.workflows.filter(
-    (wf) => engineFilter === "All engines" || wf.engine === engineFilter
+  const snapshot = useMemo(
+    () =>
+      getChannelAnalyticsSnapshot(channel, dateRange, pulseByChannel[channel]),
+    [channel, dateRange, pulseByChannel]
   );
+
+  // Reset group filter & donut hover cleanly when switching channels
+  function handleSwitchChannel(next: AnalyticsChannel) {
+    setChannel(next);
+    setBarMetricMode("primary");
+    setHoveredDonutId(null);
+    setGroupFilter(next === "website" ? "All Engines" : "All Platforms");
+  }
+
+  const filteredRows = useMemo(() => {
+    const allLabel = snapshot.reportTable.filterAllLabel;
+    return snapshot.reportTable.rows.filter(
+      (row) => groupFilter === allLabel || row.group === groupFilter
+    );
+  }, [snapshot, groupFilter]);
 
   function showToast(msg: string) {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 3400);
   }
 
-  function handleSimulateDispatch() {
-    const next = recordEmailDispatchAndTrackingEvent({
-      batchSize: 50,
-      sourceModule: "Smart Lead",
-    });
-    setStoreState({ ...next });
+  function handleSimulatePulse() {
+    const increment = channel === "website" ? 250 : 500;
+    setPulseByChannel((prev) => ({
+      ...prev,
+      [channel]: prev[channel] + increment,
+    }));
     showToast(
-      "Dispatched 50 automated emails — Sent, Delivered, Opened & Link Click metrics updated"
+      channel === "website"
+        ? "Ingested +250 live website sessions — funnel, CTA clicks & pipeline updated"
+        : "Ingested +500 live social impressions — reach, engagements & attribution updated"
     );
   }
 
-  function handleExportEmailReport() {
-    const headers = [
-      "Workflow",
-      "Engine",
-      "Automation Type",
-      "AI Tone",
-      "Enrolled",
-      "Emails Sent",
-      "Delivered",
-      "Deliverability %",
-      "Opened",
-      "Open Rate %",
-      "Link Clicks",
-      "Click Rate %",
-      "Reply Rate %",
-      "Attributed Revenue",
-    ];
-    const rows = filteredWorkflows.map((w) => [
-      w.name,
-      w.engine,
-      w.automationType,
-      w.tone,
-      String(w.enrolledCount),
-      String(w.sentCount),
-      String(w.deliveredCount ?? Math.round(w.sentCount * 0.99)),
-      `${w.deliveredRatePct}%`,
-      String(w.openedCount ?? Math.round(w.sentCount * (w.openRatePct / 100))),
-      `${w.openRatePct}%`,
-      String(w.clickedCount ?? Math.round(w.sentCount * (w.clickRatePct / 100))),
-      `${w.clickRatePct}%`,
-      `${w.replyRatePct}%`,
-      w.revenueFormatted,
+  function handleExportReport() {
+    const slug = channel === "website" ? "website" : "social-media";
+    const filename = `p23-${slug}-analytics-${dateRange}.csv`;
+    const headers = snapshot.reportTable.columns;
+    const rows = filteredRows.map((r) => [
+      r.name,
+      r.group,
+      r.tag,
+      String(r.volume),
+      r.metricA,
+      r.metricB,
+      String(r.clicks),
+      `${r.ratePct}%`,
+      r.revenueFormatted,
     ]);
     const csv = [headers, ...rows]
       .map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(","))
@@ -121,618 +268,795 @@ export function AnalyticsView() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `p23-email-automation-analytics-${dateRange}.csv`;
+      a.download = filename;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
     } catch {
-      // Fallback for test environments without Blob URL
+      // Fallback for non-browser test environments
     }
 
-    showToast(`Exported p23-email-automation-analytics-${dateRange}.csv`);
+    showToast(`Exported ${filename}`);
   }
 
-  const dynamicFunnel = [
-    {
-      stage: "Sent (Dispatched)",
-      count: dynamicPerf.totalSent,
-      percentage: 100,
-      dropOffNote: "All triggered automation sends across 3 engines & Smart Lead",
-    },
-    {
-      stage: "Delivered to Inbox",
-      count: dynamicPerf.totalDelivered,
-      percentage: dynamicPerf.deliverabilityRatePct,
-      dropOffNote: "DKIM/SPF verified · 1.0% bounce guardrailed",
-    },
-    {
-      stage: "Opened Email",
-      count: dynamicPerf.totalOpened,
-      percentage: dynamicPerf.openRatePct,
-      dropOffNote: "+8.4% above B2B Africa benchmark",
-    },
-    {
-      stage: "Link Performance (Clicks)",
-      count: dynamicPerf.totalClicked,
-      percentage: dynamicPerf.clickRatePct,
-      dropOffNote: "Deck views, syllabus clicks & calendar links",
-    },
-    {
-      stage: "Replied / Converted Deal",
-      count: dynamicPerf.totalConverted,
-      percentage: dynamicPerf.replyRatePct,
-      dropOffNote: `${dynamicPerf.totalRevenueFormatted} attributed pipeline conversion`,
-    },
-  ];
+  // SVG Donut math for fluid @container donut
+  const donutRadius = 50;
+  const donutCircumference = 2 * Math.PI * donutRadius;
+  const donutSegmentsWithOffsets = snapshot.donut.segments.reduce<
+    Array<{
+      segment: (typeof snapshot.donut.segments)[number];
+      dashLength: number;
+      offset: number;
+    }>
+  >((acc, seg) => {
+    const prevOffset =
+      acc.length > 0
+        ? acc[acc.length - 1].offset + acc[acc.length - 1].dashLength
+        : 0;
+    const dashLength = (seg.percentage / 100) * donutCircumference;
+    acc.push({ segment: seg, dashLength, offset: prevOffset });
+    return acc;
+  }, []);
+
+  const activeDonutSegment = hoveredDonutId
+    ? snapshot.donut.segments.find((s) => s.id === hoveredDonutId) ?? null
+    : null;
 
   return (
     <div
-      className="se-workspace min-h-[calc(100vh-76px)]"
+      className="se-workspace exec-dashboard-canvas relative min-h-[calc(100vh-76px)] overflow-x-clip px-4 sm:px-6 lg:px-10 pt-5 pb-12"
       data-testid="analytics-workspace"
     >
-      <div className="an-page" data-testid="analytics-view">
-      {/* Toast Notification */}
-      {toastMessage && (
-        <div
-          role="status"
-          data-testid="email-analytics-toast"
-          className="fixed bottom-6 right-6 z-50 flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-2xl text-xs font-semibold bg-[#0b0d14] text-white border border-white/10"
-        >
-          <CheckCircle2 className="w-4 h-4 text-[#4ade80] shrink-0" />
-          <span>{toastMessage}</span>
-        </div>
-      )}
+      {/* Top dark hero band matching Executive Dashboard split canvas (#09232d top / #f8f8f8 bottom) */}
+      <div
+        aria-hidden="true"
+        className="exec-dashboard-hero-band pointer-events-none absolute inset-x-0 top-0 h-[296px] sm:h-[276px] xl:h-[258px] z-0"
+      />
 
-      {/* Page Header */}
-      <div className="an-heading">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="an-eyebrow-pill">
-              P23 Email Automation Intelligence
-            </span>
+      <div
+        className="an-page relative z-10 mx-auto max-w-[1360px] flex flex-col gap-5"
+        data-testid="analytics-view"
+      >
+        {/* Toast Notification */}
+        {toastMessage && (
+          <div
+            role="status"
+            data-testid="analytics-toast"
+            className="fixed bottom-6 right-6 z-[80] flex items-center gap-2.5 px-4 py-3 rounded-full shadow-2xl text-xs font-semibold bg-[#09232d] text-white border border-[#2ae9c9]/40"
+          >
+            <CheckCircle2 className="w-4 h-4 text-[#2ae9c9] shrink-0" />
+            <span>{toastMessage}</span>
           </div>
-          <h1>Email Automation Analytics &amp; Reports</h1>
-          <p>
-            Dedicated sequence deliverability, Sent / Delivered / Opened / Link Clicks telemetry, AI tone performance, and Smart Lead sync.
-          </p>
-        </div>
+        )}
 
-        <div className="an-controls">
-          {/* Metric Focus Toggle */}
-          <div className="flex items-center gap-2">
-            <span className="an-control-label">
-              <Layers className="w-3.5 h-3.5" /> Focus:
-            </span>
-            <div className="an-toggle-group">
+        {/* Top-Right Action Pills Bar (in dark hero band, directly above right rail) */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-end gap-2.5">
+          <div className="flex flex-wrap items-center justify-end gap-2.5 w-full sm:w-auto">
+            {/* Pill 1: Channel Anchor Buttons (Website | Social media) */}
+            <div
+              role="tablist"
+              aria-label="Analytics channel"
+              className="an-toggle-group inline-flex items-center rounded-full border border-white/15 bg-white/[0.08] backdrop-blur-sm p-0.5"
+            >
               <button
                 type="button"
-                className={`an-toggle-btn ${
-                  metricFocus === "open_rate" ? "is-active" : ""
+                role="tab"
+                aria-selected={channel === "website"}
+                className={`an-toggle-btn inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-[12px] font-semibold transition-all cursor-pointer ${
+                  channel === "website"
+                    ? "is-active bg-[#2ae9c9] text-[#09232d] shadow-xs"
+                    : "text-white/75 hover:text-white"
                 }`}
-                onClick={() => setMetricFocus("open_rate")}
-                data-testid="toggle-open-rate-focus"
+                onClick={() => handleSwitchChannel("website")}
+                data-testid="toggle-website-channel"
               >
-                Open &amp; Click Rate
+                <Globe className="w-3.5 h-3.5 shrink-0" />
+                <span>Website</span>
               </button>
               <button
                 type="button"
-                className={`an-toggle-btn ${
-                  metricFocus === "reply_rate" ? "is-active" : ""
+                role="tab"
+                aria-selected={channel === "social"}
+                className={`an-toggle-btn inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-[12px] font-semibold transition-all cursor-pointer ${
+                  channel === "social"
+                    ? "is-active bg-[#2ae9c9] text-[#09232d] shadow-xs"
+                    : "text-white/75 hover:text-white"
                 }`}
-                onClick={() => setMetricFocus("reply_rate")}
-                data-testid="toggle-reply-rate-focus"
+                onClick={() => handleSwitchChannel("social")}
+                data-testid="toggle-social-channel"
               >
-                Reply &amp; Conversion
+                <Share2 className="w-3.5 h-3.5 shrink-0" />
+                <span>Social media</span>
               </button>
             </div>
-          </div>
 
-          {/* Date Range Selector */}
-          <div className="flex items-center gap-2">
-            <span className="an-control-label">
-              <Filter className="w-3.5 h-3.5" /> Range:
-            </span>
-            <select
-              aria-label="Date range selector"
-              className="an-select"
-              value={dateRange}
-              onChange={(e) => setDateRange(e.target.value)}
+            {/* Pill 2: Date Range Select */}
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.1] backdrop-blur-sm px-3.5 py-1.5 text-[12px] font-medium text-white hover:border-[#2ae9c9]/50 transition-colors">
+              <Calendar className="w-3.5 h-3.5 text-[#2ae9c9] shrink-0" />
+              <select
+                aria-label="Date range selector"
+                className="bg-transparent text-white outline-none cursor-pointer pr-1"
+                value={dateRange}
+                onChange={(e) =>
+                  setDateRange(e.target.value as AnalyticsDateRange)
+                }
+              >
+                <option value="7d" className="bg-[#09232d] text-white">
+                  Last 7 Days
+                </option>
+                <option value="30d" className="bg-[#09232d] text-white">
+                  Last 30 Days
+                </option>
+                <option value="90d" className="bg-[#09232d] text-white">
+                  Last 90 Days
+                </option>
+                <option value="all" className="bg-[#09232d] text-white">
+                  All Time
+                </option>
+              </select>
+            </div>
+
+            {/* Pill 3: Export Report */}
+            <button
+              type="button"
+              onClick={handleExportReport}
+              data-testid="export-analytics-report-btn"
+              className="se-primary inline-flex items-center justify-center gap-2 px-4 py-1.5 text-[12px] font-bold cursor-pointer whitespace-nowrap"
             >
-              <option value="7d">Last 7 Days</option>
-              <option value="30d">Last 30 Days</option>
-              <option value="90d">Last 90 Days</option>
-              <option value="all">All Time</option>
-            </select>
+              <Download className="w-3.5 h-3.5 shrink-0" />
+              <span>Export Report</span>
+            </button>
           </div>
-
-          {/* Simulate Live Email Dispatch (Ticket 7 Dynamic Metric Update) */}
-          <button
-            type="button"
-            onClick={handleSimulateDispatch}
-            data-testid="analytics-simulate-dispatch-btn"
-            className="se-control inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold cursor-pointer border"
-          >
-            <Send className="w-3.5 h-3.5 text-[#2ae9c9]" />
-            <span>Dispatch Batch (+50)</span>
-          </button>
-
-          {/* Export Dedicated Email Report */}
-          <button
-            type="button"
-            onClick={handleExportEmailReport}
-            data-testid="export-email-report-btn"
-            className="se-primary inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold cursor-pointer border"
-          >
-            <Download className="w-3.5 h-3.5" />
-            <span>Export Email Report</span>
-          </button>
-
-          <Link
-            href="/email-automation?source=analytics"
-            data-testid="analytics-view-email-automation-btn"
-            className="se-control inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold border"
-          >
-            <Mail className="w-3.5 h-3.5 text-[#2ae9c9]" />
-            <span>View Email Automation</span>
-          </Link>
-        </div>
-      </div>
-
-      {/* KPI Stats Grid — Dashboard-aligned Mint-Lemon Hero + Dark-Teal Elevated Cards */}
-      <div className="an-kpi-grid">
-        <div
-          className="an-kpi-card an-kpi-card-mint"
-          data-testid="kpi-total-emails-sent"
-        >
-          <span>
-            <Mail className="w-4 h-4 text-[#022228]" /> Sent &amp; Delivered
-          </span>
-          <strong>
-            {dynamicPerf.totalSentFormatted}{" "}
-            <span className="text-base font-bold opacity-75">
-              ({dynamicPerf.totalDeliveredFormatted} deliv)
-            </span>
-          </strong>
-          <small className="flex items-center gap-1 text-[#022228]/80">
-            <ArrowUpRight className="w-3.5 h-3.5" />{" "}
-            {dynamicPerf.deliverabilityRatePct}% inbox deliverability · Smart
-            Lead synced: {dynamicPerf.smartLeadSyncedFormatted}
-          </small>
         </div>
 
-        <div
-          className="an-kpi-card an-kpi-card-violet"
-          data-testid="kpi-email-open-rate"
-        >
-          <span>
-            <TrendingUp className="w-4 h-4 text-[#b8f78e]" /> Opened Emails
-          </span>
-          <strong>
-            {dynamicPerf.openRatePct}%{" "}
-            <span className="text-base font-bold opacity-75">
-              ({dynamicPerf.totalOpenedFormatted})
-            </span>
-          </strong>
-          <small className="text-[#b8f78e]">
-            +{data.openRateDeltaPct}% vs. prior 30-day period
-          </small>
-        </div>
-
-        <div
-          className="an-kpi-card an-kpi-card-amber"
-          data-testid="kpi-email-ctr-reply"
-        >
-          <span>
-            <MousePointerClick className="w-4 h-4 text-[#2ae9c9]" /> Link
-            Performance (Clicks)
-          </span>
-          <strong>
-            {dynamicPerf.clickRatePct}% / {dynamicPerf.replyRatePct}%{" "}
-            <span className="text-base font-bold opacity-75">
-              ({dynamicPerf.totalClickedFormatted} clicks)
-            </span>
-          </strong>
-          <small className="text-white/65">
-            {data.unsubscribeRatePct}% unsubscribe · {data.bounceRatePct}% bounce
-          </small>
-        </div>
-
-        <div
-          className="an-kpi-card an-kpi-card-rose"
-          data-testid="kpi-email-attributed-revenue"
-        >
-          <span>
-            <Zap className="w-4 h-4 text-[#b8f78e]" /> Email-Attributed Revenue
-          </span>
-          <strong>{dynamicPerf.totalRevenueFormatted}</strong>
-          <small className="text-[#b8f78e]">
-            +{data.revenueDeltaPct}% across {dynamicPerf.activeWorkflowsCount}{" "}
-            active AI flows
-          </small>
-        </div>
-      </div>
-
-      {/* Main Charts Grid: Automation Type Performance & AI Tone Donut */}
-      <div className="an-charts-grid">
-        <div className="an-chart-card" data-testid="chart-automation-types">
-          <div className="an-chart-card-header">
-            <div>
-              <h3>Performance by AI Automation Type</h3>
-              <p>
-                Comparing{" "}
-                {metricFocus === "open_rate"
-                  ? "Open Rate (%)"
-                  : "Conversion Rate (%)"}{" "}
-                across standard AI sequence archetypes
+        {/* Primary 3-Column Bento Grid */}
+        <div className="grid grid-cols-1 xl:grid-cols-[minmax(300px,0.84fr)_minmax(0,1.22fr)_minmax(345px,0.98fr)] gap-5 items-start">
+          {/* Column 1 (Left): Channel Heading in dark band + Tall Bar Chart on light canvas */}
+          <div className="flex flex-col gap-5 min-w-0">
+            <div className="flex flex-col justify-center px-1 pt-1 pb-3 xl:min-h-[184px] xl:pt-3 xl:pb-6">
+              <p
+                data-testid="analytics-eyebrow"
+                className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#2ae9c9] mb-1.5"
+              >
+                {snapshot.eyebrow}
+              </p>
+              <h1 className="text-[26px] sm:text-[30px] font-bold tracking-tight text-white leading-[1.14]">
+                {snapshot.title}
+              </h1>
+              <p className="mt-2 text-[13.5px] font-normal text-white/75 leading-relaxed">
+                {snapshot.subtitle}
               </p>
             </div>
-            <span className="an-pill-hint">Click bar to inspect flow</span>
+
+            {/* Dark Bar Chart Card (hugs chart content cleanly without dead bottom space) */}
+            <div
+              className="rounded-[22px] border border-[#294f5d]/35 bg-[#09232d] p-5 flex flex-col gap-4 shadow-[var(--exec-dark-card-shadow)]"
+              data-testid="chart-channel-performance"
+            >
+              <div className="flex flex-col gap-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <h3 className="text-[16px] font-semibold text-white leading-tight">
+                      {snapshot.barChart.title}
+                    </h3>
+                    <p className="text-[11.5px] text-white/55 mt-0.5">
+                      Comparing{" "}
+                      {barMetricMode === "primary"
+                        ? snapshot.barChart.primaryMetricLabel
+                        : snapshot.barChart.secondaryMetricLabel}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => router.push(snapshot.hero.secondaryCtaHref)}
+                    aria-label="Inspect channel breakdown"
+                    className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-[#09232d] hover:bg-[#2ae9c9] transition-colors cursor-pointer shrink-0"
+                  >
+                    <ArrowUpRight className="w-4 h-4" />
+                  </button>
+                </div>
+
+                {/* In-card Volume vs Efficiency Metric Toggle */}
+                <div className="inline-flex w-fit items-center rounded-full bg-white/[0.07] border border-white/10 p-0.5">
+                  <button
+                    type="button"
+                    data-testid="bar-mode-primary"
+                    onClick={() => setBarMetricMode("primary")}
+                    className={`rounded-full px-2.5 py-1 text-[10.5px] font-bold transition-colors cursor-pointer ${
+                      barMetricMode === "primary"
+                        ? "bg-[#2ae9c9] text-[#09232d]"
+                        : "text-white/65 hover:text-white"
+                    }`}
+                  >
+                    {snapshot.barChart.primaryMetricLabel}
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="bar-mode-rate"
+                    onClick={() => setBarMetricMode("rate")}
+                    className={`rounded-full px-2.5 py-1 text-[10.5px] font-bold transition-colors cursor-pointer ${
+                      barMetricMode === "rate"
+                        ? "bg-[#2ae9c9] text-[#09232d]"
+                        : "text-white/65 hover:text-white"
+                    }`}
+                  >
+                    {snapshot.barChart.secondaryMetricLabel}
+                  </button>
+                </div>
+              </div>
+
+              <div className="h-[305px] w-full">
+                {mounted ? (
+                  <ResponsiveContainer width="100%" height={305}>
+                    <BarChart
+                      data={snapshot.barChart.items}
+                      margin={{ top: 10, right: 8, left: -14, bottom: 32 }}
+                    >
+                      <XAxis
+                        dataKey="label"
+                        stroke="rgba(255,255,255,0.52)"
+                        fontSize={10.5}
+                        tickLine={false}
+                        axisLine={{ stroke: "rgba(255,255,255,0.12)" }}
+                        interval={0}
+                        angle={-18}
+                        textAnchor="end"
+                      />
+                      <YAxis
+                        stroke="rgba(255,255,255,0.52)"
+                        fontSize={10.5}
+                        tickLine={false}
+                        axisLine={false}
+                        tickFormatter={(val: number) =>
+                          barMetricMode === "rate"
+                            ? `${val}%`
+                            : val >= 1000
+                            ? `${(val / 1000).toFixed(0)}k`
+                            : String(val)
+                        }
+                      />
+                      <Tooltip
+                        cursor={{ fill: "rgba(42, 233, 201, 0.08)" }}
+                        content={({ active, payload }) => {
+                          if (active && payload && payload.length) {
+                            const row = payload[0].payload;
+                            return (
+                              <div className="rounded-xl p-3 shadow-2xl text-white text-xs bg-[#04141a] border border-[#2ae9c9]/35">
+                                <p className="font-semibold text-white mb-1">
+                                  {row.label}
+                                </p>
+                                <p className="text-[#2ae9c9] tabular-nums">
+                                  {snapshot.barChart.primaryMetricLabel}:{" "}
+                                  <strong>
+                                    {row.primaryValue.toLocaleString("en-US")}
+                                  </strong>{" "}
+                                  · <strong>{row.secondaryLabel}</strong>
+                                </p>
+                                <p className="text-white/70 mt-0.5 tabular-nums">
+                                  Pipeline:{" "}
+                                  <strong>{row.revenueFormatted}</strong> (
+                                  {row.conversions.toLocaleString("en-US")}{" "}
+                                  leads)
+                                </p>
+                              </div>
+                            );
+                          }
+                          return null;
+                        }}
+                      />
+                      <Bar
+                        dataKey={
+                          barMetricMode === "primary"
+                            ? "primaryValue"
+                            : "secondaryRate"
+                        }
+                        radius={[10, 10, 4, 4]}
+                        onClick={() =>
+                          router.push(snapshot.hero.secondaryCtaHref)
+                        }
+                        className="cursor-pointer"
+                      >
+                        {snapshot.barChart.items.map((entry) => (
+                          <Cell key={entry.id} fill={entry.color} />
+                        ))}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <div className="h-[305px] flex items-center justify-center text-sm text-white/55">
+                    Loading channel telemetry...
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
 
-          <div className="an-chart-container">
-            {mounted ? (
-              <ResponsiveContainer width="100%" height={290}>
-                <BarChart
-                  data={data.performanceByType}
-                  margin={{ top: 10, right: 12, left: -18, bottom: 28 }}
+          {/* Column 2 (Middle): Mint Hero Card + 2 Dark KPI Bars + Container-Responsive Donut */}
+          <div className="flex flex-col gap-4 min-w-0">
+            {/* Hero KPI Card (overlapping dark/light boundary) */}
+            <div
+              data-testid="kpi-channel-hero"
+              className="relative overflow-hidden rounded-[22px] p-6 flex flex-col justify-between min-h-[228px] text-[#022228] shadow-[0_18px_38px_-10px_rgba(9,35,45,0.34),0_6px_16px_-4px_rgba(9,35,45,0.18),inset_0_1px_0_rgba(255,255,255,0.4)]"
+              style={{
+                background:
+                  "linear-gradient(135deg, #2ae9c9 0%, #6ef3b8 54%, #c4f88c 100%)",
+              }}
+            >
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -right-10 -bottom-10 h-44 w-44 rounded-[36px] rotate-12 bg-[#022228]/[0.07]"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute right-6 top-6 h-24 w-24 rounded-full bg-white/25 blur-2xl"
+              />
+
+              <div className="relative z-10">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold tracking-tight text-[#022228]/80">
+                    {channel === "website" ? (
+                      <Globe className="w-4 h-4 text-[#022228]" />
+                    ) : (
+                      <Share2 className="w-4 h-4 text-[#022228]" />
+                    )}
+                    {snapshot.hero.label}
+                  </span>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#022228]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#022228] tabular-nums">
+                    <ArrowUpRight className="w-3 h-3" />+
+                    {snapshot.hero.deltaPct}%
+                  </span>
+                </div>
+
+                <div className="mt-2.5 flex flex-wrap items-baseline gap-2">
+                  <strong className="text-[36px] sm:text-[40px] font-bold tracking-tight leading-none tabular-nums">
+                    {snapshot.hero.primaryFormatted}
+                  </strong>
+                  <span className="text-[14px] font-bold text-[#022228]/70 tabular-nums">
+                    ({snapshot.hero.secondaryBadge})
+                  </span>
+                </div>
+
+                <p className="mt-2 text-[12px] font-medium text-[#022228]/75">
+                  {snapshot.hero.subtext}
+                </p>
+              </div>
+
+              <div className="relative z-10 mt-5 flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={handleSimulatePulse}
+                  data-testid="analytics-simulate-pulse-btn"
+                  className="inline-flex items-center gap-2 rounded-full bg-[#022228] px-4 py-2.5 text-[12px] font-semibold text-white shadow-sm hover:bg-[#07343d] transition-colors cursor-pointer"
                 >
-                  <XAxis
-                    dataKey="typeLabel"
-                    stroke="var(--an-axis-stroke)"
-                    fontSize={11}
-                    tickLine={false}
-                    interval={0}
-                    angle={-15}
-                    textAnchor="end"
-                  />
-                  <YAxis
-                    stroke="var(--an-axis-stroke)"
-                    fontSize={11}
-                    tickLine={false}
-                  />
-                  <Tooltip
-                    cursor={{ fill: "rgba(20, 184, 166, 0.08)" }}
-                    content={({ active, payload }) => {
-                      if (active && payload && payload.length) {
-                        const row = payload[0].payload;
+                  <Activity className="w-3.5 h-3.5 text-[#2ae9c9]" />
+                  <span>{snapshot.hero.simulateLabel}</span>
+                </button>
+                <Link
+                  href={snapshot.hero.secondaryCtaHref}
+                  data-testid="analytics-secondary-cta-btn"
+                  className="inline-flex items-center gap-2 rounded-full bg-white/95 px-4 py-2.5 text-[12px] font-semibold text-[#022228] shadow-sm hover:bg-white transition-colors"
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-[#0f766e]" />
+                  <span>{snapshot.hero.secondaryCtaLabel}</span>
+                </Link>
+              </div>
+            </div>
+
+            {/* 2 Stacked Horizontal Dark KPI Bars */}
+            <div className="flex flex-col gap-2.5">
+              {/* Bar 1: Attributed Pipeline */}
+              <div
+                data-testid="kpi-channel-pipeline"
+                className="rounded-[14px] border border-[#294f5d]/40 bg-[#09232d] px-5 py-3.5 flex items-center justify-between gap-4 shadow-[var(--exec-dark-card-shadow)] hover:border-[#2ae9c9]/40 transition-colors"
+              >
+                <div className="min-w-0 flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+                  <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-white/65">
+                    <Zap className="w-3.5 h-3.5 text-[#b8f78e] shrink-0" />
+                    {snapshot.bar1.label}
+                  </span>
+                  <strong className="text-[22px] font-bold text-white leading-none tabular-nums">
+                    {snapshot.bar1.valueFormatted}
+                  </strong>
+                  <span className="text-[11px] text-white/45 truncate">
+                    {snapshot.bar1.subtext}
+                  </span>
+                </div>
+                <span className="inline-flex items-center rounded-full bg-[#b8f78e] px-2.5 py-0.5 text-[11px] font-bold text-[#022228] tabular-nums shrink-0">
+                  +{snapshot.bar1.deltaPct}%
+                </span>
+              </div>
+
+              {/* Bar 2: Efficiency + Engagement Split */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-white/10 rounded-[14px] border border-[#294f5d]/40 bg-[#09232d] shadow-[var(--exec-dark-card-shadow)] overflow-hidden">
+                <div
+                  data-testid="kpi-channel-efficiency"
+                  className="px-4 py-3 flex items-center justify-between gap-2 hover:bg-white/[0.03] transition-colors"
+                >
+                  <div className="min-w-0">
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-white/65">
+                      <TrendingUp className="w-3.5 h-3.5 text-[#b8f78e] shrink-0" />
+                      {snapshot.bar2Left.label}
+                    </span>
+                    <div className="mt-1 flex items-baseline gap-1.5">
+                      <strong className="text-[19px] font-bold text-white leading-none tabular-nums">
+                        {snapshot.bar2Left.valueFormatted}
+                      </strong>
+                      <span className="text-[11px] font-medium text-white/55 tabular-nums truncate">
+                        ({snapshot.bar2Left.subValue})
+                      </span>
+                    </div>
+                  </div>
+                  <span className="inline-flex items-center rounded-full bg-[#b8f78e] px-2 py-0.5 text-[10.5px] font-bold text-[#022228] tabular-nums shrink-0">
+                    +{snapshot.bar2Left.deltaPct}%
+                  </span>
+                </div>
+
+                <div
+                  data-testid="kpi-channel-engagement"
+                  className="px-4 py-3 flex items-center justify-between gap-2 hover:bg-white/[0.03] transition-colors"
+                >
+                  <div className="min-w-0">
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-white/65">
+                      <MousePointerClick className="w-3.5 h-3.5 text-[#2ae9c9] shrink-0" />
+                      {snapshot.bar2Right.label}
+                    </span>
+                    <div className="mt-1 flex flex-wrap items-baseline gap-1.5">
+                      <strong className="text-[19px] font-bold text-white leading-none tabular-nums">
+                        {snapshot.bar2Right.valueFormatted}
+                      </strong>
+                      <span className="text-[11px] font-medium text-[#2ae9c9] tabular-nums truncate">
+                        {snapshot.bar2Right.subValue}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Container-Responsive Donut Breakdown Card (matches SourceSplitDonutCard) */}
+            <div
+              className="@container rounded-[22px] border border-[#294f5d]/35 bg-[#09232d] p-5 sm:p-6 flex flex-col justify-between shadow-[var(--exec-dark-card-shadow)]"
+              data-testid="chart-channel-mix"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h3 className="text-[16px] sm:text-[17px] font-semibold text-white leading-tight">
+                    {snapshot.donut.title}
+                  </h3>
+                  <p className="text-[12px] text-white/55 mt-0.5">
+                    {snapshot.donut.subtitle}
+                  </p>
+                </div>
+                <span className="rounded-full border border-white/15 bg-white/[0.06] px-3 py-1 text-[11px] font-semibold text-white/80 shrink-0 uppercase">
+                  {dateRange}
+                </span>
+              </div>
+
+              <div className="mt-5 flex-1 grid grid-cols-1 @[400px]:grid-cols-[minmax(160px,42%)_1fr] items-center gap-5 @[480px]:gap-7">
+                {/* Fluid SVG Donut */}
+                <div className="relative mx-auto w-[clamp(160px,38cqi,224px)] aspect-square shrink-0">
+                  <svg viewBox="0 0 128 128" className="h-full w-full -rotate-90">
+                    <circle
+                      cx="64"
+                      cy="64"
+                      r={donutRadius}
+                      fill="transparent"
+                      stroke="rgba(255,255,255,0.08)"
+                      strokeWidth="15"
+                    />
+                    {donutSegmentsWithOffsets.map(
+                      ({ segment, dashLength, offset }) => {
+                        const isDimmed =
+                          hoveredDonutId !== null &&
+                          hoveredDonutId !== segment.id;
                         return (
-                          <div
-                            className="rounded-xl p-3 shadow-xl text-white text-xs"
-                            style={{
-                              background: "var(--an-tooltip-bg)",
-                              border: "1px solid var(--an-tooltip-border)",
-                            }}
-                          >
-                            <p className="font-semibold text-white mb-1">
-                              {row.typeLabel}
-                            </p>
-                            <p className="text-[#2ae9c9]">
-                              Open: <strong>{row.openRatePct}%</strong> · Click:{" "}
-                              <strong>{row.clickRatePct}%</strong>
-                            </p>
-                            <p className="text-slate-300 mt-0.5">
-                              Revenue: <strong>{row.revenueFormatted}</strong> (
-                              {row.enrolled} enrolled)
-                            </p>
-                          </div>
+                          <circle
+                            key={segment.id}
+                            cx="64"
+                            cy="64"
+                            r={donutRadius}
+                            fill="transparent"
+                            stroke={segment.color}
+                            strokeWidth={
+                              hoveredDonutId === segment.id ? "17" : "15"
+                            }
+                            strokeDasharray={`${Math.max(
+                              2,
+                              dashLength - 2.5
+                            )} ${donutCircumference}`}
+                            strokeDashoffset={-offset}
+                            strokeLinecap="round"
+                            onMouseEnter={() => setHoveredDonutId(segment.id)}
+                            onMouseLeave={() => setHoveredDonutId(null)}
+                            className="cursor-pointer transition-all duration-200"
+                            style={{ opacity: isDimmed ? 0.35 : 1 }}
+                          />
                         );
                       }
-                      return null;
-                    }}
-                  />
-                  <Bar
-                    dataKey={
-                      metricFocus === "open_rate"
-                        ? "openRatePct"
-                        : "conversionRatePct"
-                    }
-                    radius={[7, 7, 0, 0]}
-                    onClick={() => router.push("/email-automation")}
-                    className="cursor-pointer"
-                  >
-                    {data.performanceByType.map((entry, index) => (
-                      <Cell key={`type-cell-${index}`} fill={entry.color} />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            ) : (
-              <div className="h-[290px] flex items-center justify-center text-sm opacity-60">
-                Loading email automation metrics...
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* AI Tone / Vibe Conversion Donut Chart */}
-        <div className="an-chart-card" data-testid="chart-ai-tone-breakdown">
-          <div className="an-chart-card-header">
-            <div>
-              <h3>AI Message Tone &amp; Vibe Telemetry</h3>
-              <p>Engagement &amp; conversion share by AI-calibrated tone</p>
-            </div>
-            <Bot className="w-4 h-4 text-[#14b8a6]" />
-          </div>
-
-          <div className="relative flex items-center justify-center h-[230px]">
-            {mounted ? (
-              <>
-                <ResponsiveContainer width="100%" height={225}>
-                  <PieChart>
-                    <Tooltip
-                      content={({ active, payload }) => {
-                        if (active && payload && payload.length) {
-                          const row = payload[0].payload;
-                          return (
-                            <div
-                              className="rounded-xl p-3 shadow-xl text-white text-xs"
-                              style={{
-                                background: "var(--an-tooltip-bg)",
-                                border: "1px solid var(--an-tooltip-border)",
-                              }}
-                            >
-                              <p className="font-semibold text-white">
-                                {row.toneLabel}
-                              </p>
-                              <p style={{ color: row.color }}>
-                                {row.sent.toLocaleString()} sent ·{" "}
-                                {row.openRatePct}% open · {row.replyRatePct}%
-                                reply
-                              </p>
-                            </div>
-                          );
-                        }
-                        return null;
-                      }}
-                    />
-                    <Pie
-                      data={data.performanceByTone}
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={62}
-                      outerRadius={92}
-                      paddingAngle={3}
-                      dataKey="sent"
-                      nameKey="toneLabel"
-                      onClick={() => router.push("/email-automation")}
-                      className="cursor-pointer"
-                    >
-                      {data.performanceByTone.map((entry, index) => (
-                        <Cell key={`tone-cell-${index}`} fill={entry.color} />
-                      ))}
-                    </Pie>
-                  </PieChart>
-                </ResponsiveContainer>
-
-                <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                  <span className="an-donut-center-value">
-                    {dynamicPerf.totalSentFormatted}
-                  </span>
-                  <span className="an-donut-center-label">AI Emails Sent</span>
-                </div>
-              </>
-            ) : (
-              <div className="h-full flex items-center justify-center text-sm opacity-60">
-                Loading AI tone distribution...
-              </div>
-            )}
-          </div>
-
-          <div className="an-legend-list">
-            {data.performanceByTone.map((item) => (
-              <div
-                key={item.toneId}
-                className="an-legend-item"
-                onClick={() =>
-                  router.push(`/email-automation?tone=${item.toneId}`)
-                }
-                title={`Inspect ${item.toneLabel} workflows`}
-              >
-                <div className="flex items-center min-w-0">
-                  <div
-                    className="an-legend-color"
-                    style={{ backgroundColor: item.color }}
-                  />
-                  <span className="an-legend-name truncate">
-                    {item.toneLabel}
-                  </span>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <span className="an-legend-count">{item.openRatePct}% open</span>
-                  <span className="an-legend-pct">{item.replyRatePct}% reply</span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Sequence Step Drop-Off & Deliverability Funnel (Sent -> Delivered -> Opened -> Link Clicks -> Converted) */}
-      <div className="an-chart-card mb-6" data-testid="email-sequence-funnel">
-        <div className="an-chart-card-header">
-          <div>
-            <h3>Email Automation Delivery &amp; Link Performance Funnel</h3>
-            <p>
-              End-to-end progression from Sent to Delivered, Opened, Link Performance (Clicks), and Deal Conversion
-            </p>
-          </div>
-          <span className="an-pill-hint">
-            Smart Lead + CRM + Customers Unified Telemetry
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-3.5 mt-2">
-          {dynamicFunnel.map((stage, idx) => {
-            const themes = [
-              "an-method-card-teal",
-              "an-method-card-sky",
-              "an-method-card-violet",
-              "an-method-card-rose",
-              "an-method-card-teal",
-            ];
-            return (
-              <div
-                key={stage.stage}
-                className={`an-method-card ${themes[idx % themes.length]}`}
-              >
-                <div>
-                  <div className="flex items-center justify-between">
-                    <span className="an-method-title">{stage.stage}</span>
-                    <span className="an-method-pct">{stage.percentage}%</span>
-                  </div>
-                  <div className="an-method-track">
-                    <div
-                      className="an-method-fill"
-                      style={{ width: `${stage.percentage}%` }}
-                    />
-                  </div>
-                </div>
-                <div className="an-method-footer">
-                  <span>
-                    <strong>{stage.count.toLocaleString("en-US")}</strong>{" "}
-                    emails
-                  </span>
-                </div>
-                <p className="an-method-note mt-1">
-                  {stage.dropOffNote}
-                </p>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Ticket 7: Link Performance (Clicks) Breakdown Table */}
-      <div
-        className="an-chart-card mb-6"
-        data-testid="analytics-link-performance-card"
-      >
-        <div className="an-chart-card-header">
-          <div>
-            <h3>Tracked Link Performance (Clicks)</h3>
-            <p>
-              Real-time click-through telemetry across all automated sequence CTAs, playbooks, and booking links
-            </p>
-          </div>
-          <span className="an-pill-hint">
-            {dynamicPerf.totalClickedFormatted} Total Clicks ({dynamicPerf.clickRatePct}% CTR)
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-2">
-          {dynamicPerf.allTrackedLinks.map((lnk) => (
-            <div
-              key={lnk.id}
-              className="p-3.5 rounded-2xl border border-[#477893]/30 bg-white/[0.04] hover:bg-white/[0.07] hover:border-[#2ae9c9]/40 transition-colors flex items-center justify-between gap-3"
-            >
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <Link2 className="w-3.5 h-3.5 text-[#2ae9c9] shrink-0" />
-                  <span className="text-xs font-bold text-white truncate">
-                    {lnk.label}
-                  </span>
-                </div>
-                <p className="text-[11px] text-white/55 truncate mt-0.5">
-                  {lnk.url}
-                </p>
-              </div>
-              <div className="text-right shrink-0 tabular-nums">
-                <span className="block text-xs font-extrabold text-white">
-                  {lnk.clicks.toLocaleString("en-US")} clicks
-                </span>
-                <span className="block text-[10.5px] font-semibold text-[#2ae9c9]">
-                  {lnk.uniqueClicks.toLocaleString("en-US")} unique · {lnk.ctrPct}% CTR
-                </span>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Dedicated Email Automation Workflow Performance Report Table */}
-      <div
-        className="an-chart-card an-chart-card-light"
-        data-testid="email-automation-reports-table"
-      >
-        <div className="an-chart-card-header">
-          <div>
-            <h3>Dedicated Email Automation Workflow Reports</h3>
-            <p>
-              Granular sequence report by Business Engine, Trigger event, and Smart Lead transmission cohort
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <select
-              aria-label="Filter email reports by engine"
-              value={engineFilter}
-              onChange={(e) => setEngineFilter(e.target.value)}
-              className="an-select"
-            >
-              <option value="All engines">All Engines</option>
-              <option value="B2B Market Entry">B2B Market Entry</option>
-              <option value="Membership">Membership</option>
-              <option value="Paid Programmes">Paid Programmes</option>
-            </select>
-          </div>
-        </div>
-
-        <div className="overflow-x-auto mt-2">
-          <table className="w-full min-w-[780px] border-collapse text-left text-xs">
-            <thead>
-              <tr className="border-b border-slate-200/80 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                <th className="py-3 px-2.5">WORKFLOW REPORT</th>
-                <th className="py-3 px-2.5">ENGINE</th>
-                <th className="py-3 px-2.5">SOURCE</th>
-                <th className="py-3 px-2.5 text-right">SENT</th>
-                <th className="py-3 px-2.5 text-right">DELIVERED</th>
-                <th className="py-3 px-2.5 text-right">OPENED</th>
-                <th className="py-3 px-2.5 text-right">LINK CLICKS</th>
-                <th className="py-3 px-2.5 text-right">REPLY RATE</th>
-                <th className="py-3 px-2.5 text-right">REVENUE</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {filteredWorkflows.map((wf) => (
-                <tr
-                  key={wf.id}
-                  onClick={() => router.push("/email-automation")}
-                  className="hover:bg-slate-50/80 cursor-pointer transition-colors"
-                >
-                  <td className="py-3 px-2.5 font-bold text-[#070b16]">
-                    {wf.name}
-                  </td>
-                  <td className="py-3 px-2.5 text-slate-600">{wf.engine}</td>
-                  <td className="py-3 px-2.5">
-                    <span className="px-2 py-0.5 rounded-full bg-slate-100 text-[11px] font-semibold text-slate-700">
-                      {wf.sourceModule}
+                    )}
+                  </svg>
+                  <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-3">
+                    <span className="text-[clamp(10px,2.2cqi,12px)] font-medium text-white/60 truncate max-w-full">
+                      {activeDonutSegment
+                        ? activeDonutSegment.name
+                        : snapshot.donut.centerLabel}
                     </span>
-                  </td>
-                  <td className="py-3 px-2.5 text-right font-semibold tabular-nums">
-                    {wf.sentCount.toLocaleString("en-US")}
-                  </td>
-                  <td className="py-3 px-2.5 text-right text-emerald-700 font-semibold tabular-nums">
-                    {(wf.deliveredCount ?? Math.round(wf.sentCount * 0.99)).toLocaleString("en-US")} ({wf.deliveredRatePct}%)
-                  </td>
-                  <td className="py-3 px-2.5 text-right font-bold text-[#070b16] tabular-nums">
-                    {(wf.openedCount ?? Math.round(wf.sentCount * (wf.openRatePct / 100))).toLocaleString("en-US")} ({wf.openRatePct}%)
-                  </td>
-                  <td className="py-3 px-2.5 text-right font-semibold text-[#0d9488] tabular-nums">
-                    {(wf.clickedCount ?? Math.round(wf.sentCount * (wf.clickRatePct / 100))).toLocaleString("en-US")} ({wf.clickRatePct}%)
-                  </td>
-                  <td className="py-3 px-2.5 text-right font-semibold text-[#6d28d9] tabular-nums">
-                    {wf.replyRatePct}%
-                  </td>
-                  <td className="py-3 px-2.5 text-right font-bold text-[#15803d] tabular-nums">
-                    {wf.revenueFormatted}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                    <span className="mt-0.5 text-[clamp(22px,5cqi,28px)] font-bold text-white tabular-nums leading-none">
+                      {activeDonutSegment
+                        ? `${activeDonutSegment.percentage}%`
+                        : snapshot.donut.totalFormatted}
+                    </span>
+                    {activeDonutSegment && (
+                      <span className="mt-1 text-[10.5px] font-semibold text-[#2ae9c9] tabular-nums">
+                        {activeDonutSegment.highlightMetric}
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {/* Full-Width Channel / Format Rows */}
+                <div className="flex flex-col justify-center gap-2.5 w-full min-w-0">
+                  {snapshot.donut.segments.map((seg) => {
+                    const isActive = hoveredDonutId === seg.id;
+                    return (
+                      <div
+                        key={seg.id}
+                        onMouseEnter={() => setHoveredDonutId(seg.id)}
+                        onMouseLeave={() => setHoveredDonutId(null)}
+                        className={`rounded-xl px-3 py-2 border transition-all cursor-default ${
+                          isActive
+                            ? "bg-white/[0.09] border-white/20"
+                            : "bg-white/[0.035] border-white/[0.05] hover:bg-white/[0.06]"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span
+                              className="h-3 w-1.5 rounded-full shrink-0"
+                              style={{ backgroundColor: seg.color }}
+                            />
+                            <span className="text-[clamp(12px,2.4cqi,13.5px)] font-medium text-white/85 truncate">
+                              {seg.name}
+                            </span>
+                          </div>
+                          <div className="flex items-baseline gap-2 shrink-0 tabular-nums">
+                            <span className="text-[11px] text-[#2ae9c9]/80 hidden @[460px]:inline">
+                              {seg.highlightMetric}
+                            </span>
+                            <span className="text-[clamp(13px,2.7cqi,14.5px)] font-bold text-white">
+                              {seg.percentage}%
+                            </span>
+                          </div>
+                        </div>
+                        <div className="mt-1.5 h-1.5 w-full rounded-full bg-white/[0.08] overflow-hidden">
+                          <div
+                            className="h-full rounded-full transition-all duration-300"
+                            style={{
+                              width: `${Math.max(4, seg.percentage)}%`,
+                              backgroundColor: seg.color,
+                            }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Column 3 (Right): Crisp White Rail (overlapping dark/light band) */}
+          <aside className="rounded-[22px] border border-[#09232d]/[0.08] bg-white p-5 flex flex-col gap-6 text-[#09232d] shadow-[var(--exec-light-card-shadow)]">
+            {/* Top: 5-Stage Channel Conversion Funnel */}
+            <div data-testid="channel-conversion-funnel">
+              <div className="flex items-center justify-between gap-2 mb-3.5">
+                <div>
+                  <h3 className="text-[15px] font-bold text-[#09232d]">
+                    {snapshot.funnel.title}
+                  </h3>
+                  <p className="text-[11px] text-[#475569] mt-0.5">
+                    {snapshot.funnel.subtitle}
+                  </p>
+                </div>
+                <span className="rounded-full bg-[#09232d] px-2.5 py-0.5 text-[10px] font-bold text-[#2ae9c9] shrink-0">
+                  Live
+                </span>
+              </div>
+
+              <div className="space-y-2.5">
+                {snapshot.funnel.stages.map((stage, idx) => {
+                  const theme = FUNNEL_THEMES[idx % FUNNEL_THEMES.length];
+                  return (
+                    <div
+                      key={stage.id}
+                      className="rounded-2xl border px-3.5 py-2.5 transition-transform duration-150 hover:-translate-y-0.5"
+                      style={{
+                        background: theme.bg,
+                        borderColor: theme.border,
+                      }}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[12px] font-bold text-[#09232d] truncate">
+                          {stage.stage}
+                        </span>
+                        <span
+                          className="rounded-full px-2 py-0.5 text-[10.5px] font-bold tabular-nums shrink-0"
+                          style={{
+                            backgroundColor: theme.pillBg,
+                            color: theme.accent,
+                          }}
+                        >
+                          {stage.percentage}%
+                        </span>
+                      </div>
+
+                      <div className="mt-2 h-1.5 w-full rounded-full bg-white/70 overflow-hidden">
+                        <div
+                          className="h-full rounded-full transition-all duration-500"
+                          style={{
+                            width: `${Math.max(4, Math.min(100, stage.percentage))}%`,
+                            backgroundColor: theme.accent,
+                          }}
+                        />
+                      </div>
+
+                      <div className="mt-1.5 flex items-center justify-between gap-2 text-[10.5px]">
+                        <span className="text-[#334155] truncate">
+                          {stage.note}
+                        </span>
+                        <span className="font-bold text-[#09232d] tabular-nums shrink-0">
+                          {stage.count.toLocaleString("en-US")}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Bottom: Tracked CTAs / Social Campaigns */}
+            <div
+              data-testid="analytics-tracked-assets-card"
+              className="flex flex-col flex-1"
+            >
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <div>
+                  <h3 className="text-[15px] font-bold text-[#09232d]">
+                    {snapshot.trackedAssets.title}
+                  </h3>
+                  <p className="text-[11px] text-[#475569]">
+                    {snapshot.trackedAssets.subtitle}
+                  </p>
+                </div>
+                <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#09232d]/[0.07] text-[#0f766e] shrink-0">
+                  <Link2 className="w-3.5 h-3.5" />
+                </span>
+              </div>
+
+              <div className="space-y-2 overflow-y-auto pr-0.5">
+                {snapshot.trackedAssets.items.map((item) => (
+                  <div
+                    key={item.id}
+                    className="rounded-2xl bg-[#f4f7f8] border border-[#09232d]/[0.07] px-3.5 py-2.5 hover:bg-[#e8f1f3] hover:border-[#0d9488]/35 transition-all flex items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <Link2 className="w-3.5 h-3.5 text-[#0f766e] shrink-0" />
+                        <span className="text-[12px] font-semibold text-[#09232d] truncate">
+                          {item.label}
+                        </span>
+                      </div>
+                      <p className="text-[10.5px] text-[#64748b] truncate mt-0.5">
+                        {item.target}
+                      </p>
+                    </div>
+                    <div className="text-right shrink-0 tabular-nums">
+                      <span className="block text-[12px] font-bold text-[#09232d]">
+                        {item.clicks.toLocaleString("en-US")} clicks
+                      </span>
+                      <span className="block text-[10px] font-semibold text-[#0f766e]">
+                        {item.secondaryCount.toLocaleString("en-US")}{" "}
+                        {item.secondaryLabel} · {item.ctrPct}% CTR
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </aside>
         </div>
-      </div>
+
+        {/* Full-Width Below-the-Fold Elevated White Card: Granular Channel Report Table */}
+        <div
+          className="rounded-[22px] border border-[#09232d]/[0.08] bg-white p-5 sm:p-6 text-[#09232d] shadow-[var(--exec-light-card-shadow)]"
+          data-testid="channel-analytics-report-table"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <div>
+              <h3 className="text-[16px] sm:text-[17px] font-bold text-[#09232d]">
+                {snapshot.reportTable.title}
+              </h3>
+              <p className="text-[12px] text-[#475569] mt-0.5">
+                {snapshot.reportTable.subtitle}
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <select
+                aria-label={snapshot.reportTable.filterLabel}
+                value={groupFilter}
+                onChange={(e) => setGroupFilter(e.target.value)}
+                className="rounded-full border border-[#09232d]/15 bg-[#f8fafb] px-4 py-2 text-[12px] font-semibold text-[#09232d] outline-none cursor-pointer hover:border-[#0d9488]/50 focus:border-[#0d9488] transition-colors"
+              >
+                {snapshot.reportTable.filterOptions.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[780px] border-collapse text-left text-xs">
+              <thead>
+                <tr className="border-b border-[#09232d]/10 text-[10.5px] font-bold uppercase tracking-wider text-[#64748b]">
+                  {snapshot.reportTable.columns.map((col, idx) => (
+                    <th
+                      key={col}
+                      className={`py-3 px-3 ${idx >= 3 ? "text-right" : ""}`}
+                    >
+                      {col}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#09232d]/[0.06]">
+                {filteredRows.map((row) => (
+                  <tr
+                    key={row.id}
+                    onClick={() => router.push(snapshot.hero.secondaryCtaHref)}
+                    className="hover:bg-[#f4f7f8] cursor-pointer transition-colors"
+                  >
+                    <td className="py-3.5 px-3 font-bold text-[#09232d]">
+                      {row.name}
+                    </td>
+                    <td className="py-3.5 px-3 text-[#09232d] font-medium">
+                      <div className="inline-flex items-center gap-2.5">
+                        <GroupBrandIcon group={row.group} />
+                        <span>{row.group}</span>
+                      </div>
+                    </td>
+                    <td className="py-3.5 px-3">
+                      <span className="inline-flex items-center rounded-full bg-[#09232d]/[0.06] px-2.5 py-0.5 text-[11px] font-semibold text-[#09232d]">
+                        {row.tag}
+                      </span>
+                    </td>
+                    <td className="py-3.5 px-3 text-right font-semibold text-[#09232d] tabular-nums">
+                      {row.volume.toLocaleString("en-US")}
+                    </td>
+                    <td className="py-3.5 px-3 text-right text-[#0f766e] font-semibold tabular-nums">
+                      {row.metricA}
+                    </td>
+                    <td className="py-3.5 px-3 text-right font-semibold text-[#475569] tabular-nums">
+                      {row.metricB}
+                    </td>
+                    <td className="py-3.5 px-3 text-right font-semibold text-[#0d9488] tabular-nums">
+                      {row.clicks.toLocaleString("en-US")}
+                    </td>
+                    <td className="py-3.5 px-3 text-right font-semibold text-[#6d28d9] tabular-nums">
+                      {row.ratePct}%
+                    </td>
+                    <td className="py-3.5 px-3 text-right font-bold text-[#15803d] tabular-nums">
+                      {row.revenueFormatted}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
       </div>
     </div>
   );

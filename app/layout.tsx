@@ -28,11 +28,11 @@ export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [
-      { url: "/icon?v=3", type: "image/png" },
-      { url: "/favicon.ico?v=3", sizes: "any" },
+      { url: "/icon?v=4", type: "image/png" },
+      { url: "/favicon.ico?v=4", sizes: "any" },
     ],
-    shortcut: "/brand/p23-africa-mark-v2.png",
-    apple: "/icons/apple-touch-icon.png",
+    shortcut: "/icon?v=4",
+    apple: "/apple-icon?v=4",
   },
   appleWebApp: {
     capable: true,

@@ -1,3 +1,4 @@
+import "./legacy.css";
 import type { Metadata } from "next";
 import { LegacyAccessGate } from "@/components/legacy/legacy-access";
 import { LegacySubNav } from "@/components/legacy/legacy-sub-nav";
@@ -8,12 +9,10 @@ export const metadata: Metadata = {
 
 export default function LegacyLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="se-workspace min-h-screen flex flex-col">
+    <div className="legacy-workspace min-h-[calc(100vh-76px)]">
       <LegacyAccessGate>
         <LegacySubNav />
-        <div className="flex-1 p-4 md:p-6 lg:p-8">
-          <div className="max-w-350 mx-auto flex flex-col gap-5">{children}</div>
-        </div>
+        <div className="legacy-content flex flex-col gap-4 md:gap-5">{children}</div>
       </LegacyAccessGate>
     </div>
   );
