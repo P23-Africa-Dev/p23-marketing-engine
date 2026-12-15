@@ -11,7 +11,7 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 
-const schema = z
+export const changePasswordSchema = z
   .object({
     current_password: z.string().min(1, "Enter your current password."),
     password: z
@@ -26,12 +26,13 @@ const schema = z
     message: "Password confirmation does not match.",
   });
 
-type Values = z.infer<typeof schema>;
+export type ChangePasswordValues = z.infer<typeof changePasswordSchema>;
+type Values = ChangePasswordValues;
 
 export default function SetNewPasswordForm() {
   const [loading, setLoading] = useState(false);
   const { register, handleSubmit, reset, formState: { errors } } = useForm<Values>({
-    resolver: zodResolver(schema),
+    resolver: zodResolver(changePasswordSchema),
   });
 
   async function onSubmit(values: Values) {

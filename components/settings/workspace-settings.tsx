@@ -1,50 +1,66 @@
 "use client";
 
-import SetNewPasswordForm from "@/components/forms/set-new-password-form";
-import Button from "@/components/ui/button";
-import Input from "@/components/ui/input";
-import {
-  fetchSalesEngineAccount,
-  inviteOrganizationMember,
-  listOrganizationInvitations,
-  listOrganizationMembers,
-  removeOrganizationMember,
-  resendOrganizationInvitation,
-  revokeOrganizationInvitation,
-  SalesEngineAuthError,
-  updateCurrentOrganization,
-  updateOrganizationMember,
-  updateSalesEngineProfile,
-  type SalesEngineAuthOrganization,
-} from "@/lib/api/sales-engine-native-auth";
-import { getAuthTokenFromDocument } from "@/lib/auth/session";
-import { resolveAvatarSrc } from "@/lib/avatar";
-import { getSalesEngineToken, setSalesEngineSession } from "@/lib/sales-engine/session";
-import { useAuthStore } from "@/store/auth";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState, type ComponentType, type ReactNode } from "react";
+import { Building2, KeyRound, Kanban, Mail, MessageCircle, User, Users, type LucideIcon } from "lucide-react";
 import { CrmSettingsPanel } from "@/components/settings/organization/crm-settings-panel";
+import { OrganizationPanel } from "@/components/settings/organization/organization-panel";
+import { TeamPanel } from "@/components/settings/organization/team-panel";
 import { WhatsAppSettingsPanel } from "@/components/settings/organization/whatsapp-settings-panel";
 import { EmailAccountsPanel } from "@/components/settings/personal/email-accounts-panel";
-import { toast } from "sonner";
-
-function tokenOrThrow() {
-  const token = getSalesEngineToken() ?? getAuthTokenFromDocument();
-  if (!token) throw new SalesEngineAuthError("Sign in again to manage settings.", 401);
-  return token;
-}
+import { PasswordPanel } from "@/components/settings/personal/password-panel";
+import { ProfilePanel } from "@/components/settings/personal/profile-panel";
+import { useSettingsAccess } from "@/hooks/use-settings-access";
+import { cn } from "@/lib/utils/sample";
 
 export type WorkspaceSettingsFocus = "email-accounts" | "crm" | "whatsapp";
 
-export default function WorkspaceSettings({ focusSection }: { focusSection?: WorkspaceSettingsFocus } = {}) {
+type SectionId = "profile" | "password" | "email-accounts" | "organisation" | "team" | "crm" | "whatsapp";
+
+type SectionDef = { id: SectionId; label: string; icon: LucideIcon; Panel: ComponentType };
+
+type GroupDef = { id: string; title: string; description: string; sections: SectionDef[] };
+
+const GROUPS: GroupDef[] = [
+  {
+    id: "account",
+    title: "Your account",
+    description: "Settings that apply only to you.",
+    sections: [
+      { id: "profile", label: "Profile", icon: User, Panel: ProfilePanel },
+      { id: "password", label: "Password", icon: KeyRound, Panel: PasswordPanel },
+      { id: "email-accounts", label: "Email accounts", icon: Mail, Panel: EmailAccountsPanel },
+    ],
+  },
+  {
+    id: "workspace",
+    title: "Workspace",
+    description: "Your organisation and the people in it.",
+    sections: [
+      { id: "organisation", label: "Organisation", icon: Building2, Panel: OrganizationPanel },
+      { id: "team", label: "Team", icon: Users, Panel: TeamPanel },
+    ],
+  },
+  {
+    id: "channels",
+    title: "CRM & channels",
+    description: "How leads are organised and how you reach them.",
+    sections: [
+      { id: "crm", label: "CRM", icon: Kanban, Panel: CrmSettingsPanel },
+      { id: "whatsapp", label: "WhatsApp", icon: MessageCircle, Panel: WhatsAppSettingsPanel },
+    ],
+  },
+];
+
+const anchorId = (id: string) => `settings-${id}`;
+
+/** Keeps a deep-linked section in view while the panels above it load and push it down. */
+function useFocusSection(focusSection?: string) {
   useEffect(() => {
     if (!focusSection) return;
-    // The panels above load their data after mount and push this one down,
-    // so keep it in view while the layout settles (a few seconds at most),
-    // and stop as soon as the person scrolls themselves.
+    // Stop as soon as the person scrolls themselves, and after a few seconds at most.
     let settled = false;
     const scroll = () => {
-      if (!settled) document.getElementById(`settings-${focusSection}`)?.scrollIntoView({ block: "start" });
+      if (!settled) document.getElementById(anchorId(focusSection))?.scrollIntoView({ block: "start" });
     };
     const stop = () => {
       settled = true;
@@ -62,178 +78,167 @@ export default function WorkspaceSettings({ focusSection }: { focusSection?: Wor
       events.forEach((name) => window.removeEventListener(name, stop));
     };
   }, [focusSection]);
+}
 
-  const queryClient = useQueryClient();
-  const setUser = useAuthStore((state) => state.setUser);
-  const account = useQuery({
-    queryKey: ["sales-engine-account"],
-    queryFn: () => fetchSalesEngineAccount(tokenOrThrow()),
-  });
-  const members = useQuery({
-    queryKey: ["sales-engine-members"],
-    queryFn: () => listOrganizationMembers(tokenOrThrow()),
-  });
-  const invitations = useQuery({
-    queryKey: ["sales-engine-invitations"],
-    queryFn: () => listOrganizationInvitations(tokenOrThrow()),
-  });
-  const [name, setName] = useState("");
-  const [orgName, setOrgName] = useState("");
-  const [inviteEmail, setInviteEmail] = useState("");
-  const [inviteRole, setInviteRole] = useState<"admin" | "member">("member");
+/** The section nearest the top of the viewport, for highlighting the nav. */
+function useActiveSection(ids: SectionId[], initial: SectionId) {
+  const [active, setActive] = useState<SectionId>(initial);
+  useEffect(() => {
+    if (typeof IntersectionObserver === "undefined") return;
+    const visible = new Set<string>();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const id = entry.target.id.replace("settings-", "");
+          if (entry.isIntersecting) visible.add(id);
+          else visible.delete(id);
+        }
+        const first = ids.find((id) => visible.has(id));
+        if (first) setActive(first);
+      },
+      { rootMargin: "-96px 0px -55% 0px" },
+    );
+    ids.forEach((id) => {
+      const element = document.getElementById(anchorId(id));
+      if (element) observer.observe(element);
+    });
+    return () => observer.disconnect();
+  }, [ids]);
+  return [active, setActive] as const;
+}
 
-  const refresh = () => {
-    void queryClient.invalidateQueries({ queryKey: ["sales-engine-account"] });
-    void queryClient.invalidateQueries({ queryKey: ["sales-engine-members"] });
-    void queryClient.invalidateQueries({ queryKey: ["sales-engine-invitations"] });
+function GroupHeading({ title, description }: { title: string; description: string }) {
+  return (
+    <div className="flex flex-col gap-0.5 px-1">
+      <h2 className="text-[11px] font-bold uppercase tracking-[0.14em] opacity-60">{title}</h2>
+      <p className="text-[13px] opacity-70">{description}</p>
+    </div>
+  );
+}
+
+function NavLink({
+  section,
+  active,
+  onSelect,
+  children,
+  className,
+}: {
+  section: SectionDef;
+  active: boolean;
+  onSelect: (id: SectionId) => void;
+  children?: ReactNode;
+  className: string;
+}) {
+  const Icon = section.icon;
+  return (
+    <a
+      href={`#${anchorId(section.id)}`}
+      aria-current={active ? "true" : undefined}
+      onClick={(event) => {
+        event.preventDefault();
+        onSelect(section.id);
+      }}
+      className={className}
+    >
+      <Icon size={15} className="shrink-0" />
+      {section.label}
+      {children}
+    </a>
+  );
+}
+
+export default function WorkspaceSettings({ focusSection }: { focusSection?: WorkspaceSettingsFocus } = {}) {
+  useFocusSection(focusSection);
+  const { companyId } = useSettingsAccess();
+
+  // The CRM panel needs a company; leave it out of the page and the nav without one.
+  const groups = useMemo(
+    () =>
+      GROUPS.map((group) => ({
+        ...group,
+        sections: group.sections.filter((section) => section.id !== "crm" || companyId != null),
+      })).filter((group) => group.sections.length > 0),
+    [companyId],
+  );
+  const sectionIds = useMemo(() => groups.flatMap((group) => group.sections.map((section) => section.id)), [groups]);
+  const [active, setActive] = useActiveSection(sectionIds, focusSection ?? "profile");
+
+  const select = (id: SectionId) => {
+    setActive(id);
+    document.getElementById(anchorId(id))?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
-  const profile = useMutation({
-    mutationFn: (file?: File) => updateSalesEngineProfile(tokenOrThrow(), { name: name || account.data?.user.name, avatar: file }),
-    onSuccess: (user) => {
-      setUser({ id: user.id, name: user.name, email: user.email, avatar: user.avatar_url ?? null, active_company: null });
-      toast.success("Profile saved.");
-      refresh();
-    },
-    onError: (error) => toast.error(error instanceof Error ? error.message : "Could not save the profile."),
-  });
-  const organization = useMutation({
-    mutationFn: () => updateCurrentOrganization(tokenOrThrow(), { name: orgName || account.data?.current_organization?.name }),
-    onSuccess: () => {
-      toast.success("Organisation saved.");
-      refresh();
-    },
-    onError: (error) => toast.error(error instanceof Error ? error.message : "Could not save the organisation."),
-  });
-  const invite = useMutation({
-    mutationFn: () => inviteOrganizationMember(tokenOrThrow(), { email: inviteEmail.trim(), role: inviteRole }),
-    onSuccess: () => {
-      setInviteEmail("");
-      toast.success("Invitation sent.");
-      refresh();
-    },
-    onError: (error) => toast.error(error instanceof Error ? error.message : "Could not send the invitation."),
-  });
-
-  function switchOrganization(org: SalesEngineAuthOrganization) {
-    const token = tokenOrThrow();
-    setSalesEngineSession(token, org.id);
-    toast.success(`Switched to ${org.name}.`);
-    window.location.reload();
-  }
-
-  const current = account.data?.current_organization;
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-8 px-4 py-8 text-[#0B1215]">
-      <header>
-        <h1 className="text-2xl font-semibold">Settings</h1>
-        <p className="text-sm text-gray-500">Profile, password, organisation, and the people in this workspace.</p>
+    <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
+      <header className="mb-6 px-1">
+        <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
+        <p className="mt-1 text-sm opacity-70">Manage your account, your workspace, and the channels it uses.</p>
       </header>
 
-      <div id="settings-email-accounts" className="scroll-mt-24">
-        <EmailAccountsPanel />
-      </div>
-
-      <div id="settings-crm" className="scroll-mt-24">
-        <CrmSettingsPanel />
-      </div>
-
-      <div id="settings-whatsapp" className="scroll-mt-24">
-        <WhatsAppSettingsPanel />
-      </div>
-
-      <section className="rounded-2xl border bg-white p-5">
-        <h2 className="mb-3 font-semibold">Profile</h2>
-        <div className="flex flex-col gap-3">
-          <img
-            src={resolveAvatarSrc(account.data?.user.avatar_url)}
-            alt="Profile photo"
-            width={64}
-            height={64}
-            className="size-16 rounded-full object-cover"
-          />
-          <Input defaultValue={account.data?.user.name ?? ""} placeholder="Name" onChange={(event) => setName(event.target.value)} />
-          <label className="text-xs text-gray-500">
-            Avatar
-            <input
-              className="mt-1 block text-sm"
-              type="file"
-              accept="image/*"
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                if (file) profile.mutate(file);
-              }}
+      {/* Small screens: one scrollable row of sections */}
+      <nav aria-label="Settings sections" className="-mx-4 mb-6 overflow-x-auto px-4 lg:hidden">
+        <div className="flex w-max gap-2">
+          {groups.flatMap((group) => group.sections).map((section) => (
+            <NavLink
+              key={section.id}
+              section={section}
+              active={active === section.id}
+              onSelect={select}
+              className={cn(
+                "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-2 text-[12px] font-semibold transition-colors",
+                active === section.id
+                  ? "border-transparent bg-[#2ae9c9] text-dash-dark"
+                  : "border-black/5 bg-white text-gray-700 hover:bg-gray-50",
+              )}
             />
-          </label>
-          <Button type="button" disabled={profile.isPending} onClick={() => profile.mutate(undefined)}>Save profile</Button>
+          ))}
         </div>
-      </section>
+      </nav>
 
-      <section className="rounded-2xl border bg-white p-5">
-        <h2 className="mb-3 font-semibold">Password</h2>
-        <SetNewPasswordForm />
-      </section>
-
-      <section className="rounded-2xl border bg-white p-5">
-        <h2 className="mb-3 font-semibold">Organisation</h2>
-        <div className="flex flex-col gap-3">
-          <Input defaultValue={current?.name ?? ""} placeholder="Organisation name" onChange={(event) => setOrgName(event.target.value)} />
-          <p className="text-xs text-gray-500">{current?.country ? `Country ${current.country}` : "Country is set during workspace setup."}</p>
-          <Button type="button" disabled={organization.isPending} onClick={() => organization.mutate()}>Save organisation</Button>
-          <div className="flex flex-wrap gap-2">
-            {(account.data?.organizations ?? []).map((org) => (
-              <button key={org.id} type="button" className="rounded-full border px-3 py-1 text-xs" onClick={() => switchOrganization(org)}>
-                {org.name}{org.id === current?.id ? " · current" : ""}
-              </button>
+      <div className="lg:grid lg:grid-cols-[13.5rem_minmax(0,1fr)] lg:gap-8">
+        {/* Large screens: grouped, sticky side nav */}
+        <aside className="hidden lg:block">
+          <nav
+            aria-label="Settings sections"
+            className="sticky top-24 flex flex-col gap-5 rounded-2xl border border-black/5 bg-white p-3 shadow-sm"
+          >
+            {groups.map((group) => (
+              <div key={group.id} className="flex flex-col gap-0.5">
+                <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-[0.14em] text-gray-400">{group.title}</p>
+                {group.sections.map((section) => (
+                  <NavLink
+                    key={section.id}
+                    section={section}
+                    active={active === section.id}
+                    onSelect={select}
+                    className={cn(
+                      "flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium transition-colors",
+                      active === section.id
+                        ? "bg-dash-dark text-white"
+                        : "text-gray-600 hover:bg-gray-50 hover:text-dash-dark",
+                    )}
+                  />
+                ))}
+              </div>
             ))}
-          </div>
+          </nav>
+        </aside>
+
+        <div className="flex min-w-0 flex-col gap-10">
+          {groups.map((group) => (
+            <section key={group.id} aria-labelledby={`settings-group-${group.id}`} className="flex flex-col gap-4">
+              <div id={`settings-group-${group.id}`}>
+                <GroupHeading title={group.title} description={group.description} />
+              </div>
+              {group.sections.map(({ id, Panel }) => (
+                <div key={id} id={anchorId(id)} className="scroll-mt-24">
+                  <Panel />
+                </div>
+              ))}
+            </section>
+          ))}
         </div>
-      </section>
-
-      <section className="rounded-2xl border bg-white p-5">
-        <h2 className="mb-3 font-semibold">Members</h2>
-        <ul className="divide-y text-sm">
-          {(members.data ?? []).map((member) => (
-            <li key={member.id} className="flex items-center justify-between gap-3 py-2">
-              <span className="flex min-w-0 items-center gap-2">
-                <img src={resolveAvatarSrc(member.avatar_url)} alt="" width={28} height={28} className="size-7 shrink-0 rounded-full object-cover" />
-                <span className="truncate">{member.name} · {member.email} · {member.role}</span>
-              </span>
-              <span className="flex gap-2">
-                {member.role !== "owner" ? (
-                  <button type="button" className="text-xs underline" onClick={() => updateOrganizationMember(tokenOrThrow(), member.id, member.role === "admin" ? "member" : "admin").then(refresh).catch((error) => toast.error(error.message))}>
-                    Make {member.role === "admin" ? "member" : "admin"}
-                  </button>
-                ) : null}
-                <button type="button" className="text-xs text-red-600 underline" onClick={() => removeOrganizationMember(tokenOrThrow(), member.id).then(refresh).catch((error) => toast.error(error.message))}>Remove</button>
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section className="rounded-2xl border bg-white p-5">
-        <h2 className="mb-3 font-semibold">Invitations</h2>
-        <form className="mb-4 flex flex-col gap-2 sm:flex-row" onSubmit={(event) => { event.preventDefault(); invite.mutate(); }}>
-          <Input type="email" required placeholder="Email" value={inviteEmail} onChange={(event) => setInviteEmail(event.target.value)} />
-          <select className="rounded-full border px-4" value={inviteRole} onChange={(event) => setInviteRole(event.target.value as "admin" | "member")}>
-            <option value="member">Member</option>
-            <option value="admin">Admin</option>
-          </select>
-          <Button type="submit" disabled={invite.isPending}>Invite</Button>
-        </form>
-        <ul className="divide-y text-sm">
-          {(invitations.data ?? []).map((invitation) => (
-            <li key={invitation.id} className="flex items-center justify-between gap-3 py-2">
-              <span>{invitation.email} · {invitation.role}</span>
-              <span className="flex gap-2">
-                <button type="button" className="text-xs underline" onClick={() => resendOrganizationInvitation(tokenOrThrow(), invitation.id).then(() => toast.success("Invitation resent.")).catch((error) => toast.error(error.message))}>Resend</button>
-                <button type="button" className="text-xs text-red-600 underline" onClick={() => revokeOrganizationInvitation(tokenOrThrow(), invitation.id).then(refresh).catch((error) => toast.error(error.message))}>Revoke</button>
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
+      </div>
     </div>
   );
 }
