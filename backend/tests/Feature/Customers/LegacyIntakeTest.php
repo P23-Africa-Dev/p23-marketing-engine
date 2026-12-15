@@ -8,6 +8,9 @@ use App\Models\Customers\Customer;
 use App\Models\Customers\CustomerActivity;
 use App\Models\Customers\CustomerEngagement;
 use App\Models\Customers\LegacyLink;
+use App\Notifications\NewWebsiteLeadNotification;
+use App\Support\Roles;
+use Illuminate\Support\Facades\Notification;
 
 class LegacyIntakeTest extends CustomersTestCase
 {
@@ -225,5 +228,109 @@ class LegacyIntakeTest extends CustomersTestCase
         $this->getJson('/api/v1/customers/legacy-links?resource=contact_submissions&ids=90,91')->assertOk()
             ->assertJsonPath('data.items.90.outcome', 'created')
             ->assertJsonPath('data.items.90.crm_lead.name', 'Ama Mensah');
+    }
+
+    public function test_website_leads_rotate_between_staff_and_the_rep_is_emailed(): void
+    {
+        Notification::fake();
+        $this->user(Roles::ADMIN, 'Admin');
+        $tunde = $this->user(Roles::STAFF, 'Tunde');
+        $chidi = $this->user(Roles::STAFF, 'Chidi');
+        $now = now()->toDateTimeString();
+
+        $this->contact(101, ['email' => 'a@one.com', 'phone' => '20 100 0001', 'submitted_at' => $now]);
+        $this->contact(102, ['email' => 'b@two.com', 'phone' => '20 100 0002', 'submitted_at' => $now]);
+        $this->contact(103, ['email' => 'c@three.com', 'phone' => '20 100 0003', 'submitted_at' => $now]);
+
+        $owners = CrmLead::query()->orderBy('id')->pluck('assigned_to_user_id')->all();
+        $this->assertSame([$tunde->id, $chidi->id, $tunde->id], $owners);
+
+        Notification::assertSentTo($tunde, NewWebsiteLeadNotification::class, 2);
+        Notification::assertSentTo($chidi, NewWebsiteLeadNotification::class, function (NewWebsiteLeadNotification $n) {
+            $mail = $n->toMail($n->lead->assignee);
+
+            return $n->origin === 'website enquiry'
+                && str_starts_with($mail->subject, '🔥 Hot website enquiry')
+                && str_ends_with((string) $mail->actionUrl, '/crm/leads/'.$n->lead->id);
+        });
+
+        // Staff can now see the website lead they own.
+        $this->as($chidi);
+        $this->getJson('/api/v1/crm/leads')->assertOk()->assertJsonPath('data.pagination.total', 1);
+    }
+
+    public function test_falls_back_to_supervisors_and_old_records_are_assigned_silently(): void
+    {
+        Notification::fake();
+        $supervisor = $this->user(Roles::SUPERVISOR, 'Sade');
+
+        $this->contact(110, ['submitted_at' => now()->subMonths(2)->toDateTimeString()]);
+
+        $this->assertSame($supervisor->id, CrmLead::query()->sole()->assigned_to_user_id);
+        Notification::assertNothingSent();
+    }
+
+    public function test_backfill_command_assigns_owners_without_emailing(): void
+    {
+        Notification::fake();
+        config(['customers.intake.enabled' => false]);
+        $this->contact(120, ['submitted_at' => now()->toDateTimeString()]);
+        config(['customers.intake.enabled' => true]);
+        $staff = $this->user(Roles::STAFF, 'Tunde');
+
+        $this->artisan('legacy:intake', ['resource' => ['contact_submissions']])->assertSuccessful();
+
+        $this->assertSame($staff->id, CrmLead::query()->sole()->assigned_to_user_id);
+        Notification::assertNothingSent();
+    }
+
+    public function test_leads_imported_before_assignment_get_an_owner_on_the_next_run(): void
+    {
+        Notification::fake();
+        $this->contact(125);
+        $this->assertNull(CrmLead::query()->sole()->assigned_to_user_id);
+
+        $staff = $this->user(Roles::STAFF, 'Tunde');
+        $this->artisan('legacy:intake', ['resource' => ['contact_submissions']])->assertSuccessful();
+
+        $this->assertSame($staff->id, CrmLead::query()->sole()->assigned_to_user_id);
+        Notification::assertNothingSent();
+    }
+
+    public function test_an_existing_customers_enquiry_goes_to_the_account_owner(): void
+    {
+        Notification::fake();
+        $owner = $this->user(Roles::SUPERVISOR, 'Owner');
+        $this->user(Roles::STAFF, 'Rotation');
+        $this->as($owner);
+        $won = $this->createLead(['email' => 'cfo@savannaagro.com', 'company_name' => 'Savanna Agro', 'website' => 'savannaagro.com']);
+        $this->winLead($won['id']);
+
+        $this->contact(130, ['submitted_at' => now()->toDateTimeString()]);
+
+        $expansion = CrmLead::query()->where('email', 'ama@savannaagro.com')->sole();
+        $this->assertSame($owner->id, $expansion->assigned_to_user_id);
+        Notification::assertSentTo($owner, NewWebsiteLeadNotification::class);
+    }
+
+    public function test_a_bigger_budget_on_a_repeat_enquiry_raises_priority_but_never_lowers_it(): void
+    {
+        $this->contact(140, ['email' => 'grow@agro.com', 'phone' => '20 140 0000', 'budget_range' => 900, 'project_details' => null]);
+        $lead = CrmLead::query()->sole();
+        $this->assertSame('low', $lead->priority);
+
+        // A second form from the same person with a discovery-call budget.
+        $this->contact(141, ['email' => 'grow@agro.com', 'phone' => '20 140 0000', 'budget_range' => 6000, 'project_details' => null]);
+        $lead->refresh();
+        $this->assertSame(1, CrmLead::query()->count());
+        $this->assertSame('high', $lead->priority);
+        $this->assertTrue($lead->is_hot);
+        $this->assertEquals(6000, (float) $lead->budget_amount);
+
+        // The rep lowers it by hand; a smaller later enquiry changes neither priority nor budget.
+        $lead->forceFill(['priority' => 'medium'])->saveQuietly();
+        $this->contact(142, ['email' => 'grow@agro.com', 'phone' => '20 140 0000', 'budget_range' => 500, 'project_details' => null]);
+        $this->assertSame('medium', $lead->fresh()->priority);
+        $this->assertEquals(6000, (float) $lead->fresh()->budget_amount);
     }
 }

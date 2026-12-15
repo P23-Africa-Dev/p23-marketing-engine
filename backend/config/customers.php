@@ -119,6 +119,15 @@ return [
             'discovery_above' => 2500,
             'consultation_from' => 1500,
         ],
+        // New website leads go to these roles in turn (the person whose last
+        // website lead is oldest gets the next one). Falls back to the next
+        // role when nobody active holds the first.
+        'assign_roles' => array_values(array_filter(array_map('trim', explode(',', (string) env(
+            'CUSTOMERS_INTAKE_ASSIGN_ROLES',
+            'staff,supervisor,admin',
+        ))))),
+        // Email the assigned rep when a website lead arrives.
+        'notify_assignee' => (bool) env('CUSTOMERS_INTAKE_NOTIFY_ASSIGNEE', true),
     ],
 
     /*

@@ -23,6 +23,8 @@ use App\Models\Legacy\LegacyScheduledSession;
 use App\Models\Legacy\LegacySeat;
 use App\Models\Legacy\LegacyUltimateFundingDownload;
 use App\Models\Organization;
+use App\Models\User;
+use App\Notifications\NewWebsiteLeadNotification;
 use App\Services\Crm\CrmLeadService;
 use App\Support\OrgContext;
 use Illuminate\Support\Carbon;
@@ -60,6 +62,9 @@ class LegacyIntakeService
 
     private bool $dryRun = false;
 
+    /** Email the assigned rep about new leads (off for historical backfills). */
+    private bool $notify = true;
+
     private Organization $org;
 
     public function __construct(
@@ -67,6 +72,7 @@ class LegacyIntakeService
         private readonly CustomerHealthService $health,
         private readonly CustomerMatcher $matcher,
         private readonly AutomationEventRecorder $events,
+        private readonly WebsiteLeadAssigner $assigner,
     ) {}
 
     /**
@@ -83,10 +89,12 @@ class LegacyIntakeService
 
     /**
      * @param  list<int>|null  $legacyIds  null = every row (optionally since a date)
+     * @param  bool  $notify  email reps about new leads (live intake); false for backfills
      * @return array<string, int> outcome counts
      */
-    public function process(string $resource, ?array $legacyIds = null, ?Carbon $since = null, bool $dryRun = false): array
+    public function process(string $resource, ?array $legacyIds = null, ?Carbon $since = null, bool $dryRun = false, bool $notify = true): array
     {
+        $this->notify = $notify;
         if (! in_array($resource, $this->enabledResources(), true)) {
             return [];
         }
@@ -260,6 +268,7 @@ class LegacyIntakeService
                 ]))), 500, ''),
                 'happened_at' => $a->legacy_updated_at ?? now(),
             ]);
+            $this->ensureOwner($lead);
             $this->writeLink('consultation_applications', $a->legacy_id, ['crm_lead_id' => $lead->id, 'outcome' => 'merged']);
 
             return 'merged';
@@ -577,6 +586,10 @@ class LegacyIntakeService
         $ref = $resource.':'.$legacyId;
         $link = $this->link($resource, $legacyId);
         if ($link?->lead) {
+            // The same record re-sent (e.g. budget edited): only ever raise the urgency.
+            $this->escalate($link->lead, $attributes);
+            $this->ensureOwner($link->lead);
+
             return [$link->lead, 'unchanged'];
         }
 
@@ -594,11 +607,12 @@ class LegacyIntakeService
                     $fill[$field] = $attributes[$field];
                 }
             }
-            if (($attributes['is_hot'] ?? false) && ! $lead->is_hot) {
-                $fill += ['is_hot' => true, 'hot_trigger_reason' => $attributes['hot_trigger_reason'], 'hot_triggered_at' => now()];
-            }
             if ($fill !== []) {
                 $lead->forceFill($fill)->saveQuietly();
+            }
+            $this->escalate($lead, $attributes);
+            if (! $lead->assigned_to_user_id && ($owner = $customer?->owner_user_id ?? $this->assigner->next($this->org->id)?->id)) {
+                $lead->forceFill(['assigned_to_user_id' => $owner])->saveQuietly();
             }
             $activity['title'] = 'New website enquiry: '.$activity['title'];
         } else {
@@ -608,6 +622,8 @@ class LegacyIntakeService
                 'pipeline_id' => CrmPipeline::query()->where('organization_id', $this->org->id)
                     ->where('engine', $attributes['engine'] ?? null)->orderBy('sort_order')->value('id'),
                 'customer_id' => $customer?->id,
+                // An existing customer's enquiry goes to their account owner; others rotate.
+                'assigned_to_user_id' => $customer?->owner_user_id ?? $this->assigner->next($this->org->id)?->id,
                 'hot_triggered_at' => ($attributes['is_hot'] ?? false) ? now() : null,
                 'last_activity_at' => $activity['happened_at'] ?? now(),
                 'meta' => array_merge($attributes['meta'] ?? [], $customer ? ['customer_id' => $customer->id] : []),
@@ -636,8 +652,75 @@ class LegacyIntakeService
         }
 
         $this->writeLink($resource, $legacyId, ['crm_lead_id' => $lead->id, 'customer_id' => $customer?->id, 'outcome' => $outcome]);
+        $happened = $activity['happened_at'] ?? null;
+        // Only fresh enquiries page a rep; a re-synced old record is assigned silently.
+        if (! $happened || Carbon::parse($happened)->gte(now()->subDays(7))) {
+            $this->notifyAssignee($lead->fresh(), $resource);
+        }
 
         return [$lead, $outcome];
+    }
+
+    /**
+     * Leads imported before assignment existed get an owner (silently): the
+     * customer's account owner, else the next rep in the rotation.
+     */
+    private function ensureOwner(CrmLead $lead): void
+    {
+        if ($lead->assigned_to_user_id) {
+            return;
+        }
+        $owner = $lead->customer?->owner_user_id ?? $this->assigner->next($this->org->id)?->id;
+        if ($owner) {
+            $lead->forceFill(['assigned_to_user_id' => $owner])->saveQuietly();
+        }
+    }
+
+    private const PRIORITY_RANK = ['low' => 0, 'medium' => 1, 'high' => 2, 'urgent' => 3];
+
+    /**
+     * A repeat or edited enquiry can raise a lead's priority, budget and hot
+     * flag, never lower them (the rep may have adjusted them by hand).
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    private function escalate(CrmLead $lead, array $attributes): void
+    {
+        $fill = [];
+        $incoming = $attributes['priority'] ?? null;
+        if ($incoming && (self::PRIORITY_RANK[$incoming] ?? 0) > (self::PRIORITY_RANK[$lead->priority] ?? 0)) {
+            $fill['priority'] = $incoming;
+        }
+        if (isset($attributes['budget_amount']) && $attributes['budget_amount'] !== null
+            && (float) $attributes['budget_amount'] > (float) ($lead->budget_amount ?? 0)
+            && in_array($lead->budget_currency, [null, $attributes['budget_currency'] ?? null], true)) {
+            $fill['budget_amount'] = $attributes['budget_amount'];
+            $fill['budget_currency'] = $attributes['budget_currency'] ?? $lead->budget_currency;
+        }
+        if (($attributes['is_hot'] ?? false) && ! $lead->is_hot) {
+            $fill += ['is_hot' => true, 'hot_trigger_reason' => $attributes['hot_trigger_reason'] ?? null, 'hot_triggered_at' => now()];
+        }
+        if ($fill !== []) {
+            $lead->forceFill($fill)->saveQuietly();
+        }
+    }
+
+    private function notifyAssignee(?CrmLead $lead, string $resource): void
+    {
+        if (! $this->notify || ! $lead?->assigned_to_user_id || ! config('customers.intake.notify_assignee', true)) {
+            return;
+        }
+        $user = User::query()->find($lead->assigned_to_user_id);
+        if (! $user || $user->status !== User::STATUS_ACTIVE) {
+            return;
+        }
+
+        $user->notify(new NewWebsiteLeadNotification($lead, match ($resource) {
+            'consultation_applications' => 'consultation application',
+            'brn_submissions' => 'NOEL54 membership application',
+            'ultimate_funding_downloads' => 'Funding Directory buyer',
+            default => 'website enquiry',
+        }));
     }
 
     /**

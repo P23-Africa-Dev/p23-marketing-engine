@@ -32,10 +32,11 @@ class LegacyIntakeCommand extends Command
         $this->info(($dryRun ? '[dry run] ' : '').'Processing '.implode(', ', $resources).($since ? ' since '.$since->toDateString() : ''));
 
         $rows = [];
-        // Historical records describe the past: they must not enroll anyone in an automation.
+        // Historical records describe the past: they must not enroll anyone in an
+        // automation or email reps about old enquiries (owners are still assigned).
         $events->muted(function () use ($resources, $intake, $since, $dryRun, &$rows) {
             foreach ($resources as $resource) {
-                $counts = $intake->process($resource, null, $since, $dryRun);
+                $counts = $intake->process($resource, null, $since, $dryRun, notify: false);
                 ksort($counts);
                 $rows[] = [$resource, $counts === [] ? '—' : collect($counts)->map(fn ($n, $k) => "{$k}: {$n}")->implode(', ')];
             }
