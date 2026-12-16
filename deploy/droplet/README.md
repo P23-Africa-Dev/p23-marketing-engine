@@ -140,6 +140,60 @@ Ported from Factory23. Users connect a mailbox in **Settings → Email accounts*
   the scheduler runs `crm:sync-gmail` every 10 minutes.
 - The image builds the PHP `imap` extension (Debian Bookworm).
 
+## Setting up your own Google OAuth app (Gmail)
+
+Production currently uses Factory23's Google OAuth client. Follow this to replace
+it with one owned by P23 Africa, or to recover if that client is rotated or removed
+(Gmail sign-in in the CRM stops working until a valid client is configured).
+
+1. **Project.** In https://console.cloud.google.com, pick the project dropdown →
+   **New Project** (e.g. `P23 Marketing Engine`) and select it.
+2. **Gmail API.** **APIs & Services → Library** → search **Gmail API** → **Enable**.
+3. **Consent screen.** **APIs & Services → OAuth consent screen** → **Get started**:
+   - App name `P23 Africa CRM`, support and contact email.
+   - **Audience:** **Internal** if every user connects a mailbox on your own Google
+     Workspace domain: no Google review needed. **External** if anyone uses
+     `@gmail.com` or another domain (see step 4).
+   - **Branding:** home page `https://marketing.p23africa.com`, authorized domain
+     `p23africa.com` (External also needs privacy policy and terms links).
+   - **Data Access → Add or remove scopes:** `openid`, `userinfo.email`,
+     `userinfo.profile`, `https://www.googleapis.com/auth/gmail.send`,
+     `https://www.googleapis.com/auth/gmail.modify` → **Update → Save**.
+4. **External only.** `gmail.modify` is a restricted scope. While the app is in
+   **Testing**, only accounts listed under **Audience → Test users** (max 100) can
+   connect, and their connection expires every 7 days. For permanent use by anyone,
+   **Publish app** and complete Google's verification (includes a security
+   assessment; can take weeks).
+5. **OAuth client.** **Clients → Create client** → **Web application**. Leave
+   JavaScript origins empty. **Authorized redirect URIs** (exact, no trailing slash):
+   - `https://api.marketing.p23africa.com/api/v1/email-accounts/oauth/google/callback`
+   - local testing only: `http://localhost:8002/api/v1/email-accounts/oauth/google/callback`
+
+   **Create**, then copy the client ID and secret (the secret is shown once;
+   download the JSON too).
+6. **Server.** On the droplet, in `/opt/factory`:
+   ```bash
+   cp -p env/marketing.env env/marketing.env.bak-google-$(date +%Y%m%d%H%M%S)
+   nano env/marketing.env   # set GOOGLE_MAIL_CLIENT_ID=... and GOOGLE_MAIL_CLIENT_SECRET=...
+   docker compose up -d --force-recreate --no-deps marketing-php marketing-queue marketing-scheduler marketing-engine-queue
+   docker compose up -d --force-recreate --no-deps marketing-nginx   # always after marketing-php
+   ```
+   For local testing set the same two values in `backend/.env`.
+7. **Test.** Log in at https://marketing.p23africa.com → **Settings → Email
+   accounts → Connect Email Account → Google**, approve, and you return to
+   `/settings/email-accounts` with the mailbox listed. Then send a test email from
+   a lead's **Emails** tab.
+
+| Error | Fix |
+|---|---|
+| `redirect_uri_mismatch` | The redirect URI in step 5 must match exactly (https, path, no trailing slash). |
+| "Access blocked: app has not completed verification" | External app in Testing and this account is not a test user (step 4). |
+| "Google Mail OAuth is not configured" | The env values were not loaded: re-run the step 6 recreate commands. |
+| Mailbox disconnects after 7 days | Testing-mode tokens expire: publish the app or switch to Internal. |
+
+Microsoft 365 (Entra app registration) and Zoho (API Console) work the same way
+with their own callback URLs listed above, set in `MICROSOFT_MAIL_*` / `ZOHO_MAIL_*`.
+
 ## Rollback
 
 Backups are taken before every manual change: `docker-compose.yml.bak-marketing-*`,
