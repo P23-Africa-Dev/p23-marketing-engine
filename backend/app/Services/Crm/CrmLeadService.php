@@ -17,6 +17,7 @@ use App\Models\User;
 use App\Services\Company\CompanyContextService;
 use App\Services\Customers\CustomerConversionService;
 use App\Services\Intent\SignalToLeadService;
+use App\Services\Reporting\LeadMilestones;
 use App\Support\CompanyLogo;
 use App\Support\CustomerEngines;
 use App\Support\LeadCustomFieldValues;
@@ -496,10 +497,26 @@ class CrmLeadService
     {
         $query = $this->visibleLeads($user)->with($this->relations());
 
-        foreach (['priority', 'industry', 'pipeline_id', 'assigned_to_user_id', 'created_by_user_id', 'capture_method'] as $field) {
+        foreach (['priority', 'industry', 'pipeline_id', 'created_by_user_id', 'capture_method', 'engine'] as $field) {
             if (filled($filters[$field] ?? null) && $filters[$field] !== 'all') {
                 $query->where($field, $filters[$field]);
             }
+        }
+
+        // Team member: a user id, or "none" for leads nobody has been assigned.
+        $assignee = $filters['assigned_to_user_id'] ?? null;
+        if (filled($assignee) && $assignee !== 'all') {
+            $assignee === 'none' ? $query->whereNull('assigned_to_user_id') : $query->where('assigned_to_user_id', $assignee);
+        }
+
+        // Same rule the board uses to show the Hot badge.
+        if (filter_var($filters['hot'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+            $query->where(fn (Builder $q) => $q->where('is_hot', true)->orWhere('score', '>=', 80));
+        }
+
+        // When the lead really arrived (website submission/booking date), not when it was imported.
+        if (filled($filters['acquired_from'] ?? null)) {
+            $query->whereRaw($this->acquiredColumn().' >= ?', [Carbon::parse($filters['acquired_from'])->toDateTimeString()]);
         }
 
         if (filled($filters['status'] ?? null) && $filters['status'] !== 'all') {
@@ -556,7 +573,22 @@ class CrmLeadService
                 ->where('capture_method', 'import')->orWhereIn('source', ['bulk_import', 'import'])),
             in_array($slug, ['agent_upload', 'agent_uploads'], true) => $query->where('source', 'agent_upload'),
             in_array($slug, ['website', 'website_form', 'web'], true) => $query->where(fn (Builder $q) => $q
-                ->whereIn('source', ['website', 'website_form', 'web'])->orWhere('capture_method', 'website_form')),
+                ->whereIn('source', ['website', 'website_form', 'web'])
+                ->orWhereIn('capture_method', ['website_form', 'consultation_form', 'website_purchase'])),
+            $slug === 'contact_form' => $query->where('capture_method', 'website_form'),
+            in_array($slug, ['consultation', 'consultation_form'], true) => $query->where('capture_method', 'consultation_form'),
+            $slug === 'funding_directory' => $query->where(fn (Builder $q) => $q
+                ->where('capture_method', 'website_purchase')->orWhere('source', 'funding_directory')),
+            in_array($slug, ['noel54', 'brn', 'brn_form', 'partnership', 'partnerships'], true) => $query->where(fn (Builder $q) => $q
+                ->where('capture_method', 'brn_form')->orWhere('source', 'noel54')),
+            in_array($slug, ['event', 'events', 'event_seat'], true) => $query->where(fn (Builder $q) => $q
+                ->where('capture_method', 'event_seat')->orWhere('source', 'event')),
+            $slug === 'whatsapp' => $query->where(fn (Builder $q) => $q
+                ->where('capture_method', 'whatsapp')->orWhere('source', 'whatsapp')),
+            in_array($slug, ['referral', 'referrals'], true) => $query->where(fn (Builder $q) => $q
+                ->whereIn('source', ['referral', 'partner'])->orWhere('meta->referral_source', 'Referrals')),
+            $slug === 'manual' => $query->where(fn (Builder $q) => $q
+                ->where('capture_method', 'manual')->orWhere('source', 'manual')),
             default => $query->where('source', 'like', '%'.addcslashes($source, '%_\\').'%'),
         };
     }
@@ -1699,6 +1731,48 @@ class CrmLeadService
      * @param  array<string, mixed>  $filters
      * @return array<string, mixed>
      */
+    /**
+     * The kanban board in one request: every stage's real total and USD value
+     * under the active filters, plus its first page of cards. Further cards
+     * come from the list endpoint with status + page, in the same order.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return array<string, mixed>
+     */
+    public function board(User $user, array $filters, int $perStage): array
+    {
+        $this->ensureDefaults();
+        $filters = Arr::except($filters, ['status', 'uncategorized', 'page', 'per_page']);
+        $labels = $this->labels()->orderBy('sort_order')->get();
+
+        $totals = $this->filter($user, $filters)->reorder()->toBase()
+            ->selectRaw('status, budget_currency, COUNT(*) as aggregate, SUM(budget_amount) as budget')
+            ->groupBy('status', 'budget_currency')->get();
+        $counts = $totals->groupBy('status')->map(fn ($rows) => (int) $rows->sum('aggregate'));
+        $values = $totals->groupBy('status')->map(fn ($rows) => round($rows->sum(
+            fn ($r) => CustomerEngines::toUsd($r->budget !== null ? (float) $r->budget : null, $r->budget_currency)
+        ), 2));
+
+        return [
+            'total' => (int) $counts->sum(),
+            'per_stage' => $perStage,
+            'stages' => $labels->map(fn (CrmLabel $l) => [
+                'status' => $l->slug, 'name' => $l->name, 'color' => $l->color,
+                'count' => (int) ($counts[$l->slug] ?? 0),
+                'value_usd' => (float) ($values[$l->slug] ?? 0),
+                'items' => ($counts[$l->slug] ?? 0) === 0 ? [] : $this->applySort($this->filter($user, $filters + ['status' => $l->slug]), $filters['sort'] ?? null)
+                    ->limit($perStage)->get()->map(fn (CrmLead $lead) => $this->serialize($lead))->values()->all(),
+            ])->values()->all(),
+            'uncategorized' => (int) $counts->except($labels->pluck('slug')->all())->sum(),
+        ];
+    }
+
+    /** SQL for the date a lead really arrived (falls back to created_at before the milestone migration). */
+    private function acquiredColumn(): string
+    {
+        return LeadMilestones::ready() ? 'COALESCE(acquired_at, created_at)' : 'created_at';
+    }
+
     public function pipelineSummary(User $user, array $filters): array
     {
         $this->ensureDefaults();
@@ -1730,12 +1804,18 @@ class CrmLeadService
         $elapsed = $weekStart->diffInSeconds($now);
         $lastWeekStart = $weekStart->copy()->subWeek();
 
-        $thisWeek = $query()->whereBetween('created_at', [$weekStart, $now])->count();
-        $lastWeek = $query()->whereBetween('created_at', [$lastWeekStart, $lastWeekStart->copy()->addSeconds($elapsed)])->count();
+        // Dated by when each lead really arrived, so an import of old website
+        // records does not read as "new this week".
+        $at = $this->acquiredColumn();
+        $between = fn (Builder $q, Carbon $from, Carbon $to) => $q->whereRaw("$at >= ? AND $at <= ?", [$from->toDateTimeString(), $to->toDateTimeString()]);
+
+        $thisWeek = $between($query(), $weekStart, $now)->count();
+        $lastWeek = $between($query(), $lastWeekStart, $lastWeekStart->copy()->addSeconds($elapsed))->count();
         $growth = $lastWeek > 0 ? round(($thisWeek - $lastWeek) / $lastWeek * 100, 1) : ($thisWeek > 0 ? 100.0 : 0.0);
 
-        $daily = $query()->whereBetween('created_at', [$weekStart, $weekStart->copy()->endOfWeek()])
-            ->get(['created_at'])->groupBy(fn (CrmLead $l) => $l->created_at->toDateString())->map->count();
+        $daily = $between($query(), $weekStart, $weekStart->copy()->endOfWeek())->toBase()
+            ->selectRaw("$at as arrived_at")->get()
+            ->groupBy(fn ($l) => Carbon::parse($l->arrived_at)->toDateString())->map->count();
 
         $trend = [];
         $highlight = null;
@@ -1756,7 +1836,7 @@ class CrmLeadService
             'week_growth_percent' => abs($growth),
             'week_growth_direction' => $growth > 0 ? 'up' : ($growth < 0 ? 'down' : 'flat'),
             'daily_trend' => $trend,
-            'month_new_leads' => $query()->where('created_at', '>=', $now->copy()->startOfMonth())->count(),
+            'month_new_leads' => $between($query(), $now->copy()->startOfMonth(), $now)->count(),
             'month_label' => $now->format('F'),
             'highlight_day' => $highlight,
         ];

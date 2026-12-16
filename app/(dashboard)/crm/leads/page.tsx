@@ -28,16 +28,21 @@ import { useCrmUrlFilters } from "@/hooks/use-crm-url-filters";
 import { useCrmPermissions } from "@/hooks/use-crm-permissions";
 import { invalidateCrmAfterMutation } from "@/lib/query-keys";
 import {
-  CRM_LEAD_SOURCES,
   CRM_LEAD_STAGES,
   getSourceLabel,
   getStageMeta,
-  normalizeLeadSource,
-  normalizeLeadStage,
   type CrmLeadStage,
 } from "@/lib/crm/stages";
-import { formatLeadBudgetDisplay, resolveLeadBudgetAmount, type LeadApiItem } from "@/lib/api/crm";
-import { formatCustomFieldValue, readCustomFields } from "@/lib/crm/custom-fields";
+import { formatLeadBudgetDisplay, type LeadApiItem } from "@/lib/api/crm";
+import {
+  CrmLeadFilters,
+  countActiveFilters,
+  toLeadFilterParams,
+} from "@/components/crm/crm-lead-filters";
+import {
+  formatCustomFieldValue,
+  readCustomFields,
+} from "@/lib/crm/custom-fields";
 import { AddLeadModal } from "@/components/crm/add-lead-modal";
 import { BulkActionsBar } from "@/components/crm/bulk-actions-bar";
 import { CrmDuplicatesButton } from "@/components/crm/crm-duplicates-button";
@@ -51,11 +56,16 @@ import { SearchableSelect } from "@/components/ui/searchable-select";
 const subscribeNoop = () => () => {};
 
 export default function AllLeadsPage() {
-  const isHydrated = useSyncExternalStore(subscribeNoop, () => true, () => false);
+  const isHydrated = useSyncExternalStore(
+    subscribeNoop,
+    () => true,
+    () => false,
+  );
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
   const { apiCompanyId: companyId } = getActiveCompanyContext(user);
-  const { filters, updateParams, openLeadDrawer, clearFilters } = useCrmUrlFilters();
+  const { filters, updateParams, openLeadDrawer, clearFilters } =
+    useCrmUrlFilters();
   const { canBulkDelete } = useCrmPermissions();
 
   const selectedLeadIds = useCrmUiStore((s) => s.selectedLeadIds);
@@ -81,25 +91,45 @@ export default function AllLeadsPage() {
   }, [searchInput, filters.search, updateParams]);
 
   // Shared custom lead fields marked "show in list" become extra columns.
-  const { data: leadFields = [] } = useLeadFields(companyId ?? undefined, "/admin");
+  const { data: leadFields = [] } = useLeadFields(
+    companyId ?? undefined,
+    "/admin",
+  );
   const listCustomFields = useMemo(
-    () => leadFields.filter((field) => field.status === "active" && field.is_universal && field.show_in_list),
+    () =>
+      leadFields.filter(
+        (field) =>
+          field.status === "active" && field.is_universal && field.show_in_list,
+      ),
     [leadFields],
   );
   const listGridStyle = {
     "--lead-grid": `40px 1.5fr 1.2fr 1.1fr 0.9fr 1fr 0.9fr${" minmax(110px,1fr)".repeat(listCustomFields.length)} 96px`,
-    minWidth: listCustomFields.length > 0 ? `${900 + listCustomFields.length * 120}px` : undefined,
+    minWidth:
+      listCustomFields.length > 0
+        ? `${900 + listCustomFields.length * 120}px`
+        : undefined,
   } as React.CSSProperties;
 
+  // Filtering and sorting happen on the server, so every page of 25 is correct.
+  const filterParams = useMemo(
+    () => toLeadFilterParams(filters, companyId ?? 1),
+    [filters, companyId],
+  );
+  const activeFilterCount =
+    countActiveFilters(filters) + (filters.stage !== "all" ? 1 : 0);
   const { data, isLoading, isFetching, isError, refetch } = useLeads(
     {
-      company_id: companyId ?? 1,
+      ...filterParams,
       page: filters.page,
       per_page: 25,
-      search: filters.search || undefined,
       status: filters.stage !== "all" ? filters.stage : undefined,
-      source: filters.source !== "all" ? filters.source : undefined,
-      assigned_to_user_id: filters.ownerId !== "all" ? filters.ownerId : undefined,
+      sort:
+        filters.sortBy === "name"
+          ? "name_asc"
+          : filters.sortBy === "value"
+            ? "budget_desc"
+            : undefined,
     },
     "/admin",
   );
@@ -108,26 +138,11 @@ export default function AllLeadsPage() {
   const updateLeadMutation = useUpdateLead(undefined, "/admin");
   const deleteLeadMutation = useDeleteLead(undefined, "/admin");
 
-  const leads = useMemo(() => {
-    let list = data?.leads ?? [];
-    if (filters.stage !== "all") {
-      list = list.filter((l) => normalizeLeadStage(l.status) === filters.stage);
-    }
-    if (filters.source !== "all") {
-      list = list.filter((l) => normalizeLeadSource(l.source) === filters.source);
-    }
-    if (filters.ownerId !== "all") {
-      list = list.filter((l) => String(l.assigned_to_user_id ?? "") === filters.ownerId);
-    }
-    if (filters.sortBy === "name") {
-      list = [...list].sort((a, b) => a.name.localeCompare(b.name));
-    } else if (filters.sortBy === "value") {
-      list = [...list].sort((a, b) => resolveLeadBudgetAmount(b) - resolveLeadBudgetAmount(a));
-    }
-    return list;
-  }, [data?.leads, filters.stage, filters.source, filters.ownerId, filters.sortBy]);
+  const leads = useMemo(() => data?.leads ?? [], [data?.leads]);
 
-  const allChecked = leads.length > 0 && leads.every((l) => selectedLeadIds.includes(String(l.id)));
+  const allChecked =
+    leads.length > 0 &&
+    leads.every((l) => selectedLeadIds.includes(String(l.id)));
 
   function toggleAll() {
     if (allChecked) {
@@ -157,8 +172,14 @@ export default function AllLeadsPage() {
 
   async function handleDeleteOne(id: string) {
     try {
-      await deleteLeadMutation.mutateAsync({ leadId: id, companyId: companyId ?? 1 });
-      invalidateCrmAfterMutation(queryClient, { affectsAutomation: true, affectsAnalytics: true });
+      await deleteLeadMutation.mutateAsync({
+        leadId: id,
+        companyId: companyId ?? 1,
+      });
+      invalidateCrmAfterMutation(queryClient, {
+        affectsAutomation: true,
+        affectsAnalytics: true,
+      });
       setSelectedLeadIds(selectedLeadIds.filter((item) => item !== id));
       setDeleteTargetId(null);
       toast.success("Lead deleted");
@@ -172,10 +193,16 @@ export default function AllLeadsPage() {
     try {
       await Promise.all(
         selectedLeadIds.map((id) =>
-          deleteLeadMutation.mutateAsync({ leadId: id, companyId: companyId ?? 1 }),
+          deleteLeadMutation.mutateAsync({
+            leadId: id,
+            companyId: companyId ?? 1,
+          }),
         ),
       );
-      invalidateCrmAfterMutation(queryClient, { affectsAutomation: true, affectsAnalytics: true });
+      invalidateCrmAfterMutation(queryClient, {
+        affectsAutomation: true,
+        affectsAnalytics: true,
+      });
       toast.success(`${selectedLeadIds.length} lead(s) deleted`);
       clearLeadSelection();
       setShowBulkDeleteConfirm(false);
@@ -217,10 +244,16 @@ export default function AllLeadsPage() {
             <button
               type="button"
               onClick={() => setShowFilters((v) => !v)}
+              aria-expanded={showFilters}
               className="se-control flex items-center gap-2 px-3.5 py-2 text-[12px] font-medium cursor-pointer"
             >
               <SlidersHorizontal size={13} />
               Filters
+              {activeFilterCount > 0 && (
+                <span className="rounded-full bg-[#2ae9c9] text-[#022228] min-w-4.5 h-4.5 px-1 flex items-center justify-center text-[10px] font-bold">
+                  {activeFilterCount}
+                </span>
+              )}
             </button>
             <CrmDuplicatesButton />
             <CrmImportExportButton
@@ -247,56 +280,42 @@ export default function AllLeadsPage() {
         </div>
 
         {/* URL-Synced Filters */}
-        {showFilters && (
-          <div className="bg-white/95 rounded-[16px] border border-gray-100 p-3 flex flex-wrap items-center gap-2 text-[#070b16]">
-            <SearchableSelect
-              value={filters.stage}
-              onChange={(val) => updateParams({ stage: val }, true)}
-              options={[
-                { value: "all", label: "All Stages" },
-                ...CRM_LEAD_STAGES.map((s) => ({ value: s.id, label: s.label })),
-              ]}
-              className="border border-gray-200 rounded-[10px] px-3 py-2 text-[12px] bg-white min-w-36"
-            />
-            <SearchableSelect
-              value={filters.source}
-              onChange={(val) => updateParams({ source: val }, true)}
-              options={[
-                { value: "all", label: "All Sources" },
-                ...CRM_LEAD_SOURCES.map((s) => ({ value: s.id, label: s.label })),
-              ]}
-              className="border border-gray-200 rounded-[10px] px-3 py-2 text-[12px] bg-white min-w-36"
-            />
-            <SearchableSelect
-              value={filters.ownerId}
-              onChange={(val) => updateParams({ ownerId: val }, true)}
-              options={[
-                { value: "all", label: "All Owners" },
-                ...assignees.map((a) => ({ value: String(a.id), label: a.name })),
-              ]}
-              className="border border-gray-200 rounded-[10px] px-3 py-2 text-[12px] bg-white min-w-36"
-            />
-            <SearchableSelect
-              value={filters.sortBy}
-              onChange={(val) => updateParams({ sortBy: val })}
-              options={[
-                { value: "recent", label: "Sort: Most Recent" },
-                { value: "name", label: "Sort: Name (A–Z)" },
-                { value: "value", label: "Sort: Highest Value" },
-              ]}
-              className="border border-gray-200 rounded-[10px] px-3 py-2 text-[12px] bg-white min-w-40"
-            />
-            <button
-              type="button"
-              onClick={() => {
-                setSearchInput("");
-                clearFilters();
-              }}
-              className="px-3 py-2 border border-red-200 text-red-500 rounded-[10px] text-[12px] font-medium cursor-pointer"
-            >
-              Clear
-            </button>
-          </div>
+        {(showFilters || activeFilterCount > 0) && (
+          <CrmLeadFilters
+            filters={filters}
+            assignees={assignees}
+            onChange={(patch) => updateParams(patch, true)}
+            onClear={() => {
+              setSearchInput("");
+              clearFilters();
+            }}
+            leading={
+              <SearchableSelect
+                value={filters.stage}
+                onChange={(val) => updateParams({ stage: val }, true)}
+                options={[
+                  { value: "all", label: "All Stages" },
+                  ...CRM_LEAD_STAGES.map((s) => ({
+                    value: s.id,
+                    label: s.label,
+                  })),
+                ]}
+                className="border border-gray-200 rounded-[10px] px-3 py-2 text-[12px] bg-white min-w-36"
+              />
+            }
+            trailing={
+              <SearchableSelect
+                value={filters.sortBy}
+                onChange={(val) => updateParams({ sortBy: val })}
+                options={[
+                  { value: "recent", label: "Sort: Most Recent" },
+                  { value: "name", label: "Sort: Name (A–Z)" },
+                  { value: "value", label: "Sort: Highest Value" },
+                ]}
+                className="border border-gray-200 rounded-[10px] px-3 py-2 text-[12px] bg-white min-w-40"
+              />
+            }
+          />
         )}
 
         {/* Table Surface */}
@@ -327,7 +346,10 @@ export default function AllLeadsPage() {
             </div>
 
             {/* Column Headers */}
-            <div style={listGridStyle} className="hidden md:grid md:[grid-template-columns:var(--lead-grid)] gap-3 px-6 py-3 text-[11px] font-bold uppercase tracking-wider text-gray-400 border-b border-gray-100">
+            <div
+              style={listGridStyle}
+              className="hidden md:grid md:[grid-template-columns:var(--lead-grid)] gap-3 px-6 py-3 text-[11px] font-bold uppercase tracking-wider text-gray-400 border-b border-gray-100"
+            >
               <div />
               <div>Lead</div>
               <div>Company</div>
@@ -336,7 +358,9 @@ export default function AllLeadsPage() {
               <div>Owner</div>
               <div>Source</div>
               {listCustomFields.map((field) => (
-                <div key={field.id} className="truncate" title={field.label}>{field.label}</div>
+                <div key={field.id} className="truncate" title={field.label}>
+                  {field.label}
+                </div>
               ))}
               <div className="text-center">Actions</div>
             </div>
@@ -346,7 +370,10 @@ export default function AllLeadsPage() {
               {(!data && !isHydrated) || isLoading ? (
                 <div className="space-y-2 p-2">
                   {[1, 2, 3, 4, 5, 6].map((i) => (
-                    <div key={i} className="h-14 rounded-2xl bg-gray-100 animate-pulse" />
+                    <div
+                      key={i}
+                      className="h-14 rounded-2xl bg-gray-100 animate-pulse"
+                    />
                   ))}
                 </div>
               ) : leads.length === 0 ? (
@@ -386,7 +413,9 @@ export default function AllLeadsPage() {
 
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5 min-w-0">
-                          <span className="text-[13px] font-bold truncate">{lead.name}</span>
+                          <span className="text-[13px] font-bold truncate">
+                            {lead.name}
+                          </span>
                           {isHot && (
                             <Flame
                               size={13}
@@ -416,7 +445,10 @@ export default function AllLeadsPage() {
                           aria-label={`Stage for ${lead.name}`}
                           value={stageMeta.id}
                           onChange={(e) =>
-                            void handleStageChange(idStr, e.target.value as CrmLeadStage)
+                            void handleStageChange(
+                              idStr,
+                              e.target.value as CrmLeadStage,
+                            )
                           }
                           className="rounded-full px-3 py-1 text-[11px] font-semibold text-white outline-none cursor-pointer"
                           style={{ backgroundColor: stageMeta.color }}
@@ -446,10 +478,19 @@ export default function AllLeadsPage() {
                       </span>
 
                       {listCustomFields.map((field) => {
-                        const value = formatCustomFieldValue(field, readCustomFields(lead.custom_fields)[field.key]);
+                        const value = formatCustomFieldValue(
+                          field,
+                          readCustomFields(lead.custom_fields)[field.key],
+                        );
                         return (
-                          <span key={field.id} className="text-[12px] opacity-75 truncate" title={value}>
-                            <span className="md:hidden font-semibold">{field.label}: </span>
+                          <span
+                            key={field.id}
+                            className="text-[12px] opacity-75 truncate"
+                            title={value}
+                          >
+                            <span className="md:hidden font-semibold">
+                              {field.label}:{" "}
+                            </span>
                             {value || "—"}
                           </span>
                         );
@@ -512,7 +553,10 @@ export default function AllLeadsPage() {
       />
 
       {showAddModal && (
-        <AddLeadModal onClose={() => setShowAddModal(false)} apiBasePath="/admin" />
+        <AddLeadModal
+          onClose={() => setShowAddModal(false)}
+          apiBasePath="/admin"
+        />
       )}
 
       {editingLead && (

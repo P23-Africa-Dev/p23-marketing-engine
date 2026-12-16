@@ -8,6 +8,11 @@ export type CrmUrlFilters = {
   stage: string;
   source: string;
   ownerId: string;
+  engine: string;
+  priority: string;
+  hot: boolean;
+  /** 7d | 30d | 90d | 12m | all, by the date the lead really arrived. */
+  added: string;
   sortBy: string;
   page: number;
   leadId: string | null;
@@ -25,6 +30,10 @@ export function useCrmUrlFilters() {
       stage: searchParams.get("stage") ?? "all",
       source: searchParams.get("source") ?? "all",
       ownerId: searchParams.get("ownerId") ?? "all",
+      engine: searchParams.get("engine") ?? "all",
+      priority: searchParams.get("priority") ?? "all",
+      hot: searchParams.get("hot") === "1",
+      added: searchParams.get("added") ?? "all",
       sortBy: searchParams.get("sortBy") ?? "recent",
       page: Number.isFinite(rawPage) && rawPage > 0 ? rawPage : 1,
       leadId: searchParams.get("leadId"),

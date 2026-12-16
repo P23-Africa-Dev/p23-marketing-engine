@@ -44,6 +44,35 @@ export const CRM_LEAD_SOURCES = [
 
 export type CrmLeadSource = (typeof CRM_LEAD_SOURCES)[number]["id"];
 
+/**
+ * Where a lead came from, for filtering. Keys match the backend's source
+ * filter (CrmLeadService::applySourceFilter), which also looks at how the
+ * lead was captured, so imported website records are found correctly.
+ */
+export const CRM_SOURCE_FILTERS = [
+  { id: "website", label: "Website (all forms)" },
+  { id: "contact_form", label: "Website · Contact form" },
+  { id: "consultation", label: "Website · Consultation" },
+  { id: "funding_directory", label: "Website · Funding Directory" },
+  { id: "noel54", label: "NOEL54 / BRN application" },
+  { id: "event", label: "Event booking" },
+  { id: "whatsapp", label: "WhatsApp" },
+  { id: "referral", label: "Referral" },
+  { id: "sales_engine", label: "Smart Leads" },
+  { id: "social_listening", label: "Social Listening" },
+  { id: "bulk_import", label: "Bulk import" },
+  { id: "manual", label: "Added manually" },
+] as const;
+
+const RAW_SOURCE_LABELS: Record<string, string> = {
+  noel54: "NOEL54 / BRN",
+  event: "Event booking",
+  whatsapp: "WhatsApp",
+  funding_directory: "Funding Directory",
+  smart_lead: "Smart Leads",
+  sales_engine: "Smart Leads",
+};
+
 export function normalizeLeadSource(raw?: string | null): CrmLeadSource {
   const slug = (raw ?? "").trim().toLowerCase().replace(/[\s-]+/g, "_");
   if (slug === "website" || slug === "website_form" || slug === "web") return "website";
@@ -54,6 +83,8 @@ export function normalizeLeadSource(raw?: string | null): CrmLeadSource {
 }
 
 export function getSourceLabel(raw?: string | null): string {
+  const exact = RAW_SOURCE_LABELS[(raw ?? "").trim().toLowerCase()];
+  if (exact) return exact;
   const normalized = normalizeLeadSource(raw);
   return CRM_LEAD_SOURCES.find((s) => s.id === normalized)?.label ?? "Manual";
 }

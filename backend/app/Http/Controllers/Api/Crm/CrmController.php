@@ -104,6 +104,9 @@ class CrmController extends Controller
             'page' => ['sometimes', 'integer', 'min:1'],
             'lead_ids' => ['sometimes'],
             'capture_method' => ['sometimes', 'nullable', 'string', 'max:40'],
+            'engine' => ['sometimes', 'nullable', 'string', Rule::in(array_merge(CustomerEngines::slugs(), ['all']))],
+            'hot' => ['sometimes', 'boolean'],
+            'acquired_from' => ['sometimes', 'nullable', 'date'],
         ]);
     }
 
@@ -193,6 +196,13 @@ class CrmController extends Controller
         ]);
 
         return $this->ok($this->crm->checkDuplicate($request->user(), $data['email'] ?? null, $data['phone'] ?? null, $data['ignore_lead_id'] ?? null));
+    }
+
+    public function board(Request $request): JsonResponse
+    {
+        $perStage = (int) ($request->validate(['per_stage' => ['sometimes', 'integer', 'min:1', 'max:100']])['per_stage'] ?? 20);
+
+        return $this->ok($this->crm->board($request->user(), $this->listFilters($request), $perStage));
     }
 
     public function pipeline(Request $request): JsonResponse

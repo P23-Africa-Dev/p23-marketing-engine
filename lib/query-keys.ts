@@ -76,5 +76,7 @@ export function invalidateCrmAfterMutation(
   }
   if (options?.affectsAnalytics !== false) {
     void queryClient.invalidateQueries({ queryKey: ["crm", "analytics"] });
+    // The CRM page's stat cards.
+    void queryClient.invalidateQueries({ queryKey: ["crm", "leads-analytics"] });
   }
 }

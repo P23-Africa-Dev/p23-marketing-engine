@@ -137,6 +137,39 @@ export type ListLeadsParams = {
     per_page?: number;
     page?: number;
     uncategorized?: boolean;
+    /** b2b_market_entry | membership | paid_programmes */
+    engine?: string;
+    /** Only hot leads (flagged hot, or score 80+). */
+    hot?: boolean;
+    /** ISO date: leads that really arrived on/after this date. */
+    acquired_from?: string;
+    /** Server-side order: newest | oldest | name_asc | budget_desc | … (default: recently updated). */
+    sort?: string;
+};
+
+/** The filters shared by the board, the list and the stats. */
+export type CrmLeadFilterParams = Pick<
+    ListLeadsParams,
+    "company_id" | "search" | "source" | "assigned_to_user_id" | "priority" | "engine" | "hot" | "acquired_from"
+>;
+
+export type CrmBoardStage = {
+    status: string;
+    name: string;
+    color: string;
+    /** Every lead in this stage under the filters (not just the loaded cards). */
+    count: number;
+    /** Sum of budgets in this stage, converted to US dollars. */
+    value_usd: number;
+    /** First page of cards; more via listLeads({ status, page }). */
+    items: LeadApiItem[];
+};
+
+export type CrmBoardData = {
+    total: number;
+    per_stage: number;
+    stages: CrmBoardStage[];
+    uncategorized: number;
 };
 
 // Custom lead fields (ported from Factory23).
@@ -464,10 +497,19 @@ export type CrmLeadsAnalytics = {
     highlight_day: string | null;
 };
 
-export type CrmLeadsAnalyticsParams = Pick<
-    ListLeadsParams,
-    "company_id" | "pipeline_id" | "status" | "source" | "search"
->;
+export type CrmLeadsAnalyticsParams = Pick<ListLeadsParams, "pipeline_id" | "status"> & CrmLeadFilterParams;
+
+function filterQuery(params: CrmLeadFilterParams) {
+    return {
+        source: params.source,
+        search: params.search,
+        assigned_to_user_id: params.assigned_to_user_id,
+        priority: params.priority,
+        engine: params.engine,
+        hot: params.hot ? 1 : undefined,
+        acquired_from: params.acquired_from,
+    };
+}
 
 function buildQuery(params: Record<string, string | number | undefined>) {
     const qs = new URLSearchParams();
@@ -506,21 +548,33 @@ export function listLeads(
     basePath: ApiRoleBasePath = "/admin"
 ): Promise<ApiEnvelope<LeadsListData>> {
     const query = buildQuery({
+        ...filterQuery(params),
         company_id: params.company_id,
         status: params.status,
-        priority: params.priority,
         pipeline_id: params.pipeline_id,
-        source: params.source,
-        search: params.search,
-        assigned_to_user_id: params.assigned_to_user_id,
         per_page: params.per_page,
         page: params.page,
+        sort: params.sort,
         uncategorized: params.uncategorized ? 1 : undefined,
     });
 
     return apiRequest<LeadsListData>({
         method: "GET",
         path: withBase(basePath, `/crm/leads${query}`),
+        token,
+    });
+}
+
+export function getCrmLeadsBoard(
+    params: CrmLeadFilterParams & { per_stage?: number },
+    token: string,
+    basePath: ApiRoleBasePath = "/admin",
+): Promise<ApiEnvelope<CrmBoardData>> {
+    const query = buildQuery({ ...filterQuery(params), company_id: params.company_id, per_stage: params.per_stage });
+
+    return apiRequest<CrmBoardData>({
+        method: "GET",
+        path: withBase(basePath, `/crm/leads/board${query}`),
         token,
     });
 }
@@ -996,11 +1050,10 @@ export function getCrmLeadsAnalytics(
     basePath: ApiRoleBasePath = "/admin"
 ): Promise<ApiEnvelope<CrmLeadsAnalytics>> {
     const query = buildQuery({
+        ...filterQuery(params),
         company_id: params.company_id,
         pipeline_id: params.pipeline_id,
         status: params.status,
-        source: params.source,
-        search: params.search,
     });
 
     return apiRequest<CrmLeadsAnalytics>({

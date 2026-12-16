@@ -16,6 +16,7 @@ import {
     downloadCrmLeadsExport,
     getAgentUploadsOverview,
     getCrmLeadsAnalytics,
+    getCrmLeadsBoard,
     getCrmPreferences,
     getLead,
     getLeadPipeline,
@@ -44,6 +45,8 @@ import {
     type ApiRoleBasePath,
     type CrmLeadsAnalytics,
     type CrmLeadsAnalyticsParams,
+    type CrmBoardData,
+    type CrmLeadFilterParams,
     type CreateLeadPayload,
     type LeadActivity,
     type LeadApiItem,
@@ -85,6 +88,9 @@ export const CRM_KEYS = {
         ["crm", "labels", basePath, companyId] as const,
     agentUploadsOverview: (companyId: number | string | undefined, basePath: ApiRoleBasePath) =>
         ["crm", "agent-uploads-overview", basePath, companyId] as const,
+    // Under ["crm", "leads"] so every lead mutation refreshes the board.
+    board: (params: CrmLeadFilterParams & { per_stage?: number }, basePath: ApiRoleBasePath) =>
+        ["crm", "leads", "board", basePath, params] as const,
     leadsAnalytics: (params: CrmLeadsAnalyticsParams, basePath: ApiRoleBasePath) =>
         ["crm", "leads-analytics", basePath, params] as const,
     preferences: (companyId: number | string | undefined, basePath: ApiRoleBasePath) =>
@@ -440,6 +446,21 @@ export function useAgentUploadsOverview(
         },
         enabled: hasActiveApiSession(token) && !!companyId,
         staleTime: 1000 * 60,
+    });
+}
+
+export function useCrmLeadsBoard(
+    params: CrmLeadFilterParams & { per_stage?: number },
+    basePath: ApiRoleBasePath = "/admin",
+) {
+    const token = typeof window !== "undefined" ? getAuthTokenFromDocument() : "";
+
+    return useQuery({
+        queryKey: CRM_KEYS.board(params, basePath),
+        queryFn: async (): Promise<CrmBoardData> => (await getCrmLeadsBoard(params, token, basePath)).data,
+        enabled: hasActiveApiSession(token) && !!params.company_id,
+        staleTime: 1000 * 60,
+        placeholderData: (previousData) => previousData,
     });
 }
 
