@@ -23,8 +23,8 @@ function apiCustomer(overrides: Partial<ApiCustomer> = {}): ApiCustomer {
     phone: null,
     primary_engine: "b2b_market_entry",
     engines: ["b2b_market_entry", "membership"],
-    lifetime_value_usd: 48600,
-    ltv_90d_usd: 12400,
+    lifetime_value_gbp: 48600,
+    ltv_90d_gbp: 12400,
     health_score: 92,
     status: "renewal_due",
     status_label: "Renewal due",
@@ -57,8 +57,8 @@ describe("customers contract helpers", () => {
     expect(record.initials).toBe("TL");
     expect(record.primaryEngine).toBe("B2B Market Entry");
     expect(record.engines).toEqual(["B2B Market Entry", "Membership"]);
-    expect(record.lifetimeValueFormatted).toBe("$48,600");
-    expect(record.ltvDelta90dFormatted).toBe("+$12,400 in the last 90 days");
+    expect(record.lifetimeValueFormatted).toBe("£48,600");
+    expect(record.ltvDelta90dFormatted).toBe("+£12,400 in the last 90 days");
     expect(record.status).toBe("Renewal due");
     expect(record.owner.initials).toBe("AO");
     expect(record.lastActivity).toBe("2h ago");
@@ -69,7 +69,7 @@ describe("customers contract helpers", () => {
   });
 
   it("handles customers with no owner, engine or recent revenue", () => {
-    const record = toCustomerRecord(apiCustomer({ owner: null, primary_engine: null, engines: [], ltv_90d_usd: 0, last_activity_at: null }), [], NOW);
+    const record = toCustomerRecord(apiCustomer({ owner: null, primary_engine: null, engines: [], ltv_90d_gbp: 0, last_activity_at: null }), [], NOW);
     expect(record.owner.name).toBe("Unassigned");
     expect(record.primaryEngine).toBeNull();
     expect(record.ltvDelta90dFormatted).toBe("No new revenue in the last 90 days");

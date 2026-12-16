@@ -122,7 +122,7 @@ class CustomerController extends Controller
         return response()->streamDownload(function () use ($query) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, ['Customer', 'Industry', 'Primary Engine', 'Engines', 'City', 'Country', 'Lifetime Value (USD)',
+            fputcsv($out, ['Customer', 'Industry', 'Primary Engine', 'Engines', 'City', 'Country', 'Lifetime Value (GBP)',
                 'Health Score', 'Status', 'Owner', 'Deals Won', 'Open Opportunities', 'Customer Since', 'Last Activity']);
             $query->chunk(500, function ($customers) use ($out) {
                 foreach ($customers as $customer) {
@@ -130,7 +130,7 @@ class CustomerController extends Controller
                     fputcsv($out, [
                         $row['name'], $row['industry'], CustomerEngines::label($row['primary_engine']),
                         implode('; ', array_map(fn ($e) => CustomerEngines::label($e), $row['engines'])),
-                        $row['city'], $row['country'], number_format($row['lifetime_value_usd'], 2, '.', ''),
+                        $row['city'], $row['country'], number_format($row['lifetime_value_gbp'], 2, '.', ''),
                         $row['health_score'], $row['status_label'], $row['owner']['name'] ?? '', $row['deals_won'],
                         $row['open_opps'], substr((string) $row['customer_since'], 0, 10), substr((string) $row['last_activity_at'], 0, 10),
                     ]);

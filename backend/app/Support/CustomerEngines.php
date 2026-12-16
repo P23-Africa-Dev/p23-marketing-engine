@@ -116,4 +116,16 @@ class CustomerEngines
 
         return round($amount * $rate, 2);
     }
+
+    /** Any currency to British pounds, through the same USD rate table. */
+    public static function toGbp(?float $amount, ?string $currency): float
+    {
+        if ($amount === null) {
+            return 0.0;
+        }
+        $gbp = (float) (config('customers.fx_to_usd')['GBP'] ?? 1.0) ?: 1.0;
+        $currency = strtoupper((string) ($currency ?: 'USD'));
+
+        return $currency === 'GBP' ? round($amount, 2) : round(self::toUsd($amount, $currency) / $gbp, 2);
+    }
 }

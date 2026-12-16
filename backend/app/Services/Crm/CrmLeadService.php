@@ -137,7 +137,7 @@ class CrmLeadService
 
             if (! CrmPipeline::query()->where('organization_id', $orgId)->exists()) {
                 CrmPipeline::query()->create([
-                    'organization_id' => $orgId, 'name' => 'Default Pipeline', 'currency_code' => 'USD',
+                    'organization_id' => $orgId, 'name' => 'Default Pipeline', 'currency_code' => 'GBP',
                     'sort_order' => 0, 'is_default' => true,
                 ]);
             }
@@ -252,7 +252,7 @@ class CrmLeadService
         return CrmPipeline::query()->create([
             'organization_id' => $this->org()->id,
             'name' => trim($data['name']),
-            'currency_code' => strtoupper($data['currency_code'] ?? 'USD'),
+            'currency_code' => strtoupper($data['currency_code'] ?? 'GBP'),
             'engine' => CustomerEngines::normalize($data['engine'] ?? null),
             'sort_order' => (int) $this->pipelines()->max('sort_order') + 1,
             'is_default' => false,
@@ -1625,7 +1625,7 @@ class CrmLeadService
                 $errors['budget_amount'] = 'Budget must be a number of 0 or more.';
             } else {
                 $clean['budget_amount'] = (float) $amount;
-                $clean['budget_currency'] ??= 'USD';
+                $clean['budget_currency'] ??= 'GBP';
             }
         } else {
             unset($clean['budget_amount']);
@@ -1732,7 +1732,7 @@ class CrmLeadService
      * @return array<string, mixed>
      */
     /**
-     * The kanban board in one request: every stage's real total and USD value
+     * The kanban board in one request: every stage's real total and GBP value
      * under the active filters, plus its first page of cards. Further cards
      * come from the list endpoint with status + page, in the same order.
      *
@@ -1750,7 +1750,7 @@ class CrmLeadService
             ->groupBy('status', 'budget_currency')->get();
         $counts = $totals->groupBy('status')->map(fn ($rows) => (int) $rows->sum('aggregate'));
         $values = $totals->groupBy('status')->map(fn ($rows) => round($rows->sum(
-            fn ($r) => CustomerEngines::toUsd($r->budget !== null ? (float) $r->budget : null, $r->budget_currency)
+            fn ($r) => CustomerEngines::toGbp($r->budget !== null ? (float) $r->budget : null, $r->budget_currency)
         ), 2));
 
         return [
@@ -1759,7 +1759,7 @@ class CrmLeadService
             'stages' => $labels->map(fn (CrmLabel $l) => [
                 'status' => $l->slug, 'name' => $l->name, 'color' => $l->color,
                 'count' => (int) ($counts[$l->slug] ?? 0),
-                'value_usd' => (float) ($values[$l->slug] ?? 0),
+                'value_gbp' => (float) ($values[$l->slug] ?? 0),
                 'items' => ($counts[$l->slug] ?? 0) === 0 ? [] : $this->applySort($this->filter($user, $filters + ['status' => $l->slug]), $filters['sort'] ?? null)
                     ->limit($perStage)->get()->map(fn (CrmLead $lead) => $this->serialize($lead))->values()->all(),
             ])->values()->all(),

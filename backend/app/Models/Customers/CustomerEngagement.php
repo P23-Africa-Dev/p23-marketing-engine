@@ -4,6 +4,7 @@ namespace App\Models\Customers;
 
 use App\Enums\EngagementStatus;
 use App\Models\Crm\CrmLead;
+use App\Support\CustomerEngines;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -61,5 +62,13 @@ class CustomerEngagement extends Model
     public function isTerm(): bool
     {
         return in_array($this->billing_type, ['term', 'retainer'], true);
+    }
+
+    /** Value in British pounds (the reporting currency), from the original amount where known. */
+    public function gbp(): float
+    {
+        return $this->value !== null
+            ? CustomerEngines::toGbp((float) $this->value, $this->currency)
+            : CustomerEngines::toGbp((float) $this->value_usd, 'USD');
     }
 }

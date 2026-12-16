@@ -29,7 +29,7 @@ import {
   STATUS_SLUGS,
   engineSlugFromLabel,
   formatDeltaPercent,
-  formatUsd,
+  formatGbp,
   toCustomerRecord,
   type CustomerEngine,
   type CustomerEngineSlug,
@@ -416,7 +416,7 @@ export function CustomersView() {
         country: newCustCountry.trim() || null,
         engine: engineSlugFromLabel(newCustEngine),
         value,
-        currency: "USD",
+        currency: "GBP",
         owner_user_id: newCustOwner ? Number(newCustOwner) : null,
         contacts: newCustContactName.trim()
           ? [
@@ -455,7 +455,7 @@ export function CustomersView() {
     const title = dealTitle.trim();
 
     createDealMutation.mutate(
-      { title, value, currency: "USD", engine: dealEngine || undefined },
+      { title, value, currency: "GBP", engine: dealEngine || undefined },
       {
         onSuccess: () => {
           setDealTitle("");
@@ -548,7 +548,7 @@ export function CustomersView() {
       subtext: `${overview?.active_accounts.share_percent ?? 0}% of all customers`,
     },
     avgLifetimeValue: {
-      formatted: formatUsd(overview?.avg_lifetime_value.value_usd ?? 0),
+      formatted: formatGbp(overview?.avg_lifetime_value.value_gbp ?? 0),
       subtext: "across all engines",
     },
     churnRate: {
@@ -1708,7 +1708,7 @@ export function CustomersView() {
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-semibold text-[#334155] mb-1">
-                        Initial Value (USD)
+                        Initial Value (GBP)
                       </label>
                       <input
                         type="number"
@@ -1833,7 +1833,7 @@ export function CustomersView() {
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-semibold text-[#334155] mb-1">
-                        Projected Value (USD)
+                        Projected Value (GBP)
                       </label>
                       <input
                         type="number"

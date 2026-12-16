@@ -24,7 +24,7 @@ class ExecutiveDashboardExport
         $rows[] = ['Period', $data['period']['label']];
         $rows[] = ['Revenue chart period', $revLabels[$data['revPeriod']] ?? $data['revPeriod']];
         $rows[] = ['Generated', $generated->format('j M Y H:i').' UTC'];
-        $rows[] = ['Currency', 'US dollars (other currencies converted)'];
+        $rows[] = ['Currency', 'British pounds (£, other currencies converted)'];
         $rows[] = [];
 
         $rows[] = ['KEY FIGURES'];
@@ -37,7 +37,7 @@ class ExecutiveDashboardExport
         $rows[] = [];
 
         $rows[] = ['REVENUE FLOW · '.strtoupper($revLabels[$data['revPeriod']] ?? $data['revPeriod'])];
-        $rows[] = ['Dates', 'Revenue (USD)', 'Change vs same dates in previous period'];
+        $rows[] = ['Dates', 'Revenue (GBP)', 'Change vs same dates in previous period'];
         foreach ($data['revenuePerformance']['barsByPeriod'][$data['revPeriod']] ?? [] as $bar) {
             $rows[] = [$bar['label'], $this->num($bar['value']), $bar['deltaLabel']];
         }
@@ -45,16 +45,16 @@ class ExecutiveDashboardExport
         $rows[] = [];
 
         $rows[] = ['BUSINESS ENGINES'];
-        $rows[] = ['Engine', 'Share of revenue', 'Revenue (USD)', 'Active deals', 'Trend vs previous period'];
+        $rows[] = ['Engine', 'Share of revenue', 'Revenue (GBP)', 'Active deals', 'Trend vs previous period'];
         foreach ($data['businessEngines']['items'] as $e) {
-            $rows[] = [$e['name'], $this->pct($e['percentage'], false), $this->num($e['revenueContributionUsd']), (string) $e['activeDeals'], $e['trend'] === 'up' ? 'Up or level' : 'Down'];
+            $rows[] = [$e['name'], $this->pct($e['percentage'], false), $this->num($e['revenueContributionGbp']), (string) $e['activeDeals'], $e['trend'] === 'up' ? 'Up or level' : 'Down'];
         }
         $rows[] = [];
 
         $rows[] = ['REVENUE BY REGION'];
-        $rows[] = ['Region', 'Countries', 'Revenue (USD)', 'Share', 'Growth vs a year earlier'];
+        $rows[] = ['Region', 'Countries', 'Revenue (GBP)', 'Share', 'Growth vs a year earlier'];
         foreach ($data['breakdownModal']['regions'] as $r) {
-            $rows[] = [$this->text($r['region']), $this->text($r['countries']), $this->num($r['revenueUsd']), $this->pct($r['sharePercent'], false), $this->pct($r['yoyGrowthPercent'])];
+            $rows[] = [$this->text($r['region']), $this->text($r['countries']), $this->num($r['revenueGbp']), $this->pct($r['sharePercent'], false), $this->pct($r['yoyGrowthPercent'])];
         }
         if ($data['breakdownModal']['regions'] === []) {
             $rows[] = ['No revenue in this period'];
@@ -98,12 +98,12 @@ class ExecutiveDashboardExport
 
         $f = $data['forecastModal'];
         $rows[] = ['REVENUE FORECAST · MODEL '.($f['model']['version'] ?? '')];
-        $rows[] = ['Next 90 days (USD)', $this->num($f['projectedNext90DaysUsd'])];
+        $rows[] = ['Next 90 days (GBP)', $this->num($f['projectedNext90DaysGbp'])];
         $rows[] = ['Revenue growth, last 12 months vs the 12 before', $this->pct($f['growthRateAssumedPercent'])];
         $rows[] = ['Pipeline coverage', $f['pipelineCoverageRatio'].'x'];
-        $rows[] = ['Month', 'Expected (USD)', 'Low (USD)', 'High (USD)', 'Confidence'];
+        $rows[] = ['Month', 'Expected (GBP)', 'Low (GBP)', 'High (GBP)', 'Confidence'];
         foreach ($f['quarters'] as $q) {
-            $rows[] = [$q['period'], $this->num($q['projectedUsd']), $this->num($q['lowerBoundUsd']), $this->num($q['upperBoundUsd']), $q['confidencePercent'].'%'];
+            $rows[] = [$q['period'], $this->num($q['projectedGbp']), $this->num($q['lowerBoundGbp']), $this->num($q['upperBoundGbp']), $q['confidencePercent'].'%'];
         }
         $rows[] = [];
 

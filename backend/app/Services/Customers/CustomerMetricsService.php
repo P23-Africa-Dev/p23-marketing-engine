@@ -74,7 +74,7 @@ class CustomerMetricsService
                 'share_percent' => $total > 0 ? round($active / $total * 100, 1) : 0.0,
             ],
             'avg_lifetime_value' => [
-                'value_usd' => round($avgLtv, 2),
+                'value_gbp' => CustomerEngines::toGbp($avgLtv, 'USD'),
                 'delta_percent' => $snapshot ? $this->delta($avgLtv, (float) $snapshot->avg_ltv_usd) : null,
             ],
             'churn_rate' => [

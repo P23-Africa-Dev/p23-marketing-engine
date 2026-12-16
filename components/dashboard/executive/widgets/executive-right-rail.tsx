@@ -104,7 +104,7 @@ export function ExecutiveRightRail({ engines, hotLeads }: ExecutiveRightRailProp
                   <div className="mt-4 rounded-2xl bg-[#022228]/35 backdrop-blur-md px-3.5 py-3 text-white border border-white/15">
                     <div className="flex items-baseline justify-between gap-2">
                       <span className="text-[18px] font-bold tabular-nums">
-                        ${item.revenueContributionUsd.toLocaleString()}
+                        £{item.revenueContributionGbp.toLocaleString()}
                       </span>
                       <span className="text-[11px] font-semibold text-[#2ae9c9]">
                         {item.activeDeals} active deals

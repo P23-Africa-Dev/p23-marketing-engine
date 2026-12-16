@@ -159,8 +159,8 @@ export type CrmBoardStage = {
     color: string;
     /** Every lead in this stage under the filters (not just the loaded cards). */
     count: number;
-    /** Sum of budgets in this stage, converted to US dollars. */
-    value_usd: number;
+    /** Sum of budgets in this stage, in British pounds (other currencies converted). */
+    value_gbp: number;
     /** First page of cards; more via listLeads({ status, page }). */
     items: LeadApiItem[];
 };

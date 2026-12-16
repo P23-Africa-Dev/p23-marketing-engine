@@ -86,8 +86,8 @@ type BoardColumn = {
   items: BoardCardItem[];
   /** Every lead in this stage under the filters, from the server. */
   total: number;
-  /** Stage budget total in US dollars, from the server. */
-  valueUsd: number;
+  /** Stage budget total in British pounds, from the server. */
+  valueGbp: number;
 };
 
 function getInitials(name?: string | null): string {
@@ -143,7 +143,7 @@ function buildColumns(
       color: stage.color,
       items: leads.map(mapLeadToCard),
       total: Math.max(server?.count ?? 0, leads.length),
-      valueUsd: server?.value_usd ?? 0,
+      valueGbp: server?.value_gbp ?? 0,
     };
   });
 }
@@ -344,9 +344,9 @@ function PipelineColumn({
         </div>
         <span
           className="text-white/95 text-[11px] font-semibold shrink-0"
-          title="Budgets of every lead in this stage, converted to US dollars"
+          title="Budgets of every lead in this stage, in pounds (other currencies converted)"
         >
-          ${Math.round(column.valueUsd).toLocaleString()}
+          £{Math.round(column.valueGbp).toLocaleString()}
         </span>
       </div>
 

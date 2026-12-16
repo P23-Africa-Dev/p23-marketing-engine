@@ -22,7 +22,7 @@ export interface BusinessEngineItem {
   accentColor: string;
   iconBg: string;
   iconType: "b2b" | "membership" | "programmes";
-  revenueContributionUsd: number;
+  revenueContributionGbp: number;
   activeDeals: number;
   /** Engine slug (b2b_market_entry | membership | paid_programmes). */
   slug?: string;
@@ -72,16 +72,16 @@ export interface RealtimeActivityItem {
 export interface RegionalRevenueBreakdown {
   region: string;
   countries: string;
-  revenueUsd: number;
+  revenueGbp: number;
   sharePercent: number;
   yoyGrowthPercent: number;
 }
 
 export interface RevenueForecastQuarter {
   period: string;
-  projectedUsd: number;
-  lowerBoundUsd: number;
-  upperBoundUsd: number;
+  projectedGbp: number;
+  lowerBoundGbp: number;
+  upperBoundGbp: number;
   confidencePercent: number;
 }
 
@@ -95,7 +95,7 @@ export interface ExecutiveDashboardData {
   definitions?: MetricDefinitions;
   kpis: {
     totalRevenue: {
-      valueUsd: number;
+      valueGbp: number;
       formatted: string;
       currency: string;
       deltaPercent: number;
@@ -162,14 +162,14 @@ export interface ExecutiveDashboardData {
     regions: RegionalRevenueBreakdown[];
   };
   forecastModal: {
-    projectedNext90DaysUsd: number;
+    projectedNext90DaysGbp: number;
     growthRateAssumedPercent: number;
     pipelineCoverageRatio: number;
     quarters: RevenueForecastQuarter[];
     model?: {
       version: string;
-      runRateDailyUsd: number;
-      openQualifiedPipelineUsd: number;
+      runRateDailyGbp: number;
+      openQualifiedPipelineGbp: number;
       winRatePercent: number;
       paidTransactions: number;
     };
@@ -185,88 +185,88 @@ export interface DashboardActivityPage {
 }
 
 const BARS_30D: RevenueBarPoint[] = [
-  { id: "oct-1", label: "Oct 1", axisLabel: "Oct 1", value: 68000, formattedValue: "$68,000", deltaLabel: "+4%" },
-  { id: "oct-3", label: "Oct 3", value: 62000, formattedValue: "$62,000", deltaLabel: "+2%" },
-  { id: "oct-5", label: "Oct 5", value: 64000, formattedValue: "$64,000", deltaLabel: "+3%" },
-  { id: "oct-7", label: "Oct 7", value: 71000, formattedValue: "$71,000", deltaLabel: "+5%" },
-  { id: "oct-8", label: "Oct 8", axisLabel: "Oct 8", value: 84000, formattedValue: "$84,000", deltaLabel: "+7%" },
-  { id: "oct-10", label: "Oct 10", value: 78000, formattedValue: "$78,000", deltaLabel: "+6%" },
-  { id: "oct-12", label: "Oct 12", value: 96000, formattedValue: "$96,000", deltaLabel: "+8%" },
-  { id: "oct-15", label: "Oct 15", axisLabel: "Oct 15", value: 112000, formattedValue: "$112,000", deltaLabel: "+9%" },
-  { id: "oct-17", label: "Oct 17", value: 128000, formattedValue: "$128,000", deltaLabel: "+10%" },
-  { id: "oct-19", label: "Oct 19", value: 118000, formattedValue: "$118,000", deltaLabel: "+9%" },
-  { id: "oct-21", label: "Oct 21", value: 134000, formattedValue: "$134,000", deltaLabel: "+11%" },
-  { id: "oct-22", label: "Oct 22", axisLabel: "Oct 22", value: 122000, formattedValue: "$122,000", deltaLabel: "+10%" },
-  { id: "oct-25", label: "Oct 25", value: 146000, formattedValue: "$146,000", deltaLabel: "+12%" },
-  { id: "oct-28", label: "Oct 28", value: 162000, formattedValue: "$162,000", deltaLabel: "+13%" },
+  { id: "oct-1", label: "Oct 1", axisLabel: "Oct 1", value: 68000, formattedValue: "£68,000", deltaLabel: "+4%" },
+  { id: "oct-3", label: "Oct 3", value: 62000, formattedValue: "£62,000", deltaLabel: "+2%" },
+  { id: "oct-5", label: "Oct 5", value: 64000, formattedValue: "£64,000", deltaLabel: "+3%" },
+  { id: "oct-7", label: "Oct 7", value: 71000, formattedValue: "£71,000", deltaLabel: "+5%" },
+  { id: "oct-8", label: "Oct 8", axisLabel: "Oct 8", value: 84000, formattedValue: "£84,000", deltaLabel: "+7%" },
+  { id: "oct-10", label: "Oct 10", value: 78000, formattedValue: "£78,000", deltaLabel: "+6%" },
+  { id: "oct-12", label: "Oct 12", value: 96000, formattedValue: "£96,000", deltaLabel: "+8%" },
+  { id: "oct-15", label: "Oct 15", axisLabel: "Oct 15", value: 112000, formattedValue: "£112,000", deltaLabel: "+9%" },
+  { id: "oct-17", label: "Oct 17", value: 128000, formattedValue: "£128,000", deltaLabel: "+10%" },
+  { id: "oct-19", label: "Oct 19", value: 118000, formattedValue: "£118,000", deltaLabel: "+9%" },
+  { id: "oct-21", label: "Oct 21", value: 134000, formattedValue: "£134,000", deltaLabel: "+11%" },
+  { id: "oct-22", label: "Oct 22", axisLabel: "Oct 22", value: 122000, formattedValue: "£122,000", deltaLabel: "+10%" },
+  { id: "oct-25", label: "Oct 25", value: 146000, formattedValue: "£146,000", deltaLabel: "+12%" },
+  { id: "oct-28", label: "Oct 28", value: 162000, formattedValue: "£162,000", deltaLabel: "+13%" },
   {
     id: "oct-30",
     label: "Oct 30",
     axisLabel: "Oct 30",
     value: 184200,
-    formattedValue: "$184,200",
+    formattedValue: "£184,200",
     deltaLabel: "+14%",
     isHighlighted: true,
   },
 ];
 
 const BARS_7D: RevenueBarPoint[] = [
-  { id: "d-1", label: "Mon", axisLabel: "Mon", value: 124000, formattedValue: "$124,000", deltaLabel: "+8%" },
-  { id: "d-2", label: "Tue", axisLabel: "Tue", value: 136000, formattedValue: "$136,000", deltaLabel: "+9%" },
-  { id: "d-3", label: "Wed", axisLabel: "Wed", value: 142000, formattedValue: "$142,000", deltaLabel: "+10%" },
-  { id: "d-4", label: "Thu", axisLabel: "Thu", value: 151000, formattedValue: "$151,000", deltaLabel: "+11%" },
-  { id: "d-5", label: "Fri", axisLabel: "Fri", value: 168000, formattedValue: "$168,000", deltaLabel: "+13%" },
-  { id: "d-6", label: "Sat", axisLabel: "Sat", value: 175000, formattedValue: "$175,000", deltaLabel: "+13%" },
+  { id: "d-1", label: "Mon", axisLabel: "Mon", value: 124000, formattedValue: "£124,000", deltaLabel: "+8%" },
+  { id: "d-2", label: "Tue", axisLabel: "Tue", value: 136000, formattedValue: "£136,000", deltaLabel: "+9%" },
+  { id: "d-3", label: "Wed", axisLabel: "Wed", value: 142000, formattedValue: "£142,000", deltaLabel: "+10%" },
+  { id: "d-4", label: "Thu", axisLabel: "Thu", value: 151000, formattedValue: "£151,000", deltaLabel: "+11%" },
+  { id: "d-5", label: "Fri", axisLabel: "Fri", value: 168000, formattedValue: "£168,000", deltaLabel: "+13%" },
+  { id: "d-6", label: "Sat", axisLabel: "Sat", value: 175000, formattedValue: "£175,000", deltaLabel: "+13%" },
   {
     id: "d-7",
     label: "Sun",
     axisLabel: "Sun",
     value: 184200,
-    formattedValue: "$184,200",
+    formattedValue: "£184,200",
     deltaLabel: "+14%",
     isHighlighted: true,
   },
 ];
 
 const BARS_90D: RevenueBarPoint[] = [
-  { id: "w-1", label: "Aug W1", axisLabel: "Aug 1", value: 92000, formattedValue: "$92,000", deltaLabel: "+5%" },
-  { id: "w-2", label: "Aug W2", value: 98000, formattedValue: "$98,000", deltaLabel: "+6%" },
-  { id: "w-3", label: "Aug W3", value: 105000, formattedValue: "$105,000", deltaLabel: "+7%" },
-  { id: "w-4", label: "Sep W1", axisLabel: "Sep 1", value: 118000, formattedValue: "$118,000", deltaLabel: "+8%" },
-  { id: "w-5", label: "Sep W2", value: 129000, formattedValue: "$129,000", deltaLabel: "+9%" },
-  { id: "w-6", label: "Sep W3", value: 141000, formattedValue: "$141,000", deltaLabel: "+11%" },
-  { id: "w-7", label: "Oct W1", axisLabel: "Oct 1", value: 154000, formattedValue: "$154,000", deltaLabel: "+12%" },
-  { id: "w-8", label: "Oct W2", value: 166000, formattedValue: "$166,000", deltaLabel: "+13%" },
-  { id: "w-9", label: "Oct W3", value: 173000, formattedValue: "$173,000", deltaLabel: "+13%" },
+  { id: "w-1", label: "Aug W1", axisLabel: "Aug 1", value: 92000, formattedValue: "£92,000", deltaLabel: "+5%" },
+  { id: "w-2", label: "Aug W2", value: 98000, formattedValue: "£98,000", deltaLabel: "+6%" },
+  { id: "w-3", label: "Aug W3", value: 105000, formattedValue: "£105,000", deltaLabel: "+7%" },
+  { id: "w-4", label: "Sep W1", axisLabel: "Sep 1", value: 118000, formattedValue: "£118,000", deltaLabel: "+8%" },
+  { id: "w-5", label: "Sep W2", value: 129000, formattedValue: "£129,000", deltaLabel: "+9%" },
+  { id: "w-6", label: "Sep W3", value: 141000, formattedValue: "£141,000", deltaLabel: "+11%" },
+  { id: "w-7", label: "Oct W1", axisLabel: "Oct 1", value: 154000, formattedValue: "£154,000", deltaLabel: "+12%" },
+  { id: "w-8", label: "Oct W2", value: 166000, formattedValue: "£166,000", deltaLabel: "+13%" },
+  { id: "w-9", label: "Oct W3", value: 173000, formattedValue: "£173,000", deltaLabel: "+13%" },
   {
     id: "w-10",
     label: "Oct 30",
     axisLabel: "Oct 30",
     value: 184200,
-    formattedValue: "$184,200",
+    formattedValue: "£184,200",
     deltaLabel: "+14%",
     isHighlighted: true,
   },
 ];
 
 const BARS_1Y: RevenueBarPoint[] = [
-  { id: "m-1", label: "Nov", axisLabel: "Nov", value: 74000, formattedValue: "$74,000", deltaLabel: "+3%" },
-  { id: "m-2", label: "Dec", value: 82000, formattedValue: "$82,000", deltaLabel: "+4%" },
-  { id: "m-3", label: "Jan", axisLabel: "Jan", value: 88000, formattedValue: "$88,000", deltaLabel: "+5%" },
-  { id: "m-4", label: "Feb", value: 94000, formattedValue: "$94,000", deltaLabel: "+6%" },
-  { id: "m-5", label: "Mar", axisLabel: "Mar", value: 103000, formattedValue: "$103,000", deltaLabel: "+7%" },
-  { id: "m-6", label: "Apr", value: 112000, formattedValue: "$112,000", deltaLabel: "+8%" },
-  { id: "m-7", label: "May", axisLabel: "May", value: 121000, formattedValue: "$121,000", deltaLabel: "+9%" },
-  { id: "m-8", label: "Jun", value: 134000, formattedValue: "$134,000", deltaLabel: "+10%" },
-  { id: "m-9", label: "Jul", axisLabel: "Jul", value: 145000, formattedValue: "$145,000", deltaLabel: "+11%" },
-  { id: "m-10", label: "Aug", value: 158000, formattedValue: "$158,000", deltaLabel: "+12%" },
-  { id: "m-11", label: "Sep", value: 169000, formattedValue: "$169,000", deltaLabel: "+13%" },
+  { id: "m-1", label: "Nov", axisLabel: "Nov", value: 74000, formattedValue: "£74,000", deltaLabel: "+3%" },
+  { id: "m-2", label: "Dec", value: 82000, formattedValue: "£82,000", deltaLabel: "+4%" },
+  { id: "m-3", label: "Jan", axisLabel: "Jan", value: 88000, formattedValue: "£88,000", deltaLabel: "+5%" },
+  { id: "m-4", label: "Feb", value: 94000, formattedValue: "£94,000", deltaLabel: "+6%" },
+  { id: "m-5", label: "Mar", axisLabel: "Mar", value: 103000, formattedValue: "£103,000", deltaLabel: "+7%" },
+  { id: "m-6", label: "Apr", value: 112000, formattedValue: "£112,000", deltaLabel: "+8%" },
+  { id: "m-7", label: "May", axisLabel: "May", value: 121000, formattedValue: "£121,000", deltaLabel: "+9%" },
+  { id: "m-8", label: "Jun", value: 134000, formattedValue: "£134,000", deltaLabel: "+10%" },
+  { id: "m-9", label: "Jul", axisLabel: "Jul", value: 145000, formattedValue: "£145,000", deltaLabel: "+11%" },
+  { id: "m-10", label: "Aug", value: 158000, formattedValue: "£158,000", deltaLabel: "+12%" },
+  { id: "m-11", label: "Sep", value: 169000, formattedValue: "£169,000", deltaLabel: "+13%" },
   {
     id: "m-12",
     label: "Oct",
     axisLabel: "Oct",
     value: 184200,
-    formattedValue: "$184,200",
+    formattedValue: "£184,200",
     deltaLabel: "+14%",
     isHighlighted: true,
   },
@@ -292,7 +292,7 @@ export function buildExecutiveDashboardData(options?: {
   const baseProgrammes = Math.round(1240 * rangeMultiplier) + Math.floor(extraLeads * 0.25);
 
   const formatNum = (n: number) => n.toLocaleString("en-US");
-  const formatUsd = (n: number) => `$${n.toLocaleString("en-US")}`;
+  const formatGbp = (n: number) => `£${n.toLocaleString("en-GB")}`;
 
   const activityCandidates: RealtimeActivityItem[] = [
     ...(extraLeads > 0 && options?.latestLeadCompany
@@ -342,12 +342,12 @@ export function buildExecutiveDashboardData(options?: {
     revPeriod,
     kpis: {
       totalRevenue: {
-        valueUsd: baseRevenue,
-        formatted: formatUsd(baseRevenue),
-        currency: "USD",
+        valueGbp: baseRevenue,
+        formatted: formatGbp(baseRevenue),
+        currency: "GBP",
         deltaPercent: 14.2,
-        deltaAmountFormatted: `+${formatUsd(baseDeltaUsd)}`,
-        subtext: `+${formatUsd(baseDeltaUsd)} vs. previous period`,
+        deltaAmountFormatted: `+${formatGbp(baseDeltaUsd)}`,
+        subtext: `+${formatGbp(baseDeltaUsd)} vs. previous period`,
       },
       qualifiedLeads: {
         value: baseQualifiedLeads,
@@ -379,7 +379,7 @@ export function buildExecutiveDashboardData(options?: {
       },
     },
     revenuePerformance: {
-      headlineValue: formatUsd(baseRevenue),
+      headlineValue: formatGbp(baseRevenue),
       deltaPercent: 14.2,
       subtext: "vs. previous period",
       barsByPeriod: {
@@ -401,7 +401,7 @@ export function buildExecutiveDashboardData(options?: {
           accentColor: "#6366f1",
           iconBg: "linear-gradient(135deg, #6366f1 0%, #818cf8 100%)",
           iconType: "b2b",
-          revenueContributionUsd: 77364,
+          revenueContributionGbp: 77364,
           activeDeals: 1982,
         },
         {
@@ -413,7 +413,7 @@ export function buildExecutiveDashboardData(options?: {
           accentColor: "#c084fc",
           iconBg: "linear-gradient(135deg, #a855f7 0%, #e879f9 100%)",
           iconType: "membership",
-          revenueContributionUsd: 60786,
+          revenueContributionGbp: 60786,
           activeDeals: 1558,
         },
         {
@@ -425,7 +425,7 @@ export function buildExecutiveDashboardData(options?: {
           accentColor: "#34d399",
           iconBg: "linear-gradient(135deg, #10b981 0%, #4ade80 100%)",
           iconType: "programmes",
-          revenueContributionUsd: 46050,
+          revenueContributionGbp: 46050,
           activeDeals: 1180,
         },
       ],
@@ -543,57 +543,57 @@ export function buildExecutiveDashboardData(options?: {
         {
           region: "West Africa Hub",
           countries: "Nigeria, Ghana, Côte d'Ivoire, Senegal",
-          revenueUsd: 82890,
+          revenueGbp: 82890,
           sharePercent: 45,
           yoyGrowthPercent: 18.4,
         },
         {
           region: "East Africa Hub",
           countries: "Kenya, Rwanda, Uganda, Tanzania",
-          revenueUsd: 51576,
+          revenueGbp: 51576,
           sharePercent: 28,
           yoyGrowthPercent: 15.1,
         },
         {
           region: "Southern Africa Hub",
           countries: "South Africa, Zambia, Botswana, Namibia",
-          revenueUsd: 33156,
+          revenueGbp: 33156,
           sharePercent: 18,
           yoyGrowthPercent: 11.2,
         },
         {
           region: "North & Diaspora",
           countries: "Egypt, Morocco, UK/US African Corridor",
-          revenueUsd: 16578,
+          revenueGbp: 16578,
           sharePercent: 9,
           yoyGrowthPercent: 9.6,
         },
       ],
     },
     forecastModal: {
-      projectedNext90DaysUsd: 248600,
+      projectedNext90DaysGbp: 248600,
       growthRateAssumedPercent: 16.8,
       pipelineCoverageRatio: 3.4,
       quarters: [
         {
           period: "Nov 2026 (Projected)",
-          projectedUsd: 204500,
-          lowerBoundUsd: 192000,
-          upperBoundUsd: 218000,
+          projectedGbp: 204500,
+          lowerBoundGbp: 192000,
+          upperBoundGbp: 218000,
           confidencePercent: 91,
         },
         {
           period: "Dec 2026 (Projected)",
-          projectedUsd: 226800,
-          lowerBoundUsd: 209000,
-          upperBoundUsd: 244000,
+          projectedGbp: 226800,
+          lowerBoundGbp: 209000,
+          upperBoundGbp: 244000,
           confidencePercent: 87,
         },
         {
           period: "Jan 2027 (Projected)",
-          projectedUsd: 248600,
-          lowerBoundUsd: 224000,
-          upperBoundUsd: 271000,
+          projectedGbp: 248600,
+          lowerBoundGbp: 224000,
+          upperBoundGbp: 271000,
           confidencePercent: 83,
         },
       ],

@@ -9,6 +9,7 @@ use App\Models\Customers\Customer;
 use App\Models\Customers\CustomerEngagement;
 use App\Models\User;
 use App\Services\Crm\CrmLeadService;
+use App\Support\CustomerEngines;
 use App\Support\OrgContext;
 use App\Support\Reporting\ReportingPeriod;
 use App\Support\Roles;
@@ -60,7 +61,7 @@ class ExecutiveDashboardTest extends CustomersTestCase
     }
 
     /** @param array<string, mixed> $attributes */
-    private function engagement(float $usd, string $startsAt, string $engine = 'paid_programmes', ?string $country = 'Nigeria', array $attributes = []): CustomerEngagement
+    private function engagement(float $gbp, string $startsAt, string $engine = 'paid_programmes', ?string $country = 'Nigeria', array $attributes = []): CustomerEngagement
     {
         static $n = 0;
         $n++;
@@ -71,9 +72,9 @@ class ExecutiveDashboardTest extends CustomersTestCase
             'customer_id' => $customer->id,
             'engine' => $engine,
             'product_name' => 'Paid Strategy Consultation',
-            'value' => $usd,
-            'currency' => 'USD',
-            'value_usd' => $usd,
+            'value' => $gbp,
+            'currency' => 'GBP',
+            'value_usd' => CustomerEngines::toUsd($gbp, 'GBP'),
             'starts_at' => $startsAt,
             'source' => 'test',
             'source_ref' => 'ref-'.$n,
@@ -125,7 +126,7 @@ class ExecutiveDashboardTest extends CustomersTestCase
 
         // The selected chart's bars add up to its headline; 7d = 1 bar per day.
         $data = $this->dashboard('range=1y&revPeriod=1Y');
-        $this->assertSame('$200', $data['revenuePerformance']['headlineValue']);
+        $this->assertSame('£200', $data['revenuePerformance']['headlineValue']);
         $this->assertEquals(200, array_sum(array_column($data['revenuePerformance']['barsByPeriod']['1Y'], 'value')));
         $this->assertEquals(120, array_sum(array_column($data['revenuePerformance']['barsByPeriod']['7D'], 'value')));
         $this->assertSame('Wed', $data['revenuePerformance']['barsByPeriod']['7D'][6]['axisLabel']);
@@ -143,20 +144,20 @@ class ExecutiveDashboardTest extends CustomersTestCase
         $data = $this->dashboard('range=30d&revPeriod=30D');
         $revenue = $data['kpis']['totalRevenue'];
 
-        $this->assertEquals(1300, $revenue['valueUsd']);
-        $this->assertSame('$1,300', $revenue['formatted']);
-        $this->assertSame('+$900', $revenue['deltaAmountFormatted']);
+        $this->assertEquals(1300, $revenue['valueGbp']);
+        $this->assertSame('£1,300', $revenue['formatted']);
+        $this->assertSame('+£900', $revenue['deltaAmountFormatted']);
         $this->assertEquals(225, $revenue['deltaPercent']);
         $this->assertEquals(1300, array_sum(array_column($data['revenuePerformance']['barsByPeriod']['30D'], 'value')));
-        $this->assertEquals(1300, array_sum(array_column($data['businessEngines']['items'], 'revenueContributionUsd')));
-        $this->assertEquals(1300, array_sum(array_column($data['breakdownModal']['regions'], 'revenueUsd')));
+        $this->assertEquals(1300, array_sum(array_column($data['businessEngines']['items'], 'revenueContributionGbp')));
+        $this->assertEquals(1300, array_sum(array_column($data['breakdownModal']['regions'], 'revenueGbp')));
         $this->assertEquals(100, array_sum(array_column($data['breakdownModal']['regions'], 'sharePercent')));
         $this->assertEquals(2, $data['kpis']['programmes']['value']);
 
         $regions = collect($data['breakdownModal']['regions'])->keyBy('region');
         $this->assertSame('Nigeria', $regions['West Africa']['countries']);
         $this->assertSame('United Kingdom', $regions['Europe']['countries']);
-        $this->assertEquals(50, $regions['Unknown']['revenueUsd']);
+        $this->assertEquals(50, $regions['Unknown']['revenueGbp']);
 
         $engines = collect($data['businessEngines']['items'])->keyBy('iconType');
         $this->assertEquals(76.92, $engines['b2b']['percentage']);
@@ -166,11 +167,11 @@ class ExecutiveDashboardTest extends CustomersTestCase
 
         // A falling period shows a negative change without a plus sign.
         $data = $this->dashboard('range=7d&revPeriod=7D');
-        $this->assertEquals(1000, $data['kpis']['totalRevenue']['valueUsd']);
+        $this->assertEquals(1000, $data['kpis']['totalRevenue']['valueGbp']);
         $this->engagement(5000, '2026-12-05 10:00:00');
         $data = $this->dashboard('range=7d&revPeriod=7D');
         $this->assertEquals(-80, $data['kpis']['totalRevenue']['deltaPercent']);
-        $this->assertSame('-$4,000', $data['kpis']['totalRevenue']['deltaAmountFormatted']);
+        $this->assertSame('-£4,000', $data['kpis']['totalRevenue']['deltaAmountFormatted']);
     }
 
     public function test_funnel_conversion_and_sources_follow_the_documented_example(): void
@@ -337,13 +338,13 @@ class ExecutiveDashboardTest extends CustomersTestCase
     public function test_empty_workspace_returns_zeros_not_samples(): void
     {
         $data = $this->dashboard('range=7d&revPeriod=1Y');
-        $this->assertEquals(0, $data['kpis']['totalRevenue']['valueUsd']);
+        $this->assertEquals(0, $data['kpis']['totalRevenue']['valueGbp']);
         $this->assertEquals(0, $data['kpis']['totalRevenue']['deltaPercent']);
         $this->assertSame([0, 0, 0, 0, 0, 0, 0], $data['kpis']['qualifiedLeads']['sparkline']);
         $this->assertSame([], $data['hotLeads']['items']);
         $this->assertSame([], $data['realtimeActivity']['items']);
         $this->assertSame([], $data['breakdownModal']['regions']);
-        $this->assertSame(0, $data['forecastModal']['projectedNext90DaysUsd']);
+        $this->assertSame(0, $data['forecastModal']['projectedNext90DaysGbp']);
         $this->assertEquals(0, array_sum(array_column($data['leadSources']['segments'], 'percentage')));
     }
 
@@ -362,7 +363,8 @@ class ExecutiveDashboardTest extends CustomersTestCase
         foreach (['KEY FIGURES', 'REVENUE FLOW', 'BUSINESS ENGINES', 'REVENUE BY REGION', 'LEAD SOURCES', 'CONVERSION FUNNEL', 'HOT LEADS', 'RECENT ACTIVITY', 'REVENUE FORECAST', 'DEFINITIONS'] as $section) {
             $this->assertStringContainsString($section, $csv);
         }
-        $this->assertStringContainsString('"Total Revenue","$12,450","+100% (+$12,450)"', $csv);
+        $this->assertStringContainsString('"Total Revenue","£12,450","+100% (+£12,450)"', $csv);
+        $this->assertStringContainsString('"Currency","British pounds (£, other currencies converted)"', $csv);
         $this->assertStringContainsString('"\'=HYPERLINK(""http://evil"")"', $csv);
         $this->assertStringNotContainsString('"=HYPERLINK', $csv);
     }

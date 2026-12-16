@@ -154,7 +154,7 @@ class CustomerService
 
         return $query->with([
             'owner:id,name,email,avatar_path',
-            'engagements' => fn ($q) => $q->select(['id', 'customer_id', 'engine', 'value_usd', 'starts_at', 'ends_at', 'status', 'billing_type', 'product_name', 'tier']),
+            'engagements' => fn ($q) => $q->select(['id', 'customer_id', 'engine', 'value', 'currency', 'value_usd', 'starts_at', 'ends_at', 'status', 'billing_type', 'product_name', 'tier']),
         ])->withCount([
             'engagements as deals_won_count' => fn (Builder $q) => $q->where('status', '!=', EngagementStatus::CANCELLED->value),
             'leads as open_opps_count' => fn (Builder $q) => $q->whereNull('converted_at')->whereNull('lost_at')
@@ -218,8 +218,8 @@ class CustomerService
             'phone' => $customer->phone,
             'primary_engine' => $customer->primary_engine,
             'engines' => $this->orderedEngines($live),
-            'lifetime_value_usd' => (float) $customer->lifetime_value_usd,
-            'ltv_90d_usd' => round((float) $live->filter(fn (CustomerEngagement $e) => $e->starts_at && $e->starts_at->gte($cutoff))->sum(fn ($e) => (float) $e->value_usd), 2),
+            'lifetime_value_gbp' => CustomerEngines::toGbp((float) $customer->lifetime_value_usd, 'USD'),
+            'ltv_90d_gbp' => round((float) $live->filter(fn (CustomerEngagement $e) => $e->starts_at && $e->starts_at->gte($cutoff))->sum(fn (CustomerEngagement $e) => $e->gbp()), 2),
             'health_score' => (int) $customer->health_score,
             'status' => $customer->status,
             'status_label' => CustomerStatus::tryFrom((string) $customer->status)?->label(),
@@ -268,7 +268,7 @@ class CustomerService
             'billing_type' => $e->billing_type,
             'value' => $e->value !== null ? (float) $e->value : null,
             'currency' => $e->currency,
-            'value_usd' => (float) $e->value_usd,
+            'value_gbp' => $e->gbp(),
             'starts_at' => $e->starts_at?->toIso8601String(),
             'ends_at' => $e->ends_at?->toIso8601String(),
             'status' => $e->status,

@@ -56,7 +56,7 @@ export function RevenueBreakdownModal({
               P23 Africa Financial Intelligence
             </span>
             <h2 id="revenue-breakdown-title" className="text-xl font-bold mt-0.5">
-              Revenue Breakdown · {totalRevenueFormatted} USD
+              Revenue Breakdown · {totalRevenueFormatted} GBP
             </h2>
           </div>
           <button
@@ -100,7 +100,7 @@ export function RevenueBreakdownModal({
                 </p>
                 <div className="mt-3 flex items-baseline justify-between">
                   <span className="text-base font-bold">
-                    ${reg.revenueUsd.toLocaleString("en-US")}
+                    £{reg.revenueGbp.toLocaleString("en-US")}
                   </span>
                   <span className="text-xs" style={{ color: "var(--p23-text-secondary)" }}>
                     {reg.sharePercent}% of total
@@ -138,7 +138,7 @@ export function RevenueBreakdownModal({
                 </div>
                 <div className="text-right">
                   <div className="text-sm font-bold">
-                    ${eng.revenueContributionUsd.toLocaleString("en-US")}
+                    £{eng.revenueContributionGbp.toLocaleString("en-US")}
                   </div>
                   <div className={`text-xs font-medium ${eng.trend === "down" ? "text-red-400" : "text-emerald-400"}`}>
                     {eng.percentage}% share {eng.trend === "down" ? "↓" : "↑"}
@@ -167,7 +167,7 @@ export function RevenueBreakdownModal({
 interface RevenueForecastModalProps {
   open: boolean;
   onClose: () => void;
-  projectedNext90DaysUsd: number;
+  projectedNext90DaysGbp: number;
   growthRateAssumedPercent: number;
   pipelineCoverageRatio: number;
   quarters: RevenueForecastQuarter[];
@@ -176,7 +176,7 @@ interface RevenueForecastModalProps {
 export function RevenueForecastModal({
   open,
   onClose,
-  projectedNext90DaysUsd,
+  projectedNext90DaysGbp,
   growthRateAssumedPercent,
   pipelineCoverageRatio,
   quarters,
@@ -234,7 +234,7 @@ export function RevenueForecastModal({
               <InfoHint metric="forecast.projection" label="About the 90-day forecast" />
             </span>
             <div className="text-lg font-bold mt-1 text-[#bef264]">
-              ${projectedNext90DaysUsd.toLocaleString("en-US")}
+              £{projectedNext90DaysGbp.toLocaleString("en-US")}
             </div>
           </div>
           <div className="p23-inner-row p-3.5">
@@ -279,14 +279,14 @@ export function RevenueForecastModal({
               </div>
               <div className="mt-2 flex items-baseline justify-between">
                 <span className="text-lg font-bold">
-                  ${q.projectedUsd.toLocaleString("en-US")}{" "}
+                  £{q.projectedGbp.toLocaleString("en-US")}{" "}
                   <span className="text-xs font-normal" style={{ color: "var(--p23-text-muted)" }}>
                     expected
                   </span>
                 </span>
                 <span className="text-xs" style={{ color: "var(--p23-text-secondary)" }}>
-                  Band: ${q.lowerBoundUsd.toLocaleString("en-US")} – $
-                  {q.upperBoundUsd.toLocaleString("en-US")}
+                  Band: £{q.lowerBoundGbp.toLocaleString("en-US")} – £
+                  {q.upperBoundGbp.toLocaleString("en-US")}
                 </span>
               </div>
             </div>

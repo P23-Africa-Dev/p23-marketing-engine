@@ -114,7 +114,7 @@ describe("ExecutiveDashboardView", () => {
     expect(url).toContain("/dashboard/executive?range=30d&revPeriod=30D");
 
     expect(screen.getByTestId("dashboard-greeting-eyebrow").textContent).toContain("WELCOME BACK, THERE");
-    expect(screen.getByTestId("kpi-total-revenue").textContent).toContain("$184,200");
+    expect(screen.getByTestId("kpi-total-revenue").textContent).toContain("£184,200");
     expect(screen.getByTestId("kpi-qualified-leads").textContent).toContain("24,850");
     expect(screen.getByTestId("kpi-conversion-rate").textContent).toContain("18.7%");
     expect(screen.queryByTestId("kpi-active-opps")).toBeNull();
@@ -168,7 +168,7 @@ describe("ExecutiveDashboardView", () => {
       fixture({
         kpis: {
           ...base.kpis,
-          totalRevenue: { ...base.kpis.totalRevenue, deltaPercent: -12.5, deltaAmountFormatted: "-$450", subtext: "vs. previous period" },
+          totalRevenue: { ...base.kpis.totalRevenue, deltaPercent: -12.5, deltaAmountFormatted: "-£450", subtext: "vs. previous period" },
           qualifiedLeads: { ...base.kpis.qualifiedLeads, deltaPercent: 0 },
         },
       }),
@@ -178,7 +178,7 @@ describe("ExecutiveDashboardView", () => {
     const hero = screen.getByTestId("kpi-total-revenue").textContent ?? "";
     expect(hero).toContain("-12.5%");
     expect(hero).not.toContain("+-");
-    expect(hero).toContain("-$450 vs. previous period");
+    expect(hero).toContain("-£450 vs. previous period");
     expect(screen.getByTestId("kpi-qualified-leads").textContent).toContain("0%");
     expect(screen.getByTestId("kpi-qualified-leads").textContent).not.toContain("+0%");
   });

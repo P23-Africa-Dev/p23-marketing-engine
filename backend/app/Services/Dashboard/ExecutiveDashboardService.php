@@ -22,7 +22,7 @@ use Illuminate\Support\Str;
  * lib/dashboard/metric-definitions.ts.
  *
  * - Revenue: customer engagements (paid consultations, Funding Directory
- *   purchases, won deals) in USD, dated by their start, cancelled ones left out.
+ *   purchases, won deals) in GBP, dated by their start, cancelled ones left out.
  * - Leads: CRM leads the user may see, dated by when they first contacted P23
  *   (acquired_at), with the funnel milestones from LeadMilestones.
  */
@@ -97,11 +97,11 @@ class ExecutiveDashboardService
             'period' => ['start' => $period->start->toIso8601String(), 'end' => $period->end->toIso8601String(), 'label' => $period->description()],
             'kpis' => [
                 'totalRevenue' => [
-                    'valueUsd' => round($revenue, 2),
-                    'formatted' => self::usd($revenue),
-                    'currency' => 'USD',
+                    'valueGbp' => round($revenue, 2),
+                    'formatted' => self::gbp($revenue),
+                    'currency' => 'GBP',
                     'deltaPercent' => self::delta($revenue, $prevRevenue),
-                    'deltaAmountFormatted' => self::signedUsd($revenueChange),
+                    'deltaAmountFormatted' => self::signedGbp($revenueChange),
                     'subtext' => 'vs. previous period',
                 ],
                 'qualifiedLeads' => [
@@ -134,7 +134,7 @@ class ExecutiveDashboardService
                 ],
             ],
             'revenuePerformance' => [
-                'headlineValue' => self::usd($flowTotal),
+                'headlineValue' => self::gbp($flowTotal),
                 'deltaPercent' => self::delta($flowTotal, $flowPrev),
                 'subtext' => 'vs. previous period',
                 'barsByPeriod' => $flows,
@@ -199,14 +199,14 @@ class ExecutiveDashboardService
             ->where('starts_at', '>=', $this->cutoff->subYears(2)->subMonths(1))
             ->where('starts_at', '<', $this->cutoff)
             ->with('customer:id,country')
-            ->get(['id', 'customer_id', 'engine', 'value_usd', 'starts_at', 'crm_lead_id']);
+            ->get(['id', 'customer_id', 'engine', 'value', 'currency', 'value_usd', 'starts_at', 'crm_lead_id']);
     }
 
     private function revenueBetween(CarbonImmutable $start, CarbonImmutable $end, ?string $engine = null): float
     {
         return round((float) $this->engagementsBetween($start, $end)
             ->when($engine !== null, fn ($c) => $c->where('engine', $engine))
-            ->sum(fn ($e) => (float) $e->value_usd), 2);
+            ->sum(fn ($e) => $e->gbp()), 2);
     }
 
     /** @return Collection<int, CustomerEngagement> */
@@ -267,7 +267,7 @@ class ExecutiveDashboardService
                 'label' => $period->bucketLabel($b['start'], $b['lastDay']),
                 'axisLabel' => $period->axisLabel($b['start']),
                 'value' => $value,
-                'formattedValue' => self::usd($value),
+                'formattedValue' => self::gbp($value),
                 'deltaLabel' => self::signedPercent(self::delta($value, $prior)),
                 'isHighlighted' => $i === ReportingPeriod::BUCKETS - 1,
             ];
@@ -299,7 +299,7 @@ class ExecutiveDashboardService
                 'accentColor' => (string) ($engines[$slug]['color'] ?? '#6366f1'),
                 'iconBg' => $card['iconBg'],
                 'iconType' => $card['iconType'],
-                'revenueContributionUsd' => (int) round($revenue[$slug]),
+                'revenueContributionGbp' => (int) round($revenue[$slug]),
                 'activeDeals' => $this->leads->filter(fn ($l) => $l->engine === $slug && $l->converted_at === null && $l->lost_at === null)->count(),
             ];
         }
@@ -431,7 +431,7 @@ class ExecutiveDashboardService
             $out = [];
             foreach ($rows as $e) {
                 [$region, $country] = RegionResolver::resolve($e->customer?->country);
-                $out[$region]['usd'] = ($out[$region]['usd'] ?? 0) + (float) $e->value_usd;
+                $out[$region]['gbp'] = ($out[$region]['gbp'] ?? 0) + $e->gbp();
                 if ($country) {
                     $out[$region]['countries'][$country] = true;
                 }
@@ -439,23 +439,23 @@ class ExecutiveDashboardService
 
             return $out;
         };
-        $now = $group($this->engagementsBetween($period->start, $period->end)->filter(fn ($e) => (float) $e->value_usd != 0.0));
+        $now = $group($this->engagementsBetween($period->start, $period->end)->filter(fn ($e) => $e->gbp() != 0.0));
         $before = $group($this->engagementsBetween(...$period->yearEarlier()));
-        $shares = self::shares(array_map(fn ($r) => round($r['usd'], 2), $now));
+        $shares = self::shares(array_map(fn ($r) => round($r['gbp'], 2), $now));
 
         return collect($now)->map(fn ($r, $region) => [
             'region' => $region,
             'countries' => implode(', ', array_keys($r['countries'] ?? [])) ?: '—',
-            'revenueUsd' => (int) round($r['usd']),
+            'revenueGbp' => (int) round($r['gbp']),
             'sharePercent' => $shares[$region],
-            'yoyGrowthPercent' => self::delta($r['usd'], $before[$region]['usd'] ?? 0.0),
-        ])->sortByDesc('revenueUsd')->values()->all();
+            'yoyGrowthPercent' => self::delta($r['gbp'], $before[$region]['gbp'] ?? 0.0),
+        ])->sortByDesc('revenueGbp')->values()->all();
     }
 
     /**
      * Transparent forecast (version in config/reporting.php):
      * - run rate: average daily revenue over the last 12 months;
-     * - pipeline: stated budgets (USD) of open leads that reached Qualified,
+     * - pipeline: stated budgets (GBP) of open leads that reached Qualified,
      *   weighted by the 12-month win rate (leads won ÷ leads acquired);
      * - next 90 days = run rate × 90 + weighted pipeline;
      * - each of the next 3 months = monthly run rate + a third of the weighted
@@ -473,7 +473,7 @@ class ExecutiveDashboardService
         $months = (int) $cfg['history_months'];
         $from = $this->cutoff->subMonthsNoOverflow($months);
         $history = $this->engagementsBetween($from, $this->cutoff);
-        $total = (float) $history->sum(fn ($e) => (float) $e->value_usd);
+        $total = (float) $history->sum(fn ($e) => $e->gbp());
         $days = max(1, (int) round(abs($from->diffInDays($this->cutoff))));
         $daily = $total / $days;
 
@@ -481,7 +481,7 @@ class ExecutiveDashboardService
         $winRate = $acquired->count() > 0 ? $acquired->filter(fn ($l) => $l->converted_at !== null)->count() / $acquired->count() : 0.0;
         $pipeline = (float) $this->leads
             ->filter(fn ($l) => $l->qualified_at !== null && $l->converted_at === null && $l->lost_at === null && (float) $l->budget_amount > 0)
-            ->sum(fn ($l) => CustomerEngines::toUsd((float) $l->budget_amount, $l->budget_currency));
+            ->sum(fn ($l) => CustomerEngines::toGbp((float) $l->budget_amount, $l->budget_currency));
         $weighted = $pipeline * $winRate;
         $projected = $daily * 90 + $weighted;
 
@@ -489,11 +489,11 @@ class ExecutiveDashboardService
         $monthly = [];
         for ($i = $months; $i >= 1; $i--) {
             $monthly[] = (float) $this->engagementsBetween($this->cutoff->subMonthsNoOverflow($i), $this->cutoff->subMonthsNoOverflow($i - 1))
-                ->sum(fn ($e) => (float) $e->value_usd);
+                ->sum(fn ($e) => $e->gbp());
         }
         $mean = array_sum($monthly) / max(1, count($monthly));
         $sd = sqrt(array_sum(array_map(fn ($m) => ($m - $mean) ** 2, $monthly)) / max(1, count($monthly)));
-        $paid = $history->filter(fn ($e) => (float) $e->value_usd > 0)->count();
+        $paid = $history->filter(fn ($e) => $e->gbp() > 0)->count();
         $confidence = (int) round(95 * min(1, $paid / max(1, (int) $cfg['full_confidence_transactions'])));
 
         $quarters = [];
@@ -502,24 +502,24 @@ class ExecutiveDashboardService
             $expected = $daily * $month->daysInMonth + $weighted / 3;
             $quarters[] = [
                 'period' => $month->format('M Y').' (Projected)',
-                'projectedUsd' => (int) round($expected),
-                'lowerBoundUsd' => (int) round(max(0, $expected - $sd)),
-                'upperBoundUsd' => (int) round($expected + $sd),
+                'projectedGbp' => (int) round($expected),
+                'lowerBoundGbp' => (int) round(max(0, $expected - $sd)),
+                'upperBoundGbp' => (int) round($expected + $sd),
                 'confidencePercent' => max(0, $confidence - 5 * ($i - 1)),
             ];
         }
 
-        $previousYear = (float) $this->engagementsBetween($from->subMonthsNoOverflow($months), $from)->sum(fn ($e) => (float) $e->value_usd);
+        $previousYear = (float) $this->engagementsBetween($from->subMonthsNoOverflow($months), $from)->sum(fn ($e) => $e->gbp());
 
         return [
-            'projectedNext90DaysUsd' => (int) round($projected),
+            'projectedNext90DaysGbp' => (int) round($projected),
             'growthRateAssumedPercent' => self::delta($total, $previousYear),
             'pipelineCoverageRatio' => $projected > 0 ? round($pipeline / $projected, 1) : 0,
             'quarters' => $quarters,
             'model' => [
                 'version' => (string) $cfg['version'],
-                'runRateDailyUsd' => round($daily, 2),
-                'openQualifiedPipelineUsd' => round($pipeline, 2),
+                'runRateDailyGbp' => round($daily, 2),
+                'openQualifiedPipelineGbp' => round($pipeline, 2),
                 'winRatePercent' => round($winRate * 100, 2),
                 'paidTransactions' => $paid,
             ],
@@ -560,14 +560,15 @@ class ExecutiveDashboardService
         return $shares;
     }
 
-    public static function usd(float|int $amount): string
+    /** Pounds sterling, whole units: £1,234 / -£50. */
+    public static function gbp(float|int $amount): string
     {
-        return ($amount < 0 ? '-' : '').'$'.number_format(abs(round($amount)));
+        return ($amount < 0 ? '-' : '').'£'.number_format(abs(round($amount)));
     }
 
-    public static function signedUsd(float|int $amount): string
+    public static function signedGbp(float|int $amount): string
     {
-        return ($amount > 0 ? '+' : '').self::usd($amount);
+        return ($amount > 0 ? '+' : '').self::gbp($amount);
     }
 
     public static function percent(float $value): string

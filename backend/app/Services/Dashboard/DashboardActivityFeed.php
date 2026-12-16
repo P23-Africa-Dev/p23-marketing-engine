@@ -121,7 +121,7 @@ class DashboardActivityFeed
                     if (! $want($cat)) {
                         return;
                     }
-                    $value = (float) $e->value_usd > 0 ? ' · $'.number_format((float) $e->value_usd) : '';
+                    $value = $e->gbp() > 0 ? ' · £'.number_format($e->gbp()) : '';
                     $events->push([
                         'id' => 'engagement-'.$e->id,
                         'title' => ($cat === 'Programme' ? 'Programme purchase: ' : 'Deal won: ').$e->product_name.' · '.($e->customer?->name ?? 'Customer').$value,

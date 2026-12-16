@@ -2,7 +2,7 @@
  * Customers API contract (backend: app/Http/Controllers/Api/V1/CustomerController.php)
  * and the view model the Customers page renders.
  *
- * The API returns raw values (slugs, ISO dates, USD numbers); everything
+ * The API returns raw values (slugs, ISO dates, GBP numbers); everything
  * display-only (labels, colours, initials, relative times) is derived here.
  */
 
@@ -70,7 +70,7 @@ export interface ApiCustomerEngagement {
   billing_type: "one_off" | "term" | "retainer";
   value: number | null;
   currency: string;
-  value_usd: number;
+  value_gbp: number;
   starts_at: string | null;
   ends_at: string | null;
   status: "onboarding" | "active" | "completed" | "expired" | "cancelled";
@@ -105,8 +105,8 @@ export interface ApiCustomer {
   phone: string | null;
   primary_engine: CustomerEngineSlug | null;
   engines: CustomerEngineSlug[];
-  lifetime_value_usd: number;
-  ltv_90d_usd: number;
+  lifetime_value_gbp: number;
+  ltv_90d_gbp: number;
   health_score: number;
   status: CustomerStatusSlug;
   status_label: CustomerStatus | null;
@@ -166,7 +166,7 @@ export interface CustomersOverview {
   period_days: number;
   total_customers: { value: number; delta_percent: number | null; new_this_period: number };
   active_accounts: { value: number; delta_percent: number | null; share_percent: number };
-  avg_lifetime_value: { value_usd: number; delta_percent: number | null };
+  avg_lifetime_value: { value_gbp: number; delta_percent: number | null };
   churn_rate: { value_percent: number; previous_percent: number; delta_points: number; churned_this_period: number };
   status_counts: Record<CustomerStatusSlug, number>;
   engine_counts: { all: number } & Record<CustomerEngineSlug, number>;
@@ -280,7 +280,7 @@ export interface CustomerRecord {
   sinceLabel: string;
   primaryEngine: CustomerEngine | null;
   engines: CustomerEngine[];
-  lifetimeValueUsd: number;
+  lifetimeValueGbp: number;
   lifetimeValueFormatted: string;
   ltvDelta90dFormatted: string;
   healthScore: number;
@@ -329,8 +329,8 @@ export function initialsOf(name: string): string {
   return `${words[0][0]}${words[1][0]}`.toUpperCase();
 }
 
-export function formatUsd(value: number): string {
-  return `$${Math.round(value).toLocaleString("en-US")}`;
+export function formatGbp(value: number): string {
+  return `£${Math.round(value).toLocaleString("en-GB")}`;
 }
 
 export function formatCompactNumber(value: number): string {
@@ -400,7 +400,7 @@ export function toCustomerRecord(
   const colors = avatarColors(customer.id);
   const ownerName = customer.owner?.name ?? "Unassigned";
   const ownerColors = avatarColors(customer.owner?.id ?? "none");
-  const ltv90 = customer.ltv_90d_usd ?? 0;
+  const ltv90 = customer.ltv_90d_gbp ?? 0;
 
   return {
     id: customer.id,
@@ -414,9 +414,9 @@ export function toCustomerRecord(
     sinceLabel: monthYear(customer.customer_since),
     primaryEngine: customer.primary_engine ? ENGINE_LABELS[customer.primary_engine] : null,
     engines: (customer.engines ?? []).map((slug) => ENGINE_LABELS[slug]).filter(Boolean),
-    lifetimeValueUsd: customer.lifetime_value_usd,
-    lifetimeValueFormatted: formatUsd(customer.lifetime_value_usd),
-    ltvDelta90dFormatted: ltv90 > 0 ? `+${formatUsd(ltv90)} in the last 90 days` : "No new revenue in the last 90 days",
+    lifetimeValueGbp: customer.lifetime_value_gbp,
+    lifetimeValueFormatted: formatGbp(customer.lifetime_value_gbp),
+    ltvDelta90dFormatted: ltv90 > 0 ? `+${formatGbp(ltv90)} in the last 90 days` : "No new revenue in the last 90 days",
     healthScore: customer.health_score,
     healthBreakdown: customer.health_breakdown ?? null,
     status: STATUS_LABELS[customer.status] ?? "Active",

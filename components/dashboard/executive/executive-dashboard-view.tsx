@@ -241,7 +241,7 @@ export function ExecutiveDashboardView() {
           <RevenueForecastModal
             open={forecastOpen}
             onClose={() => setForecastOpen(false)}
-            projectedNext90DaysUsd={data.forecastModal.projectedNext90DaysUsd}
+            projectedNext90DaysGbp={data.forecastModal.projectedNext90DaysGbp}
             growthRateAssumedPercent={data.forecastModal.growthRateAssumedPercent}
             pipelineCoverageRatio={data.forecastModal.pipelineCoverageRatio}
             quarters={data.forecastModal.quarters}

@@ -22,6 +22,9 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class DashboardController extends Controller
 {
+    /** Response format version (bump when fields change; part of the cache key). */
+    private const SHAPE = 'gbp1';
+
     public function __construct(
         private readonly ExecutiveDashboardService $dashboard,
         private readonly DashboardActivityFeed $feed,
@@ -98,7 +101,8 @@ class DashboardController extends Controller
         if ($seconds <= 0) {
             return $build();
         }
-        $key = sprintf('dashboard:executive:%d:%s:%s:%s:v%d', $user->id, $user->primaryRole(), $range, $revPeriod, (int) Cache::get('reporting:version', 0));
+        // SHAPE changes whenever the response format does, so a deploy never serves a stale shape.
+        $key = sprintf('dashboard:executive:%s:%d:%s:%s:%s:v%d', self::SHAPE, $user->id, $user->primaryRole(), $range, $revPeriod, (int) Cache::get('reporting:version', 0));
 
         return Cache::remember($key, $seconds, $build);
     }

@@ -26,7 +26,7 @@ class CustomerApiTest extends CustomersTestCase
             'engine' => 'paid_programmes',
             'product_name' => 'Executive Leadership Cohort',
             'value' => 8200,
-            'currency' => 'USD',
+            'currency' => 'GBP',
             'contacts' => [['name' => 'Wanjiku Mwangi', 'email' => 'wanjiku@korasystems.co.ke', 'role' => 'VP Operations']],
         ], $payload))->assertCreated()->json('data.customer');
     }
@@ -45,8 +45,8 @@ class CustomerApiTest extends CustomersTestCase
 
         $this->assertSame('Kora Systems', $kora['name']);
         $this->assertSame(['paid_programmes'], $kora['engines']);
-        $this->assertEquals(8200, $kora['lifetime_value_usd']);
-        $this->assertEquals(8200, $kora['ltv_90d_usd']);
+        $this->assertEquals(8200, $kora['lifetime_value_gbp']);
+        $this->assertEquals(8200, $kora['ltv_90d_gbp']);
         $this->assertSame('onboarding', $kora['status']);
         $this->assertSame(1, $kora['deals_won']);
         $this->assertCount(1, $kora['contacts']);
@@ -80,7 +80,7 @@ class CustomerApiTest extends CustomersTestCase
 
         $this->assertSame(1, Customer::query()->count());
         $this->assertSame(['paid_programmes', 'membership'], $response->json('data.customer.engines'));
-        $this->assertEquals(8700, $response->json('data.customer.lifetime_value_usd'));
+        $this->assertEquals(8700, $response->json('data.customer.lifetime_value_gbp'));
     }
 
     public function test_overview_kpis(): void
@@ -93,7 +93,7 @@ class CustomerApiTest extends CustomersTestCase
             ->assertJsonPath('data.total_customers.value', 2)
             ->assertJsonPath('data.total_customers.new_this_period', 2)
             ->assertJsonPath('data.active_accounts.value', 2)
-            ->assertJsonPath('data.avg_lifetime_value.value_usd', 5000)
+            ->assertJsonPath('data.avg_lifetime_value.value_gbp', 5000)
             ->assertJsonPath('data.churn_rate.value_percent', 0)
             ->assertJsonPath('data.engine_counts.paid_programmes', 2)
             ->assertJsonCount(3, 'data.engines');
@@ -121,7 +121,7 @@ class CustomerApiTest extends CustomersTestCase
         $this->assertSame(1, Customer::query()->count());
         $this->assertSame(2, $customer['deals_won']);
         $this->assertSame(0, $customer['open_opps']);
-        $this->assertEquals(26200, $customer['lifetime_value_usd']);
+        $this->assertEquals(26200, $customer['lifetime_value_gbp']);
         $this->assertSame('b2b_market_entry', $customer['primary_engine']);
     }
 
@@ -195,7 +195,7 @@ class CustomerApiTest extends CustomersTestCase
     {
         $this->as($this->user());
         $baobab = $this->addCustomer(['name' => 'Baobab Capital', 'website' => 'baobab.gh', 'engine' => 'membership',
-            'product_name' => 'Gold membership', 'tier' => 'gold', 'value' => 1200, 'starts_at' => now()->subMonths(11)->toDateString()]);
+            'product_name' => 'Gold membership', 'tier' => 'gold', 'value' => 1200, 'currency' => 'USD', 'starts_at' => now()->subMonths(11)->toDateString()]);
         $engagement = CustomerEngagement::query()->sole();
         $this->assertSame('renewal_due', Customer::query()->sole()->status);
 

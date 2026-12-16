@@ -192,7 +192,7 @@ function EnginesCarousel({ engines }: { engines: ExecutiveDashboardData["busines
               </div>
               <div className="mt-3 rounded-2xl border border-white/15 bg-[#022228]/35 px-3 py-2.5 text-white backdrop-blur-md">
                 <div className="flex items-baseline justify-between gap-2">
-                  <span className="text-[17px] font-bold tabular-nums">${item.revenueContributionUsd.toLocaleString()}</span>
+                  <span className="text-[17px] font-bold tabular-nums">£{item.revenueContributionGbp.toLocaleString()}</span>
                   <span className="text-[10px] font-semibold text-[#2ae9c9]">{item.activeDeals} active deals</span>
                 </div>
                 <p className="mt-0.5 line-clamp-1 text-[10px] text-white/75">{item.description}</p>
@@ -602,7 +602,7 @@ export function MobileHome() {
           <RevenueForecastModal
             open={forecastOpen}
             onClose={() => setForecastOpen(false)}
-            projectedNext90DaysUsd={data.forecastModal.projectedNext90DaysUsd}
+            projectedNext90DaysGbp={data.forecastModal.projectedNext90DaysGbp}
             growthRateAssumedPercent={data.forecastModal.growthRateAssumedPercent}
             pipelineCoverageRatio={data.forecastModal.pipelineCoverageRatio}
             quarters={data.forecastModal.quarters}

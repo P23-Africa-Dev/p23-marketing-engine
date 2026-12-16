@@ -60,7 +60,7 @@ class CustomerWriteService
                 'product_name' => $product,
                 'tier' => $data['tier'] ?? null,
                 'value' => $data['value'] ?? null,
-                'currency' => $data['currency'] ?? 'USD',
+                'currency' => strtoupper((string) ($data['currency'] ?? 'GBP')),
                 'starts_at' => $data['starts_at'] ?? now(),
                 'source' => 'manual',
             ], refresh: false);
@@ -141,7 +141,7 @@ class CustomerWriteService
                 'location' => implode(', ', array_filter([$customer->city, $customer->country])) ?: null,
                 'position' => $contact?->role,
                 'budget_amount' => $data['value'] ?? null,
-                'budget_currency' => strtoupper((string) ($data['currency'] ?? 'USD')),
+                'budget_currency' => strtoupper((string) ($data['currency'] ?? 'GBP')),
                 'engine' => $engine,
                 'source' => 'customer_expansion',
                 'capture_method' => 'customer',
@@ -153,7 +153,7 @@ class CustomerWriteService
             ], fn ($v) => $v !== null), $user);
             $lead->forceFill(['customer_id' => $customer->id])->saveQuietly();
 
-            $value = isset($data['value']) ? strtoupper((string) ($data['currency'] ?? 'USD')).' '.number_format((float) $data['value'], 0).' · ' : '';
+            $value = isset($data['value']) ? strtoupper((string) ($data['currency'] ?? 'GBP')).' '.number_format((float) $data['value'], 0).' · ' : '';
             $this->conversion->activity($customer, [
                 'type' => 'deal',
                 'title' => 'Opportunity: '.$data['title'],
@@ -267,7 +267,7 @@ class CustomerWriteService
                     'tier' => $data['tier'] ?? null,
                     'billing_type' => $data['billing_type'] ?? null,
                     'value' => $data['value'] ?? null,
-                    'currency' => $data['currency'] ?? 'USD',
+                    'currency' => strtoupper((string) ($data['currency'] ?? 'GBP')),
                     'starts_at' => $data['starts_at'] ?? now(),
                     'ends_at' => $data['ends_at'] ?? null,
                     'onboarding_steps_total' => $data['onboarding_steps_total'] ?? 0,

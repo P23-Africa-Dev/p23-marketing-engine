@@ -21,7 +21,7 @@ final class MetricDefinitions
         return [
             'kpi.totalRevenue' => [
                 'what' => 'Money received in the selected period.',
-                'how' => 'Paid consultations, Funding Directory purchases and won deals, converted to US dollars and dated by when they started. Cancelled ones are left out.',
+                'how' => 'Paid consultations, Funding Directory purchases and won deals, in British pounds (other currencies converted) and dated by when they started. Cancelled ones are left out.',
                 'note' => $prev,
             ],
             'kpi.qualifiedLeads' => [
@@ -52,7 +52,7 @@ final class MetricDefinitions
             'engines' => [
                 'what' => "Each business engine's share of revenue.",
                 'how' => 'The percentage is the engine\'s revenue ÷ all revenue in the period. Active deals are open CRM leads tagged with that engine.',
-                'note' => 'The arrow compares the engine\'s revenue with the previous period. Membership (NOEL54) is free, so it earns $0.',
+                'note' => 'The arrow compares the engine\'s revenue with the previous period. Membership (NOEL54) is free, so it earns £0.',
             ],
             'hotLeads' => [
                 'what' => 'Open leads showing the strongest buying intent.',

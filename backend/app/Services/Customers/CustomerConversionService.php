@@ -59,7 +59,7 @@ class CustomerConversionService
             $engine = CustomerEngines::forLead($lead);
             $startsAt = $lead->converted_at ?? now();
             $value = $lead->budget_amount !== null ? (float) $lead->budget_amount : null;
-            $currency = strtoupper((string) ($lead->budget_currency ?: $lead->pipeline?->currency_code ?: 'USD'));
+            $currency = strtoupper((string) ($lead->budget_currency ?: $lead->pipeline?->currency_code ?: 'GBP'));
             $productName = (string) (($lead->meta['product_name'] ?? null) ?: ($lead->meta['deal_title'] ?? null) ?: $lead->name ?: CustomerEngines::label($engine));
 
             if ($engagement) {
@@ -190,7 +190,7 @@ class CustomerConversionService
             $endsAt = $startsAt->copy()->addMonths($months);
         }
         $value = isset($data['value']) && $data['value'] !== '' ? (float) $data['value'] : null;
-        $currency = strtoupper((string) ($data['currency'] ?? 'USD'));
+        $currency = strtoupper((string) ($data['currency'] ?? 'GBP'));
 
         if (! empty($data['source_ref'])) {
             $existing = CustomerEngagement::query()->where('organization_id', $customer->organization_id)

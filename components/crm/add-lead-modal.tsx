@@ -271,7 +271,7 @@ export function AddLeadModal({
   );
   const assigneeTouchedRef = useRef(false);
   const [budgetCurrency, setBudgetCurrency] = useState(() =>
-    lead?.budget_currency ?? lead?.budget?.match(/^([A-Z]{3})/)?.[1] ?? "USD"
+    lead?.budget_currency ?? lead?.budget?.match(/^([A-Z]{3})/)?.[1] ?? "GBP"
   );
   const [budgetAmount, setBudgetAmount] = useState(() => {
     if (lead?.budget_amount != null) return String(lead.budget_amount);

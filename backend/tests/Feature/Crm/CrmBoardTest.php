@@ -77,17 +77,18 @@ class CrmBoardTest extends TestCase
         for ($i = 0; $i < 4; $i++) {
             $this->lead(['status' => 'converted', 'budget_amount' => 1000, 'budget_currency' => 'GBP', 'updated_at' => now()->subYear()]);
         }
+        $this->lead(['status' => 'converted', 'budget_amount' => 1270, 'budget_currency' => 'USD', 'updated_at' => now()->subYear()]);
 
         $board = $this->board(['per_stage' => 10]);
 
-        $this->assertSame(34, $board['total']);
+        $this->assertSame(35, $board['total']);
         $this->assertSame(30, $this->stage($board, 'new')['count']);
         $this->assertCount(10, $this->stage($board, 'new')['items']);
-        $this->assertSame(4, $this->stage($board, 'converted')['count']);
-        $this->assertCount(4, $this->stage($board, 'converted')['items']);
-        // GBP budgets are converted to US dollars before they are added up.
-        $rate = (float) config('customers.fx_to_usd.GBP');
-        $this->assertEqualsWithDelta(4000 * $rate, $this->stage($board, 'converted')['value_usd'], 0.01);
+        $this->assertSame(5, $this->stage($board, 'converted')['count']);
+        $this->assertCount(5, $this->stage($board, 'converted')['items']);
+        // Stage value is in pounds: GBP budgets as they are, others converted.
+        $usdInGbp = 1270 / (float) config('customers.fx_to_usd.GBP');
+        $this->assertEqualsWithDelta(4000 + $usdInGbp, $this->stage($board, 'converted')['value_gbp'], 0.01);
 
         // The next page of a stage comes from the list endpoint, in the same order, without overlap.
         $first = collect($this->stage($board, 'new')['items'])->pluck('id');
