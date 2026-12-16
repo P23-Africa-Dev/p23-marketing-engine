@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   BookmarkPlus,
@@ -48,7 +48,10 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 
+const subscribeNoop = () => () => {};
+
 export default function AllLeadsPage() {
+  const isHydrated = useSyncExternalStore(subscribeNoop, () => true, () => false);
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
   const { apiCompanyId: companyId } = getActiveCompanyContext(user);
@@ -340,7 +343,7 @@ export default function AllLeadsPage() {
 
             {/* Rows */}
             <div className="flex-1 overflow-y-auto px-4 py-2">
-              {isLoading ? (
+              {(!data && !isHydrated) || isLoading ? (
                 <div className="space-y-2 p-2">
                   {[1, 2, 3, 4, 5, 6].map((i) => (
                     <div key={i} className="h-14 rounded-2xl bg-gray-100 animate-pulse" />

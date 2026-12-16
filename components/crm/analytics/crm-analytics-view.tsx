@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   Bar,
@@ -50,7 +50,10 @@ const PRESETS: Array<{ id: PresetKey; label: string }> = [
   { id: "custom", label: "Custom" },
 ];
 
+const subscribeNoop = () => () => {};
+
 export function CrmAnalyticsView() {
+  const isHydrated = useSyncExternalStore(subscribeNoop, () => true, () => false);
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -84,7 +87,8 @@ export function CrmAnalyticsView() {
     [preset, from, to, source, stage, effectiveOwnerId],
   );
 
-  const { data, isLoading, isError, refetch } = useCrmAnalyticsDashboard(filters);
+  const { data, isLoading: queryLoading, isError, refetch } = useCrmAnalyticsDashboard(filters);
+  const isLoading = (!data && !isHydrated) || queryLoading;
 
   const [sortKey, setSortKey] = useState<RepSortKey>("conversions");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
