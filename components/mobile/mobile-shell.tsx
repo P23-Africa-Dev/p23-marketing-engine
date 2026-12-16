@@ -9,9 +9,9 @@ import { PwaTableEnhancer } from "@/components/mobile/pwa-table-enhancer";
 /**
  * Phone PWA shell: the web dashboard surface (.dashboard-shell tokens + the
  * dark workspace gradient set in p23-mobile.css), a slim top bar (back +
- * notifications) instead of the web navbar, and the
- * Factory-style bottom nav. The bottom nav lives inside the shell so web
- * modals (z-50+) stack above it.
+ * notifications) instead of the web navbar, and the P23 floating curved-cradle
+ * bottom nav. The bottom nav lives inside the shell so web modals (z-50+)
+ * stack above it.
  */
 export function MobileShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {

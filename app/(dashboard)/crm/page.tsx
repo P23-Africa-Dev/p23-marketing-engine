@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   DndContext,
   DragEndEvent,
@@ -374,7 +374,10 @@ function PipelineColumn({
   );
 }
 
+const subscribeNoop = () => () => {};
+
 export default function CrmPipelinePage() {
+  const isHydrated = useSyncExternalStore(subscribeNoop, () => true, () => false);
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
   const { apiCompanyId: companyId } = getActiveCompanyContext(user);
@@ -557,7 +560,7 @@ export default function CrmPipelinePage() {
     }
   }
 
-  if (isLoading && !leadsData) {
+  if (!leadsData && (!isHydrated || isLoading)) {
     return <CRMPageSkeleton />;
   }
 

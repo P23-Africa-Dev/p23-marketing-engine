@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { format, parseISO } from "date-fns";
 import {
   BellRing,
@@ -41,7 +41,10 @@ function formatLocalDateTime(iso: string): string {
   }
 }
 
+const subscribeNoop = () => () => {};
+
 export function AutomationDashboard() {
+  const isHydrated = useSyncExternalStore(subscribeNoop, () => true, () => false);
   const { openLeadDrawer } = useCrmUrlFilters();
   const { currentUserId, canManageAutomationSettings } = useCrmPermissions();
   const requestComposerFocus = useCrmUiStore((s) => s.requestComposerFocus);
@@ -50,7 +53,8 @@ export function AutomationDashboard() {
   const [rescheduleTarget, setRescheduleTarget] = useState<FollowUpReminder | null>(null);
   const [rescheduleInput, setRescheduleInput] = useState("");
 
-  const { data, isLoading, isError, refetch } = useCrmAutomationDashboard();
+  const { data, isLoading: queryLoading, isError, refetch } = useCrmAutomationDashboard();
+  const isLoading = (!data && !isHydrated) || queryLoading;
   const completeReminder = useCompleteReminder();
   const rescheduleReminder = useRescheduleReminder();
   const claimHotLead = useClaimHotLead();

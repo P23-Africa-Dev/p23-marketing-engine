@@ -1,18 +1,26 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import {
+  AlertTriangle,
+  ArrowUpRight,
+  Briefcase,
   Check,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Download,
+  GraduationCap,
   Mail,
   Plus,
   Search,
   SlidersHorizontal,
+  TrendingUp,
+  Users,
   X,
+  Zap,
 } from "lucide-react";
 import {
   ENGINE_LABELS,
@@ -56,53 +64,91 @@ const ENGINE_TABS: Array<{
   { key: "Paid Programmes", label: "Paid Programmes" },
 ];
 
-function EngineDot({ engine }: { engine: CustomerEngine | null }) {
-  const color =
-    engine === "B2B Market Entry"
-      ? "#3b82f6"
-      : engine === "Membership"
-      ? "#8b5cf6"
-      : "#10b981";
+function EngineIconBadge({ engine }: { engine: CustomerEngine | null }) {
+  if (engine === "B2B Market Entry") {
+    return (
+      <span
+        aria-hidden="true"
+        className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-[#fff1ed] text-[#ea580c] border border-[#fed7aa]"
+      >
+        <Briefcase className="h-3 w-3" />
+      </span>
+    );
+  }
+  if (engine === "Membership") {
+    return (
+      <span
+        aria-hidden="true"
+        className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-[#ecfdf5] text-[#0d9488] border border-[#a7f3d0]"
+      >
+        <Users className="h-3 w-3" />
+      </span>
+    );
+  }
+  if (engine === "Paid Programmes") {
+    return (
+      <span
+        aria-hidden="true"
+        className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-[#f5f3ff] text-[#7c3aed] border border-[#ddd6fe]"
+      >
+        <GraduationCap className="h-3 w-3" />
+      </span>
+    );
+  }
   return (
     <span
-      className="w-2 h-2 rounded-full shrink-0"
-      style={{ backgroundColor: color }}
-    />
-  );
-}
-
-function EnginePill({ engine }: { engine: CustomerEngine }) {
-  const styles: Record<CustomerEngine, { bg: string; text: string }> = {
-    "B2B Market Entry": { bg: "#e0f2fe", text: "#0369a1" },
-    Membership: { bg: "#f3e8ff", text: "#7e22ce" },
-    "Paid Programmes": { bg: "#dcfce7", text: "#15803d" },
-  };
-  const s = styles[engine];
-  return (
-    <span
-      className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold"
-      style={{ backgroundColor: s.bg, color: s.text }}
+      aria-hidden="true"
+      className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-[#f1f5f9] text-[#64748b]"
     >
-      {engine}
+      <Briefcase className="h-3 w-3" />
     </span>
   );
 }
 
-function StatusBadge({ status, pinnedReason }: { status: CustomerStatus; pinnedReason?: string | null }) {
-  const styles: Record<CustomerStatus, { bg: string; text: string }> = {
-    Active: { bg: "#dcfce7", text: "#15803d" },
-    "Renewal due": { bg: "#fef3c7", text: "#b45309" },
-    Onboarding: { bg: "#f3e8ff", text: "#6d28d9" },
-    "At risk": { bg: "#ffe4e6", text: "#be123c" },
-    Churned: { bg: "#e2e8f0", text: "#475569" },
+function EnginePill({ engine }: { engine: CustomerEngine }) {
+  const styles: Record<CustomerEngine, { bg: string; text: string; border: string }> = {
+    "B2B Market Entry": { bg: "#fff7ed", text: "#c2410c", border: "#fed7aa" },
+    Membership: { bg: "#ecfdf5", text: "#0f766e", border: "#a7f3d0" },
+    "Paid Programmes": { bg: "#f5f3ff", text: "#6d28d9", border: "#ddd6fe" },
+  };
+  const s = styles[engine];
+  return (
+    <span
+      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border"
+      style={{ backgroundColor: s.bg, color: s.text, borderColor: s.border }}
+    >
+      <EngineIconBadge engine={engine} />
+      <span>{engine}</span>
+    </span>
+  );
+}
+
+function StatusBadge({
+  status,
+  pinnedReason,
+}: {
+  status: CustomerStatus;
+  pinnedReason?: string | null;
+}) {
+  const styles: Record<CustomerStatus, { bg: string; text: string; dot: string }> = {
+    Active: { bg: "#dcfce7", text: "#15803d", dot: "#16a34a" },
+    "Renewal due": { bg: "#fef3c7", text: "#b45309", dot: "#d97706" },
+    Onboarding: { bg: "#e0f2fe", text: "#0369a1", dot: "#0284c7" },
+    "At risk": { bg: "#ffe4e6", text: "#be123c", dot: "#e11d48" },
+    Churned: { bg: "#e2e8f0", text: "#475569", dot: "#64748b" },
   };
   const s = styles[status];
   return (
     <span
-      className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap"
+      className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap"
       style={{ backgroundColor: s.bg, color: s.text }}
       title={pinnedReason ? `Pinned: ${pinnedReason}` : undefined}
     >
+      <span
+        aria-hidden="true"
+        className="w-1.5 h-1.5 rounded-full shrink-0"
+        style={{ backgroundColor: s.dot }}
+      />
       {status}
       {pinnedReason ? " ·" : ""}
     </span>
@@ -112,14 +158,14 @@ function StatusBadge({ status, pinnedReason }: { status: CustomerStatus; pinnedR
 function HealthBar({ score }: { score: number }) {
   const gradient =
     score >= 70
-      ? "linear-gradient(90deg, #34d399 0%, #a3e635 100%)"
+      ? "linear-gradient(90deg, #0d9488 0%, #2ae9c9 100%)"
       : score >= 50
-      ? "linear-gradient(90deg, #fbbf24 0%, #f59e0b 100%)"
-      : "linear-gradient(90deg, #fb7185 0%, #ef4444 100%)";
+      ? "linear-gradient(90deg, #f59e0b 0%, #fbbf24 100%)"
+      : "linear-gradient(90deg, #e11d48 0%, #fb7185 100%)";
 
   return (
     <div className="flex items-center gap-2.5">
-      <div className="w-12 h-1.5 rounded-full bg-slate-100 overflow-hidden shrink-0">
+      <div className="w-14 h-1.5 rounded-full bg-[#09232d]/[0.08] overflow-hidden shrink-0">
         <div
           className="h-full rounded-full transition-all duration-300"
           style={{
@@ -128,7 +174,7 @@ function HealthBar({ score }: { score: number }) {
           }}
         />
       </div>
-      <span className="text-[12.5px] font-semibold text-[#070b16] tabular-nums">
+      <span className="text-[12.5px] font-bold text-[#09232d] tabular-nums">
         {score}
       </span>
     </div>
@@ -154,15 +200,31 @@ export function CustomersView() {
   const [mobileDetailsOpen, setMobileDetailsOpen] = useState(false);
   const detailsDialogRef = useRef<HTMLDialogElement>(null);
   const swipeStartY = useRef<number | null>(null);
+  const filtersRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedQuery(searchQuery.trim()), 300);
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
+  useEffect(() => {
+    function handleOutsideClick(e: MouseEvent) {
+      if (filtersRef.current && !filtersRef.current.contains(e.target as Node)) {
+        setFiltersOpen(false);
+      }
+    }
+    if (filtersOpen) {
+      document.addEventListener("mousedown", handleOutsideClick);
+      return () => document.removeEventListener("mousedown", handleOutsideClick);
+    }
+  }, [filtersOpen]);
+
   function selectCustomer(id: number) {
     setSelectedId(id);
-    if (window.matchMedia("(max-width: 639px)").matches) {
+    if (
+      typeof window !== "undefined" &&
+      window.matchMedia("(max-width: 639px)").matches
+    ) {
       setMobileDetailsOpen(true);
     }
   }
@@ -227,15 +289,21 @@ export function CustomersView() {
 
   // --- Server data --------------------------------------------------------
 
-  const listFilters = useMemo<CustomersListFilters>(() => ({
-    engine: activeEngineTab === "All" ? undefined : engineSlugFromLabel(activeEngineTab),
-    status: statusFilter === "All" ? undefined : statusFilter,
-    include_churned: statusFilter === "churned" ? true : undefined,
-    country: countryFilter === "All" ? undefined : countryFilter,
-    q: debouncedQuery || undefined,
-    page: currentPage,
-    per_page: PER_PAGE,
-  }), [activeEngineTab, statusFilter, countryFilter, debouncedQuery, currentPage]);
+  const listFilters = useMemo<CustomersListFilters>(
+    () => ({
+      engine:
+        activeEngineTab === "All"
+          ? undefined
+          : engineSlugFromLabel(activeEngineTab),
+      status: statusFilter === "All" ? undefined : statusFilter,
+      include_churned: statusFilter === "churned" ? true : undefined,
+      country: countryFilter === "All" ? undefined : countryFilter,
+      q: debouncedQuery || undefined,
+      page: currentPage,
+      per_page: PER_PAGE,
+    }),
+    [activeEngineTab, statusFilter, countryFilter, debouncedQuery, currentPage]
+  );
 
   const customersQuery = useCustomers(listFilters);
   const overviewQuery = useCustomersOverview(30);
@@ -243,7 +311,7 @@ export function CustomersView() {
 
   const filteredCustomers = useMemo<CustomerRecord[]>(
     () => (customersQuery.data?.items ?? []).map((c) => toCustomerRecord(c)),
-    [customersQuery.data],
+    [customersQuery.data]
   );
   // Until the user picks one, the first row is selected.
   const selectedId = pickedId ?? filteredCustomers[0]?.id ?? null;
@@ -320,7 +388,9 @@ export function CustomersView() {
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      showToast(`Exported ${(pagination?.total ?? 0).toLocaleString("en-US")} customers to CSV`);
+      showToast(
+        `Exported ${(pagination?.total ?? 0).toLocaleString("en-US")} customers to CSV`
+      );
     } catch (error) {
       showToast(errorMessage(error, "Export failed. Please try again."));
     }
@@ -329,7 +399,8 @@ export function CustomersView() {
   function handleAddCustomer(e: React.FormEvent) {
     e.preventDefault();
     if (!newCustName.trim()) return;
-    const value = newCustLtv.trim() === "" ? null : Math.max(0, Number(newCustLtv) || 0);
+    const value =
+      newCustLtv.trim() === "" ? null : Math.max(0, Number(newCustLtv) || 0);
 
     createCustomerMutation.mutate(
       {
@@ -342,7 +413,12 @@ export function CustomersView() {
         currency: "USD",
         owner_user_id: newCustOwner ? Number(newCustOwner) : null,
         contacts: newCustContactName.trim()
-          ? [{ name: newCustContactName.trim(), email: newCustContactEmail.trim() || null }]
+          ? [
+              {
+                name: newCustContactName.trim(),
+                email: newCustContactEmail.trim() || null,
+              },
+            ]
           : [],
       },
       {
@@ -353,17 +429,23 @@ export function CustomersView() {
           setNewCustContactName("");
           setNewCustContactEmail("");
           setAddCustomerOpen(false);
-          showToast(merged ? `${customer.name} already existed: purchase added to the account` : `Added ${customer.name} to Customers`);
+          showToast(
+            merged
+              ? `${customer.name} already existed: purchase added to the account`
+              : `Added ${customer.name} to Customers`
+          );
         },
-        onError: (error) => showToast(errorMessage(error, "Could not add the customer.")),
-      },
+        onError: (error) =>
+          showToast(errorMessage(error, "Could not add the customer.")),
+      }
     );
   }
 
   function handleCreateDeal(e: React.FormEvent) {
     e.preventDefault();
     if (!dealTitle.trim() || !selectedCustomer) return;
-    const value = dealValue.trim() === "" ? null : Math.max(0, Number(dealValue) || 0);
+    const value =
+      dealValue.trim() === "" ? null : Math.max(0, Number(dealValue) || 0);
     const title = dealTitle.trim();
 
     createDealMutation.mutate(
@@ -374,10 +456,13 @@ export function CustomersView() {
           setDealValue("");
           setDealEngine("");
           setNewDealOpen(false);
-          showToast(`Opportunity "${title}" created in the CRM for ${selectedCustomer.name}`);
+          showToast(
+            `Opportunity "${title}" created in the CRM for ${selectedCustomer.name}`
+          );
         },
-        onError: (error) => showToast(errorMessage(error, "Could not create the deal.")),
-      },
+        onError: (error) =>
+          showToast(errorMessage(error, "Could not create the deal.")),
+      }
     );
   }
 
@@ -386,7 +471,11 @@ export function CustomersView() {
     if (!activityTitle.trim() || !selectedCustomer) return;
 
     logActivityMutation.mutate(
-      { type: activityType, title: activityTitle.trim(), body: activitySubtitle.trim() || null },
+      {
+        type: activityType,
+        title: activityTitle.trim(),
+        body: activitySubtitle.trim() || null,
+      },
       {
         onSuccess: () => {
           setActivityTitle("");
@@ -394,19 +483,25 @@ export function CustomersView() {
           setLogActivityOpen(false);
           showToast(`Activity logged for ${selectedCustomer.name}`);
         },
-        onError: (error) => showToast(errorMessage(error, "Could not log the activity.")),
-      },
+        onError: (error) =>
+          showToast(errorMessage(error, "Could not log the activity.")),
+      }
     );
   }
 
   function handleRenew(engagementId: number, productName: string) {
     renewMutation.mutate(engagementId, {
       onSuccess: () => showToast(`${productName} renewed`),
-      onError: (error) => showToast(errorMessage(error, "Could not record the renewal.")),
+      onError: (error) =>
+        showToast(errorMessage(error, "Could not record the renewal.")),
     });
   }
 
-  function handleEmailContact(contact: { name: string; email: string | null; emailOptOut: boolean }) {
+  function handleEmailContact(contact: {
+    name: string;
+    email: string | null;
+    emailOptOut: boolean;
+  }) {
     if (!contact.email) {
       showToast(`${contact.name} has no email address yet`);
       return;
@@ -433,6 +528,9 @@ export function CustomersView() {
   const activeDelta = formatDeltaPercent(overview?.active_accounts.delta_percent);
   const ltvDelta = formatDeltaPercent(overview?.avg_lifetime_value.delta_percent);
   const churnDelta = overview?.churn_rate.delta_points ?? 0;
+  const atRiskCount = facets?.statuses?.at_risk ?? 0;
+  const renewalDueCount = facets?.statuses?.renewal_due ?? 0;
+
   const metrics = {
     totalCustomers: {
       value: overview?.total_customers.value ?? 0,
@@ -458,1236 +556,1445 @@ export function CustomersView() {
       "Paid Programmes": overview?.engine_counts.paid_programmes ?? 0,
     } as Record<"all" | CustomerEngine, number>,
   };
-  const enginesInUse = ENGINE_SLUGS.filter((slug) => (overview?.engine_counts[slug] ?? 0) > 0).length;
+  const enginesInUse = ENGINE_SLUGS.filter(
+    (slug) => (overview?.engine_counts[slug] ?? 0) > 0
+  ).length;
   const totalRows = pagination?.total ?? 0;
   const lastPage = pagination?.last_page ?? 1;
   const pageNumbers = useMemo(() => {
-    const pages = new Set<number>([1, lastPage, currentPage - 1, currentPage, currentPage + 1]);
-    return Array.from(pages).filter((p) => p >= 1 && p <= lastPage).sort((a, b) => a - b);
+    const pages = new Set<number>([
+      1,
+      lastPage,
+      currentPage - 1,
+      currentPage,
+      currentPage + 1,
+    ]);
+    return Array.from(pages)
+      .filter((p) => p >= 1 && p <= lastPage)
+      .sort((a, b) => a - b);
   }, [currentPage, lastPage]);
 
   const customerInspector = selectedCustomer ? (
+    <aside
+      className="rounded-[22px] border border-[#09232d]/[0.08] bg-white p-5 space-y-5 text-[#09232d] shadow-[var(--exec-light-card-shadow)]"
+      data-testid="customer-inspector-card"
+    >
+      {/* Inspector Header */}
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
           <div
-            className="p23-bento-card p-5 space-y-5"
-            data-testid="customer-inspector-card"
+            className="w-11 h-11 rounded-2xl flex items-center justify-center text-xs font-bold shrink-0"
+            style={{
+              backgroundColor: selectedCustomer.avatarBg,
+              color: selectedCustomer.avatarText,
+            }}
           >
-            {/* Inspector Header */}
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-3 min-w-0">
+            {selectedCustomer.initials}
+          </div>
+          <div className="min-w-0">
+            <h2
+              className="text-[16px] font-bold text-[#09232d] truncate"
+              data-testid="inspector-customer-name"
+            >
+              {selectedCustomer.name}
+            </h2>
+            <p className="text-[11.5px] text-[#475569] truncate mt-0.5">
+              {selectedCustomer.industry} · {selectedCustomer.city},{" "}
+              {selectedCustomer.country} · since {selectedCustomer.sinceLabel}
+            </p>
+          </div>
+        </div>
+
+        <StatusBadge
+          status={selectedCustomer.status}
+          pinnedReason={selectedCustomer.pinnedReason}
+        />
+      </div>
+
+      {/* Lifetime Value Dark-Teal Card */}
+      <div className="rounded-[18px] bg-[#09232d] p-4.5 text-white space-y-3.5 shadow-[var(--exec-dark-card-shadow)]">
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <span className="text-[11.5px] font-medium text-white/65">
+              Account Lifetime Value
+            </span>
+            <div
+              className="text-[28px] font-bold tracking-tight leading-tight mt-0.5 tabular-nums text-white"
+              data-testid="inspector-ltv"
+            >
+              {selectedCustomer.lifetimeValueFormatted}
+            </div>
+            <p className="text-[11px] font-medium mt-0.5 text-[#2ae9c9]">
+              {selectedCustomer.ltvDelta90dFormatted}
+            </p>
+          </div>
+          <div
+            title={`Owner: ${selectedCustomer.owner.name}`}
+            className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.08] border border-white/12 px-2.5 py-1 text-[10.5px] font-semibold text-white/85 shrink-0"
+          >
+            <span
+              className="w-4 h-4 rounded-full inline-flex items-center justify-center text-[9px] font-bold"
+              style={{
+                backgroundColor: selectedCustomer.owner.bg,
+                color: selectedCustomer.owner.text,
+              }}
+            >
+              {selectedCustomer.owner.initials}
+            </span>
+            <span className="hidden sm:inline">
+              {selectedCustomer.owner.name.split(" ")[0]}
+            </span>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 pt-0.5">
+          <button
+            type="button"
+            onClick={() => {
+              setMobileDetailsOpen(false);
+              setNewDealOpen(true);
+            }}
+            data-testid="inspector-new-deal-btn"
+            className="px-3.5 py-1.5 rounded-full bg-[#2ae9c9] text-[#09232d] text-xs font-bold hover:bg-[#55f0d6] transition-colors active:scale-95 cursor-pointer"
+          >
+            New deal
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMobileDetailsOpen(false);
+              setLogActivityOpen(true);
+            }}
+            data-testid="inspector-log-activity-btn"
+            className="px-3.5 py-1.5 rounded-full bg-white/[0.1] border border-white/15 text-white text-xs font-semibold hover:bg-white/[0.16] transition-colors active:scale-95 cursor-pointer"
+          >
+            Log activity
+          </button>
+        </div>
+      </div>
+
+      {/* 3 Mini Stat Boxes: DEALS WON, OPEN OPPS, HEALTH */}
+      <div className="grid grid-cols-3 gap-2.5">
+        <div className="rounded-xl bg-[#f4f7f8] border border-[#09232d]/[0.07] p-3">
+          <span className="block text-[10px] font-bold uppercase tracking-wider text-[#64748b]">
+            Deals Won
+          </span>
+          <span className="block text-xl font-bold text-[#09232d] mt-1 tabular-nums">
+            {selectedCustomer.dealsWon}
+          </span>
+        </div>
+
+        <div className="rounded-xl bg-[#f4f7f8] border border-[#09232d]/[0.07] p-3">
+          <span className="block text-[10px] font-bold uppercase tracking-wider text-[#64748b]">
+            Open Opps
+          </span>
+          <span className="block text-xl font-bold text-[#09232d] mt-1 tabular-nums">
+            {selectedCustomer.openOpps}
+          </span>
+        </div>
+
+        <div
+          className="rounded-xl bg-[#f4f7f8] border border-[#09232d]/[0.07] p-3"
+          data-testid="inspector-health"
+          title={
+            selectedCustomer.healthBreakdown
+              ? [
+                  ...selectedCustomer.healthBreakdown.components.map(
+                    (c) => `${c.label}: ${c.score}/${c.max} · ${c.detail}`
+                  ),
+                  ...selectedCustomer.healthBreakdown.penalties.map(
+                    (p) => `${p.label}: ${p.score}`
+                  ),
+                ].join("\n")
+              : undefined
+          }
+        >
+          <span className="block text-[10px] font-bold uppercase tracking-wider text-[#64748b]">
+            Health
+          </span>
+          <span
+            className={`block text-xl font-bold mt-1 tabular-nums ${
+              selectedCustomer.healthScore >= 70
+                ? "text-[#0f766e]"
+                : selectedCustomer.healthScore >= 50
+                ? "text-[#b45309]"
+                : "text-[#be123c]"
+            }`}
+          >
+            {selectedCustomer.healthScore}
+          </span>
+        </div>
+      </div>
+
+      {/* Active Business Engines + Renewal Action */}
+      <div>
+        <h3 className="text-[10.5px] font-bold uppercase tracking-[0.1em] text-[#64748b] mb-2">
+          Active Engines
+        </h3>
+        <div className="flex flex-wrap items-center gap-2">
+          {selectedCustomer.engines.map((eng) => (
+            <EnginePill key={eng} engine={eng} />
+          ))}
+          {selectedCustomer.engines.length === 0 && (
+            <span className="text-[11.5px] text-[#64748b]">No live engagement</span>
+          )}
+        </div>
+        {(() => {
+          const renewable = selectedCustomer.engagements
+            .filter(
+              (e) =>
+                e.billing_type !== "one_off" &&
+                e.ends_at &&
+                !["cancelled", "completed"].includes(e.status)
+            )
+            .sort((a, b) => String(a.ends_at).localeCompare(String(b.ends_at)))[0];
+          if (!selectedCustomer.nextRenewalLabel && !renewable) return null;
+          return (
+            <div
+              className="flex items-center justify-between gap-2 mt-2.5 rounded-xl bg-[#f4f7f8] border border-[#09232d]/[0.07] px-3 py-2"
+              data-testid="inspector-renewal"
+            >
+              <span className="text-[11.5px] text-[#475569] truncate">
+                {selectedCustomer.nextRenewalLabel}
+                {renewable ? ` · ${renewable.product_name}` : ""}
+              </span>
+              {renewable && (
+                <button
+                  type="button"
+                  disabled={renewMutation.isPending}
+                  onClick={() => handleRenew(renewable.id, renewable.product_name)}
+                  className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#09232d] text-white hover:bg-[#133b49] disabled:opacity-50 cursor-pointer shrink-0"
+                >
+                  Record renewal
+                </button>
+              )}
+            </div>
+          );
+        })()}
+      </div>
+
+      {/* Recent Timeline */}
+      <div>
+        <h3 className="text-[10.5px] font-bold uppercase tracking-[0.1em] text-[#64748b] mb-3">
+          Recent Timeline
+        </h3>
+        <div className="space-y-3">
+          {selectedCustomer.timeline.length === 0 && (
+            <p className="text-[11.5px] text-[#64748b]">
+              {timelineQuery.isLoading ? "Loading timeline…" : "No activity yet."}
+            </p>
+          )}
+          {selectedCustomer.timeline.map((item) => (
+            <div
+              key={item.id}
+              className="flex items-start justify-between gap-3"
+            >
+              <div className="flex items-start gap-2.5 min-w-0">
+                <span
+                  className="w-2 h-2 rounded-full mt-1.5 shrink-0"
+                  style={{ backgroundColor: item.dotColor }}
+                />
+                <div className="min-w-0">
+                  <p className="text-[12.5px] font-semibold text-[#09232d] leading-snug">
+                    {item.title}
+                  </p>
+                  <p className="text-[11px] text-[#475569] mt-0.5">
+                    {item.subtitle}
+                  </p>
+                </div>
+              </div>
+              <span className="text-[11px] text-[#64748b] shrink-0 tabular-nums">
+                {item.relativeTime}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Key Contacts */}
+      <div>
+        <h3 className="text-[10.5px] font-bold uppercase tracking-[0.1em] text-[#64748b] mb-2.5">
+          Key Contacts
+        </h3>
+        <div className="space-y-2">
+          {selectedCustomer.contacts.length === 0 && (
+            <p className="text-[11.5px] text-[#64748b]">No contacts yet.</p>
+          )}
+          {selectedCustomer.contacts.map((contact) => (
+            <div
+              key={contact.id}
+              className="flex items-center justify-between gap-3 p-2.5 rounded-2xl bg-[#f4f7f8] border border-[#09232d]/[0.07]"
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
                 <div
-                  className="w-11 h-11 rounded-2xl flex items-center justify-center text-xs font-bold shrink-0"
+                  className="w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0"
                   style={{
-                    backgroundColor: selectedCustomer.avatarBg,
-                    color: selectedCustomer.avatarText,
+                    backgroundColor: contact.avatarBg,
+                    color: contact.avatarText,
                   }}
                 >
-                  {selectedCustomer.initials}
+                  {contact.initials}
                 </div>
                 <div className="min-w-0">
-                  <h2
-                    className="text-[16px] font-bold text-[#070b16] truncate"
-                    data-testid="inspector-customer-name"
-                  >
-                    {selectedCustomer.name}
-                  </h2>
-                  <p className="text-[11.5px] text-[#64748b] truncate mt-0.5">
-                    {selectedCustomer.industry} · {selectedCustomer.city},{" "}
-                    {selectedCustomer.country} · since {selectedCustomer.sinceLabel}
+                  <p className="text-[12.5px] font-bold text-[#09232d] truncate">
+                    {contact.name}
+                  </p>
+                  <p className="text-[11px] text-[#475569] truncate">
+                    {contact.role}
                   </p>
                 </div>
               </div>
 
-              <StatusBadge status={selectedCustomer.status} pinnedReason={selectedCustomer.pinnedReason} />
-            </div>
-
-            {/* Lifetime Value Hero Gradient Box */}
-            <div className="p23-hero-revenue-card p-4.5 space-y-3">
-              <div>
-                <span
-                  className="text-[11.5px] font-semibold"
-                  style={{ color: "var(--p23-hero-text)" }}
-                >
-                  Lifetime value
-                </span>
-                <div
-                  className="text-[30px] font-extrabold tracking-tight leading-tight mt-0.5 tabular-nums"
-                  style={{ color: "var(--p23-hero-text)" }}
-                  data-testid="inspector-ltv"
-                >
-                  {selectedCustomer.lifetimeValueFormatted}
-                </div>
-                <p
-                  className="text-[11.5px] font-medium mt-0.5"
-                  style={{ color: "var(--p23-hero-subtext)" }}
-                >
-                  {selectedCustomer.ltvDelta90dFormatted}
-                </p>
-              </div>
-
-              <div className="flex items-center gap-2 pt-0.5">
-                <button
-                  type="button"
-                  onClick={() => { setMobileDetailsOpen(false); setNewDealOpen(true); }}
-                  data-testid="inspector-new-deal-btn"
-                  className="px-3.5 py-1.5 rounded-full text-xs font-semibold transition-transform active:scale-95 cursor-pointer"
-                  style={{
-                    backgroundColor: "#0c1116",
-                    color: "#ffffff",
-                  }}
-                >
-                  New deal
-                </button>
-                <button
-                  type="button"
-                  onClick={() => { setMobileDetailsOpen(false); setLogActivityOpen(true); }}
-                  data-testid="inspector-log-activity-btn"
-                  className="px-3.5 py-1.5 rounded-full text-xs font-semibold transition-transform active:scale-95 cursor-pointer"
-                  style={{
-                    backgroundColor: "rgba(255, 255, 255, 0.42)",
-                    color: "#0c1116",
-                    border: "1px solid rgba(12, 17, 22, 0.14)",
-                  }}
-                >
-                  Log activity
-                </button>
-              </div>
-            </div>
-
-            {/* 3 Mini Stat Boxes: DEALS WON, OPEN OPPS, HEALTH */}
-            <div className="grid grid-cols-3 gap-2.5">
-              <div className="rounded-xl bg-[#f8fafc] border border-slate-200/70 p-3">
-                <span className="block text-[9.5px] font-bold uppercase tracking-wider text-[#94a3b8]">
-                  DEALS WON
-                </span>
-                <span className="block text-xl font-extrabold text-[#070b16] mt-1 tabular-nums">
-                  {selectedCustomer.dealsWon}
-                </span>
-              </div>
-
-              <div className="rounded-xl bg-[#f8fafc] border border-slate-200/70 p-3">
-                <span className="block text-[9.5px] font-bold uppercase tracking-wider text-[#94a3b8]">
-                  OPEN OPPS
-                </span>
-                <span className="block text-xl font-extrabold text-[#070b16] mt-1 tabular-nums">
-                  {selectedCustomer.openOpps}
-                </span>
-              </div>
-
-              <div
-                className="rounded-xl bg-[#f8fafc] border border-slate-200/70 p-3"
-                data-testid="inspector-health"
+              <button
+                type="button"
+                onClick={() => handleEmailContact(contact)}
+                aria-label={`Email ${contact.name}`}
                 title={
-                  selectedCustomer.healthBreakdown
-                    ? [
-                        ...selectedCustomer.healthBreakdown.components.map((c) => `${c.label}: ${c.score}/${c.max} · ${c.detail}`),
-                        ...selectedCustomer.healthBreakdown.penalties.map((p) => `${p.label}: ${p.score}`),
-                      ].join("\n")
-                    : undefined
+                  contact.emailOptOut
+                    ? "Opted out of email"
+                    : contact.email ?? "No email address"
                 }
+                className="w-8 h-8 rounded-lg bg-white border border-[#09232d]/12 flex items-center justify-center text-[#09232d] hover:border-[#0d9488] hover:text-[#0f766e] transition-colors cursor-pointer shrink-0"
               >
-                <span className="block text-[9.5px] font-bold uppercase tracking-wider text-[#94a3b8]">
-                  HEALTH
-                </span>
-                <span
-                  className={`block text-xl font-extrabold mt-1 tabular-nums ${
-                    selectedCustomer.healthScore >= 70
-                      ? "text-[#15803d]"
-                      : selectedCustomer.healthScore >= 50
-                      ? "text-[#b45309]"
-                      : "text-[#be123c]"
-                  }`}
-                >
-                  {selectedCustomer.healthScore}
-                </span>
-              </div>
+                <Mail className="w-3.5 h-3.5" />
+              </button>
             </div>
-
-            {/* ENGINES */}
-            <div>
-              <h3 className="text-[10px] font-bold uppercase tracking-[0.1em] text-[#94a3b8] mb-2">
-                ENGINES
-              </h3>
-              <div className="flex flex-wrap items-center gap-2">
-                {selectedCustomer.engines.map((eng) => (
-                  <EnginePill key={eng} engine={eng} />
-                ))}
-                {selectedCustomer.engines.length === 0 && (
-                  <span className="text-[11.5px] text-[#94a3b8]">No live engagement</span>
-                )}
-              </div>
-              {(() => {
-                const renewable = selectedCustomer.engagements
-                  .filter((e) => e.billing_type !== "one_off" && e.ends_at && !["cancelled", "completed"].includes(e.status))
-                  .sort((a, b) => String(a.ends_at).localeCompare(String(b.ends_at)))[0];
-                if (!selectedCustomer.nextRenewalLabel && !renewable) return null;
-                return (
-                  <div className="flex items-center justify-between gap-2 mt-2.5" data-testid="inspector-renewal">
-                    <span className="text-[11.5px] text-[#64748b]">
-                      {selectedCustomer.nextRenewalLabel}
-                      {renewable ? ` · ${renewable.product_name}` : ""}
-                    </span>
-                    {renewable && (
-                      <button
-                        type="button"
-                        disabled={renewMutation.isPending}
-                        onClick={() => handleRenew(renewable.id, renewable.product_name)}
-                        className="px-2.5 py-1 rounded-full text-[11px] font-semibold border border-slate-200 text-[#070b16] hover:border-slate-300 disabled:opacity-50 cursor-pointer"
-                      >
-                        Record renewal
-                      </button>
-                    )}
-                  </div>
-                );
-              })()}
-            </div>
-
-            {/* RECENT TIMELINE */}
-            <div>
-              <h3 className="text-[10px] font-bold uppercase tracking-[0.1em] text-[#94a3b8] mb-3">
-                RECENT TIMELINE
-              </h3>
-              <div className="space-y-3">
-                {selectedCustomer.timeline.length === 0 && (
-                  <p className="text-[11.5px] text-[#94a3b8]">
-                    {timelineQuery.isLoading ? "Loading timeline…" : "No activity yet."}
-                  </p>
-                )}
-                {selectedCustomer.timeline.map((item) => (
-                  <div
-                    key={item.id}
-                    className="flex items-start justify-between gap-3"
-                  >
-                    <div className="flex items-start gap-2.5 min-w-0">
-                      <span
-                        className="w-2 h-2 rounded-full mt-1.5 shrink-0"
-                        style={{ backgroundColor: item.dotColor }}
-                      />
-                      <div className="min-w-0">
-                        <p className="text-[12.5px] font-semibold text-[#070b16] leading-snug">
-                          {item.title}
-                        </p>
-                        <p className="text-[11px] text-[#64748b] mt-0.5">
-                          {item.subtitle}
-                        </p>
-                      </div>
-                    </div>
-                    <span className="text-[11px] text-[#94a3b8] shrink-0">
-                      {item.relativeTime}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* KEY CONTACTS */}
-            <div>
-              <h3 className="text-[10px] font-bold uppercase tracking-[0.1em] text-[#94a3b8] mb-2.5">
-                KEY CONTACTS
-              </h3>
-              <div className="space-y-2">
-                {selectedCustomer.contacts.length === 0 && (
-                  <p className="text-[11.5px] text-[#94a3b8]">No contacts yet.</p>
-                )}
-                {selectedCustomer.contacts.map((contact) => (
-                  <div
-                    key={contact.id}
-                    className="flex items-center justify-between gap-3 p-2.5 rounded-2xl bg-[#f8fafc] border border-slate-200/70"
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div
-                        className="w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0"
-                        style={{
-                          backgroundColor: contact.avatarBg,
-                          color: contact.avatarText,
-                        }}
-                      >
-                        {contact.initials}
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-[12.5px] font-bold text-[#070b16] truncate">
-                          {contact.name}
-                        </p>
-                        <p className="text-[11px] text-[#64748b] truncate">
-                          {contact.role}
-                        </p>
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => handleEmailContact(contact)}
-                      aria-label={`Email ${contact.name}`}
-                      title={contact.emailOptOut ? "Opted out of email" : contact.email ?? "No email address"}
-                      className="w-8 h-8 rounded-lg bg-white border border-slate-200/90 flex items-center justify-center text-slate-600 hover:text-[#070b16] hover:border-slate-300 transition-colors cursor-pointer shrink-0"
-                    >
-                      <Mail className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
+          ))}
+        </div>
+      </div>
+    </aside>
   ) : null;
 
   return (
     <div
-      className="se-workspace customers-workspace min-h-[calc(100vh-76px)] pt-4 select-none"
+      className="se-workspace exec-dashboard-canvas customers-workspace relative min-h-[calc(100vh-76px)] overflow-x-clip px-4 sm:px-6 lg:px-10 pt-5 pb-12"
       data-testid="customers-view"
     >
-      <div className="w-full max-w-[1600px] mx-auto">
-      {/* Toast Notification */}
-      {toastMessage && (
-        <div
-          role="status"
-          data-testid="customers-toast"
-          className="fixed bottom-6 right-6 z-50 flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-2xl text-xs font-semibold bg-[#0b0d14] text-white border border-white/10"
-        >
-          <CheckCircle2 className="w-4 h-4 text-[#4ade80] shrink-0" />
-          <span>{toastMessage}</span>
-        </div>
-      )}
+      {/* Shared split-canvas dark hero band (#09232d top / #f8f8f8 bottom) */}
+      <div
+        aria-hidden="true"
+        className="exec-dashboard-hero-band pointer-events-none absolute inset-x-0 top-0 h-[310px] sm:h-[284px] xl:h-[264px] z-0"
+      />
 
-      {/* =====================================================================
-          HEADER & TOP ACTIONS
-          ===================================================================== */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
-        <div>
-          <p
-            className="text-[11px] font-semibold uppercase tracking-[0.14em] mb-1"
-            style={{ color: "var(--se-mint)" }}
-            data-testid="customers-eyebrow"
+      <div className="relative z-10 w-full max-w-[1360px] mx-auto flex flex-col gap-5">
+        {/* Toast Notification */}
+        {toastMessage && (
+          <div
+            role="status"
+            data-testid="customers-toast"
+            className="fixed bottom-6 right-6 z-[80] flex items-center gap-2.5 px-4 py-3 rounded-full shadow-2xl text-xs font-semibold bg-[#09232d] text-white border border-[#2ae9c9]/40"
           >
-            CUSTOMERS
-          </p>
-          <h1 className="text-3xl sm:text-[34px] font-bold tracking-[-0.025em] leading-tight text-white">
-            Customers
-          </h1>
-          <p className="text-[13.5px] mt-1 text-[#a9c3c9]">
-            Every converted lead, by engine, health and owner.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-end">
-          <Link
-            href={emailAutomationHref}
-            data-testid="customers-view-email-automation-btn"
-            className="se-control inline-flex items-center gap-2 px-4 py-2.5 border text-xs font-semibold transition-all cursor-pointer"
-          >
-            <Mail className="w-3.5 h-3.5 text-[#2ae9c9]" />
-            <span>View Email Automation</span>
-          </Link>
-
-          <button
-            type="button"
-            onClick={handleExportCsv}
-            data-testid="customers-export-csv-btn"
-            className="se-control inline-flex items-center gap-2 px-4 py-2.5 border text-xs font-semibold transition-all cursor-pointer"
-          >
-            <Download className="w-3.5 h-3.5" />
-            <span>Export CSV</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setAddCustomerOpen(true)}
-            data-testid="customers-add-btn"
-            className="se-primary inline-flex items-center gap-1.5 px-4.5 py-2.5 border text-xs font-bold transition-all cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Add Customer</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Customer overview: one feature card alongside a compact metric grid. */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-6">
-        <section
-          data-testid="kpi-total-customers"
-          className="customers-overview-card p23-bento-card p-5 flex flex-col justify-between gap-3"
-          aria-label="Customer portfolio overview"
-        >
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-xs font-semibold tracking-wide text-[#493773]">CUSTOMER PORTFOLIO</span>
-            <span className="rounded-full bg-[#241b38] px-3 py-1.5 text-[11px] font-semibold text-[#e1f4b5]">
-              {totalDelta.arrow} {totalDelta.text} {totalDelta.arrow === "↓" ? "decline" : "growth"}
-            </span>
+            <CheckCircle2 className="w-4 h-4 text-[#2ae9c9] shrink-0" />
+            <span>{toastMessage}</span>
           </div>
-          <div>
-            <h2 className="text-sm font-medium text-[#493773]">Total Customers</h2>
-            <p className="mt-1 text-5xl sm:text-[54px] font-semibold tracking-[-0.055em] leading-none text-[#241b38] tabular-nums">
-              {metrics.totalCustomers.formatted}
-            </p>
-            <p className="mt-2 text-xs font-medium text-[#493773]">{metrics.totalCustomers.subtext}</p>
-          </div>
-          <div className="border-t border-[#493773]/15 pt-3">
-            <div className="flex items-center justify-between gap-3 mb-2">
-              <h3 className="text-xs font-semibold text-[#241b38]">Across your business engines</h3>
-              <span className="text-[11px] text-[#493773]">{enginesInUse} of 3 engines</span>
-            </div>
-            <div className="flex h-2.5 overflow-hidden rounded-full gap-1 mb-3" aria-hidden="true">
-              {ENGINE_TABS.filter((engine): engine is { key: CustomerEngine; label: string } => engine.key !== "All").map((engine, index) => (
-                <div key={engine.key} className={["bg-[#493773]", "bg-[#8c6bc0]", "bg-[#e1f4b5]"][index]}
-                  style={{ width: `${metrics.totalCustomers.value > 0 ? (metrics.engineCounts[engine.key] / metrics.totalCustomers.value) * 100 : 0}%` }} />
-              ))}
-            </div>
-            <div className="grid grid-cols-3 gap-3">
-              {ENGINE_TABS.filter((engine): engine is { key: CustomerEngine; label: string } => engine.key !== "All").map((engine) => (
-                <div key={engine.key}>
-                  <p className="text-[10px] sm:text-[11px] font-medium text-[#493773]">{engine.label}</p>
-                  <p className="mt-1 text-lg sm:text-xl font-semibold text-[#241b38] tabular-nums">
-                    {metrics.engineCounts[engine.key].toLocaleString("en-US")}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
+        )}
 
-        <div className="customers-metrics-grid grid grid-cols-2 gap-3 sm:gap-4">
-          <section data-testid="kpi-active-accounts" className="customers-metric-card p23-bento-card p-4 flex flex-col justify-between gap-2.5 min-h-[126px]">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-xs font-medium text-white/70">Active Accounts</h2>
-              <span className="text-[11px] font-semibold text-[#2ae9c9]">{activeDelta.arrow} {activeDelta.text}</span>
-            </div>
-            <p className="text-[32px] font-semibold tracking-tight leading-none text-white tabular-nums">{metrics.activeAccounts.formatted}</p>
-            <p className="text-[11px] text-white/70">{metrics.activeAccounts.subtext}</p>
-          </section>
-          <section data-testid="kpi-avg-ltv" className="customers-metric-card p23-bento-card p-4 flex flex-col justify-between gap-2.5 min-h-[126px]">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-xs font-medium text-white/70">Avg. Lifetime Value</h2>
-              <span className="text-[11px] font-semibold text-[#2ae9c9]">{ltvDelta.arrow} {ltvDelta.text}</span>
-            </div>
-            <p className="text-[32px] font-semibold tracking-tight leading-none text-white tabular-nums">{metrics.avgLifetimeValue.formatted}</p>
-            <p className="text-[11px] text-white/70">{metrics.avgLifetimeValue.subtext}</p>
-          </section>
-          <section data-testid="kpi-churn-rate" className="customers-metric-card p23-bento-card p-4 flex flex-col justify-between gap-2.5 min-h-[126px]">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-xs font-medium text-white/70">Churn Rate</h2>
-              <span className="text-[11px] font-semibold text-[#2ae9c9]" title="Change vs the previous 30 days, in percentage points">
-                {churnDelta === 0 ? "0 pts" : `${churnDelta > 0 ? "↑" : "↓"} ${Math.abs(churnDelta)} pts`}
-              </span>
-            </div>
-            <p className="text-[32px] font-semibold tracking-tight leading-none text-white tabular-nums">{metrics.churnRate.formatted}</p>
-            <p className="text-[11px] text-white/70">{metrics.churnRate.subtext}</p>
-          </section>
-          <section data-testid="kpi-engine-coverage" className="customers-metric-card p23-bento-card p-4 flex flex-col justify-between gap-2.5 min-h-[126px]">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-xs font-medium text-white/70">Business Engines</h2>
-              <span className="rounded-full bg-[#2ae9c9]/15 px-2 py-1 text-[10px] font-semibold text-[#2ae9c9]">Portfolio</span>
-            </div>
-            <p className="text-[32px] font-semibold tracking-tight leading-none text-white tabular-nums">{enginesInUse} <span className="text-sm font-normal text-white/60">of 3 engines</span></p>
-            <p className="text-[11px] text-white/70">Market entry · Membership · Programmes</p>
-          </section>
-        </div>
-      </div>
-
-      {/* =====================================================================
-          ROW 2: MASTER-DETAIL LAYOUT (TABLE LEFT + INSPECTOR RIGHT)
-          ===================================================================== */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
-        {/* LEFT: CUSTOMERS TABLE CARD (8 cols) */}
-        <div
-          className="p23-bento-card xl:col-span-8 p-4 sm:p-5 overflow-hidden"
-          data-testid="customers-table-card"
-        >
-          {/* Top Filter Tabs & Search Toolbar */}
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-4 border-b border-slate-100">
-            {/* Engine Filter Pills */}
-            <div
-              className="flex flex-wrap items-center gap-1.5"
-              role="tablist"
-              aria-label="Filter customers by business engine"
+        {/* Top-Right Action Strip (in dark hero band, matching Dashboard & Analytics) */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-end gap-2.5">
+          <div className="flex flex-wrap items-center justify-end gap-2.5 w-full sm:w-auto">
+            <Link
+              href={emailAutomationHref}
+              data-testid="customers-view-email-automation-btn"
+              className="inline-flex items-center justify-center gap-2 rounded-full border border-white/15 bg-white/[0.1] backdrop-blur-sm px-3.5 py-1.5 text-[12px] font-semibold text-white hover:bg-white/[0.16] hover:border-[#2ae9c9]/50 transition-colors whitespace-nowrap"
             >
-              {ENGINE_TABS.map((tab) => {
-                const isActive = activeEngineTab === tab.key;
-                const count = engineCount(tab.key);
+              <Mail className="w-3.5 h-3.5 text-[#2ae9c9] shrink-0" />
+              <span>Email Automation</span>
+            </Link>
 
-                return (
-                  <button
-                    key={tab.key}
-                    type="button"
-                    role="tab"
-                    aria-selected={isActive}
-                    data-testid={`engine-tab-${tab.key}`}
-                    onClick={() => {
-                      setActiveEngineTab(tab.key);
-                      setCurrentPage(1);
-                    }}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
-                      isActive
-                        ? "bg-[#0b0d14] text-white shadow-xs"
-                        : "bg-transparent text-[#475569] hover:text-[#070b16] hover:bg-slate-100/80"
-                    }`}
-                  >
-                    <span>{tab.label}</span>
-                    <span
-                      className={`px-1.5 py-0.5 rounded-full text-[10.5px] font-bold tabular-nums ${
-                        isActive
-                          ? "bg-white/20 text-white"
-                          : "bg-slate-100 text-[#64748b]"
-                      }`}
-                    >
-                      {count.toLocaleString("en-US")}
-                    </span>
-                  </button>
-                );
-              })}
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              data-testid="customers-export-csv-btn"
+              className="inline-flex items-center justify-center gap-2 rounded-full border border-white/15 bg-white/[0.1] backdrop-blur-sm px-3.5 py-1.5 text-[12px] font-semibold text-white hover:bg-white/[0.16] hover:border-[#2ae9c9]/50 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <Download className="w-3.5 h-3.5 text-[#2ae9c9] shrink-0" />
+              <span>Export CSV</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setAddCustomerOpen(true)}
+              data-testid="customers-add-btn"
+              className="se-primary inline-flex items-center justify-center gap-1.5 px-4 py-1.5 text-[12px] font-bold cursor-pointer whitespace-nowrap"
+            >
+              <Plus className="w-3.5 h-3.5 shrink-0" />
+              <span>Add Customer</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Row 1: Split-Canvas Hero Overview */}
+        <div className="grid grid-cols-1 xl:grid-cols-[minmax(280px,0.82fr)_minmax(0,1.18fr)_minmax(340px,1fr)] gap-5 items-stretch">
+          {/* Left: Page Heading anchored cleanly inside dark hero band */}
+          <div className="flex flex-col justify-start px-1 pt-0 pb-4 xl:pt-1 xl:pb-8">
+            <h1 className="text-[30px] sm:text-[34px] font-bold tracking-tight text-white leading-[1.12]">
+              Customers
+            </h1>
+            <p className="mt-1.5 text-[13.5px] font-normal text-white/75 leading-relaxed max-w-[290px]">
+              Converted accounts across P23 engines — track lifetime value, retention health, and expansion opportunities.
+            </p>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setStatusFilter(statusFilter === "at_risk" ? "All" : "at_risk");
+                  setActiveEngineTab("All");
+                  setCurrentPage(1);
+                }}
+                data-testid="quick-filter-at-risk"
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold border transition-colors cursor-pointer ${
+                  statusFilter === "at_risk"
+                    ? "bg-[#ffe4e6] text-[#be123c] border-[#fda4af]"
+                    : "bg-white/[0.08] text-white/85 border-white/15 hover:border-[#fda4af]/60"
+                }`}
+              >
+                <AlertTriangle className="w-3 h-3 text-[#fb7185]" />
+                <span>{atRiskCount} At risk</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setStatusFilter(
+                    statusFilter === "renewal_due" ? "All" : "renewal_due"
+                  );
+                  setActiveEngineTab("All");
+                  setCurrentPage(1);
+                }}
+                data-testid="quick-filter-renewal"
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold border transition-colors cursor-pointer ${
+                  statusFilter === "renewal_due"
+                    ? "bg-[#fef3c7] text-[#b45309] border-[#fcd34d]"
+                    : "bg-white/[0.08] text-white/85 border-white/15 hover:border-[#fcd34d]/60"
+                }`}
+              >
+                <span>{renewalDueCount} Renewal due</span>
+              </button>
             </div>
+          </div>
 
-            {/* Right Search + Filter Popover */}
-            <div className="flex items-center gap-2">
-              {checkedIds.size > 0 && (
-                <Link
-                  href={emailAutomationHref}
-                  data-testid="customers-enroll-automation-btn"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0b0d14] text-white text-xs font-semibold whitespace-nowrap"
-                >
-                  <Mail className="w-3.5 h-3.5" />
-                  <span>Enroll {checkedIds.size} in automation</span>
-                </Link>
-              )}
-              <div className="relative flex-1 sm:w-48">
-                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => {
-                    setSearchQuery(e.target.value);
-                    setCurrentPage(1);
-                  }}
-                  placeholder="Search customers"
-                  aria-label="Search customers"
-                  data-testid="customers-search-input"
-                  className="w-full pl-8 pr-3 py-1.5 rounded-full bg-slate-50/90 border border-slate-200/80 text-xs text-[#070b16] placeholder:text-slate-400 focus:outline-none focus:border-[#8b5cf6] transition-colors"
-                />
+          {/* Center: Signature Mint-Lime Portfolio Hero Card (overlapping dark/light band) */}
+          <section
+            data-testid="kpi-total-customers"
+            aria-label="Customer portfolio overview"
+            className="relative overflow-hidden rounded-[22px] p-5 sm:p-6 flex flex-col justify-between min-h-[212px] text-[#022228] shadow-[0_18px_38px_-10px_rgba(9,35,45,0.34),0_6px_16px_-4px_rgba(9,35,45,0.18),inset_0_1px_0_rgba(255,255,255,0.4)]"
+            style={{
+              background:
+                "linear-gradient(135deg, #2ae9c9 0%, #6ef3b8 54%, #c4f88c 100%)",
+            }}
+          >
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -right-10 -bottom-10 h-40 w-40 rounded-[34px] rotate-12 bg-[#022228]/[0.07]"
+            />
+            <div className="relative z-10">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[13px] font-semibold tracking-tight text-[#022228]/80">
+                  Total Customers
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#022228]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#022228] tabular-nums">
+                  <ArrowUpRight className="w-3 h-3" />
+                  {totalDelta.arrow} {totalDelta.text}
+                </span>
               </div>
 
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => setFiltersOpen((v) => !v)}
-                  data-testid="customers-filters-btn"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-slate-200/90 text-xs font-semibold text-[#070b16] hover:border-slate-300 transition-colors cursor-pointer"
-                >
-                  <SlidersHorizontal className="w-3.5 h-3.5 text-slate-500" />
-                  <span>Filters</span>
-                  {activeFilterCount > 0 && (
-                    <span className="w-4 h-4 rounded-full bg-[#8b5cf6] text-white text-[10px] font-bold inline-flex items-center justify-center">
-                      {activeFilterCount}
-                    </span>
-                  )}
-                </button>
+              <div className="mt-2 flex flex-wrap items-baseline gap-2.5">
+                <strong className="text-[34px] sm:text-[38px] font-bold tracking-tight leading-none tabular-nums">
+                  {metrics.totalCustomers.formatted}
+                </strong>
+                <span className="text-[13px] font-bold text-[#022228]/70 tabular-nums">
+                  across {enginesInUse} of 3 engines
+                </span>
+              </div>
+              <p className="mt-1.5 text-[12px] font-medium text-[#022228]/75">
+                {metrics.totalCustomers.subtext}
+              </p>
+            </div>
 
-                {filtersOpen && (
-                  <div
-                    className="absolute right-0 mt-2 w-64 rounded-2xl bg-white border border-slate-200 shadow-xl p-4 z-30 space-y-3"
-                    data-testid="customers-filters-popover"
+            {/* Live Engine Distribution Strip */}
+            <div className="relative z-10 mt-4 pt-3 border-t border-[#022228]/12">
+              <div className="flex h-2 overflow-hidden rounded-full gap-1 bg-[#022228]/10 mb-2.5">
+                {(
+                  ["B2B Market Entry", "Membership", "Paid Programmes"] as CustomerEngine[]
+                ).map((engine, idx) => {
+                  const pct =
+                    metrics.totalCustomers.value > 0
+                      ? (metrics.engineCounts[engine] / metrics.totalCustomers.value) * 100
+                      : 0;
+                  const bg = ["#022228", "#0f766e", "#ffffff"][idx];
+                  return (
+                    <div
+                      key={engine}
+                      style={{ width: `${pct}%`, backgroundColor: bg }}
+                      className="h-full rounded-full transition-all duration-300"
+                    />
+                  );
+                })}
+              </div>
+              <div className="grid grid-cols-3 gap-2 text-[11px]">
+                {(
+                  ["B2B Market Entry", "Membership", "Paid Programmes"] as CustomerEngine[]
+                ).map((engine) => (
+                  <button
+                    key={engine}
+                    type="button"
+                    onClick={() => {
+                      setActiveEngineTab(activeEngineTab === engine ? "All" : engine);
+                      setCurrentPage(1);
+                    }}
+                    className="text-left group cursor-pointer"
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-[#070b16]">
-                        Filter Customers
+                    <span className="block text-[10px] font-semibold text-[#022228]/70 truncate group-hover:text-[#022228]">
+                      {engine}
+                    </span>
+                    <span className="block text-[14px] font-bold text-[#022228] tabular-nums">
+                      {metrics.engineCounts[engine].toLocaleString("en-US")}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          {/* Right: 2 Stacked Dark #09232d KPI Bars */}
+          <div className="flex flex-col justify-between gap-3">
+            <section
+              data-testid="kpi-active-accounts"
+              className="flex-1 rounded-[18px] border border-[#294f5d]/40 bg-[#09232d] px-5 py-4 flex items-center justify-between gap-3 shadow-[var(--exec-dark-card-shadow)]"
+            >
+              <div className="min-w-0">
+                <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-white/65">
+                  <TrendingUp className="w-3.5 h-3.5 text-[#2ae9c9]" />
+                  Active Accounts
+                </span>
+                <div className="mt-1 flex items-baseline gap-2">
+                  <strong className="text-[26px] font-bold text-white leading-none tabular-nums">
+                    {metrics.activeAccounts.formatted}
+                  </strong>
+                  <span className="text-[11.5px] text-white/55 tabular-nums">
+                    {metrics.activeAccounts.subtext}
+                  </span>
+                </div>
+              </div>
+              <span className="inline-flex items-center rounded-full bg-[#b8f78e] px-2.5 py-0.5 text-[11px] font-bold text-[#022228] tabular-nums shrink-0">
+                {activeDelta.arrow} {activeDelta.text}
+              </span>
+            </section>
+
+            <div className="grid grid-cols-2 gap-3 flex-1">
+              <section
+                data-testid="kpi-avg-ltv"
+                className="rounded-[18px] border border-[#294f5d]/40 bg-[#09232d] px-4 py-3.5 flex flex-col justify-between shadow-[var(--exec-dark-card-shadow)]"
+              >
+                <div className="flex items-center justify-between gap-1">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-white/65">
+                    <Zap className="w-3 h-3 text-[#b8f78e]" />
+                    Avg. LTV
+                  </span>
+                  <span className="text-[10px] font-bold text-[#2ae9c9] tabular-nums">
+                    {ltvDelta.arrow} {ltvDelta.text}
+                  </span>
+                </div>
+                <strong className="mt-1.5 text-[22px] font-bold text-white leading-none tabular-nums">
+                  {metrics.avgLifetimeValue.formatted}
+                </strong>
+                <span className="mt-1 text-[10.5px] text-white/55">
+                  {metrics.avgLifetimeValue.subtext}
+                </span>
+              </section>
+
+              <section
+                data-testid="kpi-churn-rate"
+                className="rounded-[18px] border border-[#294f5d]/40 bg-[#09232d] px-4 py-3.5 flex flex-col justify-between shadow-[var(--exec-dark-card-shadow)]"
+              >
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-[11px] font-medium text-white/65">
+                    Churn Rate
+                  </span>
+                  <span
+                    className="text-[10px] font-bold text-[#b8f78e] tabular-nums"
+                    title="Change vs the previous 30 days, in percentage points"
+                  >
+                    {churnDelta === 0
+                      ? "0 pts"
+                      : `${churnDelta > 0 ? "↑" : "↓"} ${Math.abs(churnDelta)} pts`}
+                  </span>
+                </div>
+                <strong className="mt-1.5 text-[22px] font-bold text-white leading-none tabular-nums">
+                  {metrics.churnRate.formatted}
+                </strong>
+                <span className="mt-1 text-[10.5px] text-white/55">
+                  {metrics.churnRate.subtext}
+                </span>
+              </section>
+            </div>
+          </div>
+        </div>
+
+        {/* Row 2: Master-Detail Workspace (White Directory Table Left + Sticky White Inspector Right) */}
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+          {/* LEFT: CUSTOMER DIRECTORY CARD (8 cols) */}
+          <div
+            className="xl:col-span-8 rounded-[22px] border border-[#09232d]/[0.08] bg-white p-4 sm:p-5 text-[#09232d] shadow-[var(--exec-light-card-shadow)]"
+            data-testid="customers-table-card"
+          >
+            {/* Top Engine Filter Tabs & Search Toolbar */}
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-4 border-b border-[#09232d]/[0.08]">
+              <div
+                className="flex flex-wrap items-center gap-1.5"
+                role="tablist"
+                aria-label="Filter customers by business engine"
+              >
+                {ENGINE_TABS.map((tab) => {
+                  const isActive = activeEngineTab === tab.key;
+                  const count = engineCount(tab.key);
+
+                  return (
+                    <button
+                      key={tab.key}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      data-testid={`engine-tab-${tab.key}`}
+                      onClick={() => {
+                        setActiveEngineTab(tab.key);
+                        setCurrentPage(1);
+                      }}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                        isActive
+                          ? "bg-[#09232d] text-white shadow-xs"
+                          : "bg-transparent text-[#475569] hover:text-[#09232d] hover:bg-[#f4f7f8]"
+                      }`}
+                    >
+                      <span>{tab.label}</span>
+                      <span
+                        className={`px-1.5 py-0.5 rounded-full text-[10.5px] font-bold tabular-nums ${
+                          isActive
+                            ? "bg-[#2ae9c9]/20 text-[#2ae9c9]"
+                            : "bg-[#f1f5f9] text-[#64748b]"
+                        }`}
+                      >
+                        {count.toLocaleString("en-US")}
                       </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Search + Bulk Enroll + Filters Popover */}
+              <div className="flex flex-wrap items-center gap-2">
+                {checkedIds.size > 0 && (
+                  <Link
+                    href={emailAutomationHref}
+                    data-testid="customers-enroll-automation-btn"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#09232d] text-white text-xs font-semibold whitespace-nowrap hover:bg-[#133b49] transition-colors"
+                  >
+                    <Mail className="w-3.5 h-3.5 text-[#2ae9c9]" />
+                    <span>Enroll {checkedIds.size} in automation</span>
+                  </Link>
+                )}
+
+                <div className="relative flex-1 sm:w-48">
+                  <Search className="w-3.5 h-3.5 text-[#64748b] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => {
+                      setSearchQuery(e.target.value);
+                      setCurrentPage(1);
+                    }}
+                    placeholder="Search customers"
+                    aria-label="Search customers"
+                    data-testid="customers-search-input"
+                    className="w-full pl-8 pr-3 py-1.5 rounded-full bg-[#f4f7f8] border border-[#09232d]/10 text-xs text-[#09232d] placeholder:text-[#64748b] focus:outline-none focus:border-[#0d9488] focus:bg-white transition-colors"
+                  />
+                </div>
+
+                <div ref={filtersRef} className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setFiltersOpen((v) => !v)}
+                    data-testid="customers-filters-btn"
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-semibold transition-colors cursor-pointer ${
+                      activeFilterCount > 0
+                        ? "bg-[#09232d] text-white border-[#09232d]"
+                        : "bg-white border-[#09232d]/15 text-[#09232d] hover:border-[#0d9488]"
+                    }`}
+                  >
+                    <SlidersHorizontal className="w-3.5 h-3.5" />
+                    <span>Filters</span>
+                    {activeFilterCount > 0 && (
+                      <span
+                        data-testid="active-filter-badge"
+                        className="w-4 h-4 rounded-full bg-[#2ae9c9] text-[#09232d] text-[10px] font-bold inline-flex items-center justify-center tabular-nums"
+                      >
+                        {activeFilterCount}
+                      </span>
+                    )}
+                  </button>
+
+                  {filtersOpen && (
+                    <div
+                      className="absolute right-0 mt-2 w-64 rounded-2xl bg-white border border-[#09232d]/12 shadow-2xl p-4 z-30 space-y-3"
+                      data-testid="customers-filters-popover"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-[#09232d]">
+                          Filter Customers
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setStatusFilter("All");
+                            setCountryFilter("All");
+                            setCurrentPage(1);
+                          }}
+                          className="text-[11px] font-semibold text-[#0f766e] hover:underline cursor-pointer"
+                        >
+                          Reset
+                        </button>
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-semibold text-[#475569] mb-1">
+                          Status
+                        </label>
+                        <select
+                          aria-label="Filter by status"
+                          value={statusFilter}
+                          onChange={(e) => {
+                            setStatusFilter(
+                              e.target.value as "All" | CustomerStatusSlug
+                            );
+                            setCurrentPage(1);
+                          }}
+                          className="w-full rounded-xl border border-[#09232d]/15 px-2.5 py-1.5 text-xs text-[#09232d] bg-white outline-none focus:border-[#0d9488]"
+                        >
+                          <option value="All">All Statuses</option>
+                          {STATUS_SLUGS.map((slug) => (
+                            <option key={slug} value={slug}>
+                              {STATUS_LABELS[slug]}
+                              {facets ? ` (${facets.statuses[slug] ?? 0})` : ""}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-semibold text-[#475569] mb-1">
+                          Country
+                        </label>
+                        <select
+                          aria-label="Filter by country"
+                          value={countryFilter}
+                          onChange={(e) => {
+                            setCountryFilter(e.target.value);
+                            setCurrentPage(1);
+                          }}
+                          className="w-full rounded-xl border border-[#09232d]/15 px-2.5 py-1.5 text-xs text-[#09232d] bg-white outline-none focus:border-[#0d9488]"
+                        >
+                          {countries.map((c) => (
+                            <option key={c} value={c}>
+                              {c === "All" ? "All Countries" : c}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Table */}
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[740px] border-collapse">
+                <thead>
+                  <tr className="border-b border-[#09232d]/10 text-left text-[10.5px] font-bold uppercase tracking-[0.07em] text-[#64748b]">
+                    <th className="py-3 pl-2 pr-2 w-8">
                       <button
                         type="button"
-                        onClick={() => {
-                          setStatusFilter("All");
-                          setCountryFilter("All");
-                          setCurrentPage(1);
-                        }}
-                        className="text-[11px] font-semibold text-[#7c3aed] hover:underline cursor-pointer"
+                        aria-label="Select all customers"
+                        onClick={toggleCheckAll}
+                        className={`w-4 h-4 rounded flex items-center justify-center border transition-colors cursor-pointer ${
+                          allVisibleChecked
+                            ? "bg-[#09232d] border-[#09232d] text-[#2ae9c9]"
+                            : "border-[#cbd5e1] bg-white hover:border-[#09232d]"
+                        }`}
                       >
-                        Reset
+                        {allVisibleChecked && (
+                          <Check className="w-2.5 h-2.5 stroke-[3]" />
+                        )}
                       </button>
-                    </div>
+                    </th>
+                    <th className="py-3 px-2.5">CUSTOMER</th>
+                    <th className="py-3 px-2.5">ENGINE</th>
+                    <th className="py-3 px-2.5">COUNTRY</th>
+                    <th className="py-3 px-2.5 text-right">LIFETIME VALUE</th>
+                    <th className="py-3 px-2.5">HEALTH</th>
+                    <th className="py-3 px-2.5">STATUS</th>
+                    <th className="py-3 px-2.5">OWNER</th>
+                    <th className="py-3 pl-2.5 pr-3 text-right">LAST ACTIVITY</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#09232d]/[0.06]">
+                  {filteredCustomers.map((cust) => {
+                    const isSelected = selectedCustomer?.id === cust.id;
+                    const isChecked = checkedIds.has(cust.id);
 
+                    return (
+                      <tr
+                        key={cust.id}
+                        onClick={() => selectCustomer(cust.id)}
+                        tabIndex={0}
+                        aria-label={`View details for ${cust.name}`}
+                        onKeyDown={(event) => {
+                          if (event.target !== event.currentTarget) return;
+                          if (event.key === "Enter" || event.key === " ") {
+                            event.preventDefault();
+                            selectCustomer(cust.id);
+                          }
+                        }}
+                        data-testid={`customer-row-${cust.id}`}
+                        className={`group transition-colors cursor-pointer ${
+                          isSelected
+                            ? "bg-[#ecfdf5]/75"
+                            : "hover:bg-[#f4f7f8]"
+                        }`}
+                      >
+                        <td
+                          className="py-3 pl-2 pr-2"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleCheckRow(cust.id);
+                          }}
+                        >
+                          <button
+                            type="button"
+                            aria-label={`Select ${cust.name}`}
+                            aria-pressed={isChecked}
+                            className={`w-4 h-4 rounded flex items-center justify-center border transition-colors cursor-pointer ${
+                              isChecked
+                                ? "bg-[#09232d] border-[#09232d] text-[#2ae9c9]"
+                                : "border-[#cbd5e1] bg-white group-hover:border-[#64748b]"
+                            }`}
+                          >
+                            {isChecked && (
+                              <Check className="w-2.5 h-2.5 stroke-[3]" />
+                            )}
+                          </button>
+                        </td>
+
+                        {/* CUSTOMER */}
+                        <td className="py-3 px-2.5">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div
+                              className="w-9 h-9 rounded-xl flex items-center justify-center text-[11px] font-bold shrink-0"
+                              style={{
+                                backgroundColor: cust.avatarBg,
+                                color: cust.avatarText,
+                              }}
+                            >
+                              {cust.initials}
+                            </div>
+                            <div className="min-w-0">
+                              <div className="text-[13px] font-bold text-[#09232d] truncate">
+                                {cust.name}
+                              </div>
+                              <div className="text-[11px] text-[#64748b] truncate">
+                                {cust.industry}
+                              </div>
+                            </div>
+                          </div>
+                        </td>
+
+                        {/* ENGINE */}
+                        <td className="py-3 px-2.5">
+                          <div className="flex items-center gap-2 text-[12.5px] font-medium text-[#09232d] whitespace-nowrap">
+                            <EngineIconBadge engine={cust.primaryEngine} />
+                            <span>{cust.primaryEngine ?? "—"}</span>
+                          </div>
+                        </td>
+
+                        {/* COUNTRY */}
+                        <td className="py-3 px-2.5 text-[12.5px] text-[#475569] whitespace-nowrap">
+                          {cust.country}
+                        </td>
+
+                        {/* LIFETIME VALUE */}
+                        <td className="py-3 px-2.5 text-right text-[13px] font-bold text-[#09232d] tabular-nums whitespace-nowrap">
+                          {cust.lifetimeValueFormatted}
+                        </td>
+
+                        {/* HEALTH */}
+                        <td className="py-3 px-2.5">
+                          <HealthBar score={cust.healthScore} />
+                        </td>
+
+                        {/* STATUS */}
+                        <td className="py-3 px-2.5">
+                          <StatusBadge
+                            status={cust.status}
+                            pinnedReason={cust.pinnedReason}
+                          />
+                        </td>
+
+                        {/* OWNER */}
+                        <td className="py-3 px-2.5">
+                          <div
+                            title={cust.owner.name}
+                            className="w-7 h-7 rounded-full flex items-center justify-center text-[10.5px] font-bold"
+                            style={{
+                              backgroundColor: cust.owner.bg,
+                              color: cust.owner.text,
+                            }}
+                          >
+                            {cust.owner.initials}
+                          </div>
+                        </td>
+
+                        {/* LAST ACTIVITY */}
+                        <td className="py-3 pl-2.5 pr-3 text-right text-[12px] text-[#64748b] whitespace-nowrap tabular-nums">
+                          {cust.lastActivity}
+                        </td>
+                      </tr>
+                    );
+                  })}
+
+                  {filteredCustomers.length === 0 && (
+                    <tr>
+                      <td
+                        colSpan={9}
+                        className="py-12 text-center text-xs text-[#64748b]"
+                        data-testid="customers-table-empty"
+                      >
+                        {customersQuery.isLoading
+                          ? "Loading customers…"
+                          : customersQuery.isError
+                          ? errorMessage(
+                              customersQuery.error,
+                              "Customers could not be loaded."
+                            )
+                          : activeFilterCount > 0 ||
+                            debouncedQuery ||
+                            activeEngineTab !== "All"
+                          ? "No customers match the active filters."
+                          : "No customers yet. Customers appear here when a CRM deal is won."}
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Server-Side Pagination Footer */}
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 mt-2 border-t border-[#09232d]/[0.08] text-xs text-[#64748b]">
+              <span className="tabular-nums">
+                {totalRows === 0
+                  ? "No customers"
+                  : `Showing ${(pagination?.from ?? 0).toLocaleString("en-US")}–${(
+                      pagination?.to ?? 0
+                    ).toLocaleString("en-US")} of ${totalRows.toLocaleString("en-US")}`}
+              </span>
+
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  aria-label="Previous page"
+                  disabled={currentPage <= 1}
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  className="w-7 h-7 rounded-full flex items-center justify-center text-[#64748b] hover:bg-[#f4f7f8] disabled:opacity-40 cursor-pointer"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                </button>
+
+                {pageNumbers.map((pageNum, index) => (
+                  <React.Fragment key={pageNum}>
+                    {index > 0 && pageNum - pageNumbers[index - 1] > 1 && (
+                      <span className="px-1 text-[#94a3b8]">…</span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setCurrentPage(pageNum)}
+                      aria-current={currentPage === pageNum ? "page" : undefined}
+                      className={`min-w-7 h-7 px-2 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+                        currentPage === pageNum
+                          ? "bg-[#09232d] text-white"
+                          : "text-[#475569] hover:bg-[#f4f7f8]"
+                      }`}
+                    >
+                      {pageNum}
+                    </button>
+                  </React.Fragment>
+                ))}
+
+                <button
+                  type="button"
+                  aria-label="Next page"
+                  disabled={currentPage >= lastPage}
+                  onClick={() => setCurrentPage((p) => Math.min(lastPage, p + 1))}
+                  className="w-7 h-7 rounded-full flex items-center justify-center text-[#64748b] hover:bg-[#f4f7f8] disabled:opacity-40 cursor-pointer"
+                >
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* RIGHT: STICKY SELECTED CUSTOMER INSPECTOR CARD (4 cols) */}
+          <div className="hidden sm:block xl:col-span-4 xl:sticky xl:top-[92px]">
+            {customerInspector}
+          </div>
+
+          {mobileDetailsOpen && selectedCustomer && (
+            <dialog
+              ref={detailsDialogRef}
+              className="customers-details-sheet"
+              aria-label={`Customer details: ${selectedCustomer.name}`}
+              onCancel={() => setMobileDetailsOpen(false)}
+              onClose={() => setMobileDetailsOpen(false)}
+              onClick={(event) => {
+                if (event.target === event.currentTarget) {
+                  setMobileDetailsOpen(false);
+                }
+              }}
+            >
+              <div className="customers-details-sheet-content">
+                <div
+                  className="customers-sheet-handle"
+                  onTouchStart={(event) => {
+                    swipeStartY.current = event.touches[0].clientY;
+                  }}
+                  onTouchEnd={(event) => {
+                    if (
+                      swipeStartY.current !== null &&
+                      event.changedTouches[0].clientY - swipeStartY.current > 60
+                    ) {
+                      setMobileDetailsOpen(false);
+                    }
+                    swipeStartY.current = null;
+                  }}
+                >
+                  <span
+                    className="mx-auto h-1 w-10 rounded-full bg-slate-300"
+                    aria-hidden="true"
+                  />
+                  <button
+                    type="button"
+                    autoFocus
+                    aria-label="Close customer details"
+                    className="absolute right-3 top-2 p-2 rounded-full bg-slate-100 text-slate-600"
+                    onClick={() => setMobileDetailsOpen(false)}
+                  >
+                    <X size={18} />
+                  </button>
+                </div>
+                {customerInspector}
+              </div>
+            </dialog>
+          )}
+        </div>
+
+        {/* =====================================================================
+            PORTALED MODALS (render above sticky z-50 navbar)
+            ===================================================================== */}
+        {addCustomerOpen &&
+          typeof document !== "undefined" &&
+          createPortal(
+            <div
+              className="fixed inset-0 z-[90] flex items-center justify-center bg-[#041014]/70 backdrop-blur-sm p-4"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Add Customer"
+              data-testid="add-customer-modal"
+              onClick={() => setAddCustomerOpen(false)}
+            >
+              <div
+                className="w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-[22px] bg-white border border-[#09232d]/12 shadow-2xl p-6 space-y-4 text-[#09232d]"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex items-center justify-between">
+                  <h2 className="text-base font-bold text-[#09232d]">
+                    Add Customer
+                  </h2>
+                  <button
+                    type="button"
+                    aria-label="Close modal"
+                    onClick={() => setAddCustomerOpen(false)}
+                    className="p-1.5 rounded-full text-[#64748b] hover:bg-[#f4f7f8] hover:text-[#09232d] cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <form onSubmit={handleAddCustomer} className="space-y-3.5">
+                  <div>
+                    <label className="block text-xs font-semibold text-[#334155] mb-1">
+                      Company Name
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={newCustName}
+                      onChange={(e) => setNewCustName(e.target.value)}
+                      placeholder="e.g. Zenith Logistics"
+                      className="w-full rounded-xl border border-[#09232d]/15 px-3 py-2 text-xs text-[#09232d] outline-none focus:border-[#0d9488]"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-[11px] font-semibold text-slate-500 mb-1">
-                        Status
+                      <label className="block text-xs font-semibold text-[#334155] mb-1">
+                        Industry
+                      </label>
+                      <input
+                        type="text"
+                        value={newCustIndustry}
+                        onChange={(e) => setNewCustIndustry(e.target.value)}
+                        placeholder="e.g. Fintech"
+                        className="w-full rounded-xl border border-[#09232d]/15 px-3 py-2 text-xs text-[#09232d] outline-none focus:border-[#0d9488]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-[#334155] mb-1">
+                        Primary Engine
                       </label>
                       <select
-                        value={statusFilter}
-                        onChange={(e) => {
-                          setStatusFilter(e.target.value as "All" | CustomerStatusSlug);
-                          setCurrentPage(1);
-                        }}
-                        className="w-full rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs text-[#070b16] bg-white"
+                        value={newCustEngine}
+                        onChange={(e) =>
+                          setNewCustEngine(e.target.value as CustomerEngine)
+                        }
+                        className="w-full rounded-xl border border-[#09232d]/15 px-3 py-2 text-xs text-[#09232d] bg-white outline-none focus:border-[#0d9488]"
                       >
-                        <option value="All">All Statuses</option>
-                        {STATUS_SLUGS.map((slug) => (
-                          <option key={slug} value={slug}>
-                            {STATUS_LABELS[slug]}
-                            {facets ? ` (${facets.statuses[slug] ?? 0})` : ""}
-                          </option>
-                        ))}
+                        <option value="B2B Market Entry">B2B Market Entry</option>
+                        <option value="Membership">Membership</option>
+                        <option value="Paid Programmes">Paid Programmes</option>
                       </select>
                     </div>
+                  </div>
 
+                  <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-[11px] font-semibold text-slate-500 mb-1">
+                      <label className="block text-xs font-semibold text-[#334155] mb-1">
+                        City
+                      </label>
+                      <input
+                        type="text"
+                        value={newCustCity}
+                        onChange={(e) => setNewCustCity(e.target.value)}
+                        placeholder="e.g. Lagos"
+                        className="w-full rounded-xl border border-[#09232d]/15 px-3 py-2 text-xs text-[#09232d] outline-none focus:border-[#0d9488]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-[#334155] mb-1">
                         Country
                       </label>
+                      <input
+                        type="text"
+                        value={newCustCountry}
+                        onChange={(e) => setNewCustCountry(e.target.value)}
+                        placeholder="e.g. Nigeria"
+                        className="w-full rounded-xl border border-[#09232d]/15 px-3 py-2 text-xs text-[#09232d] outline-none focus:border-[#0d9488]"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-semibold text-[#334155] mb-1">
+                        Initial Value (USD)
+                      </label>
+                      <input
+                        type="number"
+                        value={newCustLtv}
+                        onChange={(e) => setNewCustLtv(e.target.value)}
+                        placeholder="Optional"
+                        className="w-full rounded-xl border border-[#09232d]/15 px-3 py-2 text-xs text-[#09232d] outline-none focus:border-[#0d9488]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-[#334155] mb-1">
+                        Account Owner
+                      </label>
                       <select
-                        value={countryFilter}
-                        onChange={(e) => {
-                          setCountryFilter(e.target.value);
-                          setCurrentPage(1);
-                        }}
-                        className="w-full rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs text-[#070b16] bg-white"
+                        value={newCustOwner}
+                        onChange={(e) => setNewCustOwner(e.target.value)}
+                        className="w-full rounded-xl border border-[#09232d]/15 px-3 py-2 text-xs text-[#09232d] bg-white outline-none focus:border-[#0d9488]"
                       >
-                        {countries.map((c) => (
-                          <option key={c} value={c}>
-                            {c === "All" ? "All Countries" : c}
+                        <option value="">Unassigned</option>
+                        {(ownersQuery.data ?? []).map((owner) => (
+                          <option key={owner.id} value={String(owner.id)}>
+                            {owner.name}
                           </option>
                         ))}
                       </select>
                     </div>
                   </div>
-                )}
-              </div>
-            </div>
-          </div>
 
-          {/* Table */}
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] border-collapse">
-              <thead>
-                <tr className="border-b border-slate-100 text-left text-[10px] font-bold uppercase tracking-[0.08em] text-[#94a3b8]">
-                  <th className="py-3 pl-2 pr-2 w-8">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-semibold text-[#334155] mb-1">
+                        Primary Contact
+                      </label>
+                      <input
+                        type="text"
+                        value={newCustContactName}
+                        onChange={(e) => setNewCustContactName(e.target.value)}
+                        placeholder="Optional"
+                        className="w-full rounded-xl border border-[#09232d]/15 px-3 py-2 text-xs text-[#09232d] outline-none focus:border-[#0d9488]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-[#334155] mb-1">
+                        Contact Email
+                      </label>
+                      <input
+                        type="email"
+                        value={newCustContactEmail}
+                        onChange={(e) => setNewCustContactEmail(e.target.value)}
+                        placeholder="Optional"
+                        className="w-full rounded-xl border border-[#09232d]/15 px-3 py-2 text-xs text-[#09232d] outline-none focus:border-[#0d9488]"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-end gap-2 pt-2">
                     <button
                       type="button"
-                      aria-label="Select all customers"
-                      onClick={toggleCheckAll}
-                      className={`w-4 h-4 rounded flex items-center justify-center border transition-colors cursor-pointer ${
-                        allVisibleChecked
-                          ? "bg-[#8b5cf6] border-[#8b5cf6] text-white"
-                          : "border-slate-300 bg-white hover:border-slate-400"
-                      }`}
+                      onClick={() => setAddCustomerOpen(false)}
+                      className="px-4 py-2 rounded-full border border-[#09232d]/15 text-xs font-semibold text-[#475569] hover:bg-[#f4f7f8] cursor-pointer"
                     >
-                      {allVisibleChecked && <Check className="w-2.5 h-2.5 stroke-[3]" />}
+                      Cancel
                     </button>
-                  </th>
-                  <th className="py-3 px-2.5">CUSTOMER</th>
-                  <th className="py-3 px-2.5">ENGINE</th>
-                  <th className="py-3 px-2.5">COUNTRY</th>
-                  <th className="py-3 px-2.5">LIFETIME VALUE</th>
-                  <th className="py-3 px-2.5">HEALTH</th>
-                  <th className="py-3 px-2.5">STATUS</th>
-                  <th className="py-3 px-2.5">OWNER</th>
-                  <th className="py-3 pl-2.5 pr-3 text-right">LAST ACTIVITY</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100/80">
-                {filteredCustomers.map((cust) => {
-                  const isSelected = selectedCustomer?.id === cust.id;
-                  const isChecked = checkedIds.has(cust.id);
-
-                  return (
-                    <tr
-                      key={cust.id}
-                      onClick={() => selectCustomer(cust.id)}
-                      tabIndex={0}
-                      aria-label={`View details for ${cust.name}`}
-                      onKeyDown={(event) => {
-                        if (event.target !== event.currentTarget) return;
-                        if (event.key === "Enter" || event.key === " ") {
-                          event.preventDefault();
-                          selectCustomer(cust.id);
-                        }
-                      }}
-                      data-testid={`customer-row-${cust.id}`}
-                      className={`group transition-colors cursor-pointer ${
-                        isSelected
-                          ? "bg-[#f5f3ff]"
-                          : "hover:bg-slate-50/90"
-                      }`}
+                    <button
+                      type="submit"
+                      disabled={createCustomerMutation.isPending}
+                      className="px-4 py-2 rounded-full bg-[#09232d] text-white text-xs font-semibold hover:bg-[#133b49] disabled:opacity-50 cursor-pointer"
                     >
-                      <td
-                        className="py-3 pl-2 pr-2"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          toggleCheckRow(cust.id);
-                          selectCustomer(cust.id);
-                        }}
-                      >
-                        <button
-                          type="button"
-                          aria-label={`Select ${cust.name}`}
-                          className={`w-4 h-4 rounded flex items-center justify-center border transition-colors cursor-pointer ${
-                            isChecked
-                              ? "bg-[#8b5cf6] border-[#8b5cf6] text-white"
-                              : "border-slate-300 bg-white group-hover:border-slate-400"
-                          }`}
-                        >
-                          {isChecked && (
-                            <Check className="w-2.5 h-2.5 stroke-[3]" />
-                          )}
-                        </button>
-                      </td>
+                      {createCustomerMutation.isPending ? "Saving…" : "Save Customer"}
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>,
+            document.body
+          )}
 
-                      {/* CUSTOMER */}
-                      <td className="py-3 px-2.5">
-                        <div className="flex items-center gap-3 min-w-0">
-                          <div
-                            className="w-9 h-9 rounded-xl flex items-center justify-center text-[11px] font-bold shrink-0"
-                            style={{
-                              backgroundColor: cust.avatarBg,
-                              color: cust.avatarText,
-                            }}
-                          >
-                            {cust.initials}
-                          </div>
-                          <div className="min-w-0">
-                            <div className="text-[13px] font-bold text-[#070b16] truncate">
-                              {cust.name}
-                            </div>
-                            <div className="text-[11px] text-[#94a3b8] truncate">
-                              {cust.industry}
-                            </div>
-                          </div>
-                        </div>
-                      </td>
-
-                      {/* ENGINE */}
-                      <td className="py-3 px-2.5">
-                        <div className="flex items-center gap-2 text-[12.5px] font-medium text-[#334155] whitespace-nowrap">
-                          <EngineDot engine={cust.primaryEngine} />
-                          <span>{cust.primaryEngine ?? "—"}</span>
-                        </div>
-                      </td>
-
-                      {/* COUNTRY */}
-                      <td className="py-3 px-2.5 text-[12.5px] text-[#475569] whitespace-nowrap">
-                        {cust.country}
-                      </td>
-
-                      {/* LIFETIME VALUE */}
-                      <td className="py-3 px-2.5 text-[13px] font-bold text-[#070b16] tabular-nums whitespace-nowrap">
-                        {cust.lifetimeValueFormatted}
-                      </td>
-
-                      {/* HEALTH */}
-                      <td className="py-3 px-2.5">
-                        <HealthBar score={cust.healthScore} />
-                      </td>
-
-                      {/* STATUS */}
-                      <td className="py-3 px-2.5">
-                        <StatusBadge status={cust.status} pinnedReason={cust.pinnedReason} />
-                      </td>
-
-                      {/* OWNER */}
-                      <td className="py-3 px-2.5">
-                        <div
-                          title={cust.owner.name}
-                          className="w-7 h-7 rounded-full flex items-center justify-center text-[10.5px] font-bold"
-                          style={{
-                            backgroundColor: cust.owner.bg,
-                            color: cust.owner.text,
-                          }}
-                        >
-                          {cust.owner.initials}
-                        </div>
-                      </td>
-
-                      {/* LAST ACTIVITY */}
-                      <td className="py-3 pl-2.5 pr-3 text-right text-[12px] text-[#94a3b8] whitespace-nowrap">
-                        {cust.lastActivity}
-                      </td>
-                    </tr>
-                  );
-                })}
-
-                {filteredCustomers.length === 0 && (
-                  <tr>
-                    <td
-                      colSpan={9}
-                      className="py-12 text-center text-xs text-slate-400"
-                      data-testid="customers-table-empty"
-                    >
-                      {customersQuery.isLoading
-                        ? "Loading customers…"
-                        : customersQuery.isError
-                        ? errorMessage(customersQuery.error, "Customers could not be loaded.")
-                        : activeFilterCount > 0 || debouncedQuery || activeEngineTab !== "All"
-                        ? "No customers match the active filters."
-                        : "No customers yet. Customers appear here when a CRM deal is won."}
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Table Pagination Footer */}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 mt-2 border-t border-slate-100 text-xs text-[#64748b]">
-            <span>
-              {totalRows === 0
-                ? "No customers"
-                : `Showing ${(pagination?.from ?? 0).toLocaleString("en-US")}–${(pagination?.to ?? 0).toLocaleString("en-US")} of ${totalRows.toLocaleString("en-US")}`}
-            </span>
-
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                aria-label="Previous page"
-                disabled={currentPage <= 1}
-                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                className="w-7 h-7 rounded-full flex items-center justify-center text-slate-500 hover:bg-slate-100 disabled:opacity-40 cursor-pointer"
+        {newDealOpen &&
+          selectedCustomer &&
+          typeof document !== "undefined" &&
+          createPortal(
+            <div
+              className="fixed inset-0 z-[90] flex items-center justify-center bg-[#041014]/70 backdrop-blur-sm p-4"
+              role="dialog"
+              aria-modal="true"
+              aria-label="New Deal"
+              onClick={() => setNewDealOpen(false)}
+            >
+              <div
+                className="w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-[22px] bg-white border border-[#09232d]/12 shadow-2xl p-6 space-y-4 text-[#09232d]"
+                onClick={(e) => e.stopPropagation()}
               >
-                <ChevronLeft className="w-3.5 h-3.5" />
-              </button>
-
-              {pageNumbers.map((pageNum, index) => (
-                <React.Fragment key={pageNum}>
-                  {index > 0 && pageNum - pageNumbers[index - 1] > 1 && (
-                    <span className="px-1 text-slate-400">…</span>
-                  )}
+                <div className="flex items-center justify-between">
+                  <h2 className="text-base font-bold text-[#09232d]">
+                    New Deal · {selectedCustomer.name}
+                  </h2>
                   <button
                     type="button"
-                    onClick={() => setCurrentPage(pageNum)}
-                    aria-current={currentPage === pageNum ? "page" : undefined}
-                    className={`min-w-7 h-7 px-2 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
-                      currentPage === pageNum
-                        ? "bg-[#0b0d14] text-white"
-                        : "text-[#475569] hover:bg-slate-100"
-                    }`}
+                    aria-label="Close modal"
+                    onClick={() => setNewDealOpen(false)}
+                    className="p-1.5 rounded-full text-[#64748b] hover:bg-[#f4f7f8] hover:text-[#09232d] cursor-pointer"
                   >
-                    {pageNum}
+                    <X className="w-4 h-4" />
                   </button>
-                </React.Fragment>
-              ))}
+                </div>
 
-              <button
-                type="button"
-                aria-label="Next page"
-                disabled={currentPage >= lastPage}
-                onClick={() => setCurrentPage((p) => Math.min(lastPage, p + 1))}
-                className="w-7 h-7 rounded-full flex items-center justify-center text-slate-500 hover:bg-slate-100 disabled:opacity-40 cursor-pointer"
-              >
-                <ChevronRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
-        </div>
+                <form onSubmit={handleCreateDeal} className="space-y-3.5">
+                  <div>
+                    <label className="block text-xs font-semibold text-[#334155] mb-1">
+                      Opportunity Title
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={dealTitle}
+                      onChange={(e) => setDealTitle(e.target.value)}
+                      placeholder="e.g. West Africa Expansion Retainer"
+                      className="w-full rounded-xl border border-[#09232d]/15 px-3 py-2 text-xs text-[#09232d] outline-none focus:border-[#0d9488]"
+                    />
+                  </div>
 
-        {/* RIGHT: SELECTED CUSTOMER INSPECTOR CARD (4 cols) */}
-        <div className="hidden sm:block xl:col-span-4">
-          {customerInspector ?? (
-            <div className="p23-bento-card p-5 text-xs text-[#94a3b8]" data-testid="customer-inspector-empty">
-              {customersQuery.isLoading ? "Loading…" : "Select a customer to see its details."}
-            </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-semibold text-[#334155] mb-1">
+                        Projected Value (USD)
+                      </label>
+                      <input
+                        type="number"
+                        value={dealValue}
+                        onChange={(e) => setDealValue(e.target.value)}
+                        placeholder="Optional"
+                        className="w-full rounded-xl border border-[#09232d]/15 px-3 py-2 text-xs text-[#09232d] outline-none focus:border-[#0d9488]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-[#334155] mb-1">
+                        Business Engine
+                      </label>
+                      <select
+                        value={dealEngine}
+                        onChange={(e) =>
+                          setDealEngine(e.target.value as CustomerEngineSlug | "")
+                        }
+                        className="w-full rounded-xl border border-[#09232d]/15 px-3 py-2 text-xs text-[#09232d] bg-white outline-none focus:border-[#0d9488]"
+                      >
+                        <option value="">Default</option>
+                        {ENGINE_SLUGS.map((slug) => (
+                          <option key={slug} value={slug}>
+                            {ENGINE_LABELS[slug]}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-end gap-2 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setNewDealOpen(false)}
+                      className="px-4 py-2 rounded-full border border-[#09232d]/15 text-xs font-semibold text-[#475569] hover:bg-[#f4f7f8] cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={createDealMutation.isPending}
+                      className="px-4 py-2 rounded-full bg-[#09232d] text-white text-xs font-semibold hover:bg-[#133b49] disabled:opacity-50 cursor-pointer"
+                    >
+                      {createDealMutation.isPending ? "Creating…" : "Create Deal"}
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>,
+            document.body
           )}
-        </div>
-        {mobileDetailsOpen && selectedCustomer && (
-          <dialog
-            ref={detailsDialogRef}
-            className="customers-details-sheet"
-            aria-label={`Customer details: ${selectedCustomer.name}`}
-            onCancel={() => setMobileDetailsOpen(false)}
-            onClose={() => setMobileDetailsOpen(false)}
-            onClick={(event) => {
-              if (event.target === event.currentTarget) setMobileDetailsOpen(false);
+
+        {logActivityOpen &&
+          selectedCustomer &&
+          typeof document !== "undefined" &&
+          createPortal(
+            <div
+              className="fixed inset-0 z-[90] flex items-center justify-center bg-[#041014]/70 backdrop-blur-sm p-4"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Log Activity"
+              onClick={() => setLogActivityOpen(false)}
+            >
+              <div
+                className="w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-[22px] bg-white border border-[#09232d]/12 shadow-2xl p-6 space-y-4 text-[#09232d]"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex items-center justify-between">
+                  <h2 className="text-base font-bold text-[#09232d]">
+                    Log Activity · {selectedCustomer.name}
+                  </h2>
+                  <button
+                    type="button"
+                    aria-label="Close modal"
+                    onClick={() => setLogActivityOpen(false)}
+                    className="p-1.5 rounded-full text-[#64748b] hover:bg-[#f4f7f8] hover:text-[#09232d] cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <form onSubmit={handleLogActivity} className="space-y-3.5">
+                  <div>
+                    <label className="block text-xs font-semibold text-[#334155] mb-1">
+                      Activity Type
+                    </label>
+                    <select
+                      value={activityType}
+                      onChange={(e) =>
+                        setActivityType(
+                          e.target.value as "note" | "call" | "meeting" | "email" | "qbr"
+                        )
+                      }
+                      className="w-full rounded-xl border border-[#09232d]/15 px-3 py-2 text-xs text-[#09232d] bg-white outline-none focus:border-[#0d9488]"
+                    >
+                      <option value="call">Call</option>
+                      <option value="meeting">Meeting</option>
+                      <option value="email">Email</option>
+                      <option value="qbr">QBR</option>
+                      <option value="note">Note</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-[#334155] mb-1">
+                      Activity Summary
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={activityTitle}
+                      onChange={(e) => setActivityTitle(e.target.value)}
+                      placeholder="e.g. Executive QBR Call Completed"
+                      className="w-full rounded-xl border border-[#09232d]/15 px-3 py-2 text-xs text-[#09232d] outline-none focus:border-[#0d9488]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-[#334155] mb-1">
+                      Details / Notes
+                    </label>
+                    <input
+                      type="text"
+                      value={activitySubtitle}
+                      onChange={(e) => setActivitySubtitle(e.target.value)}
+                      placeholder="e.g. Reviewed Q4 expansion roadmap with CFO"
+                      className="w-full rounded-xl border border-[#09232d]/15 px-3 py-2 text-xs text-[#09232d] outline-none focus:border-[#0d9488]"
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-end gap-2 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setLogActivityOpen(false)}
+                      className="px-4 py-2 rounded-full border border-[#09232d]/15 text-xs font-semibold text-[#475569] hover:bg-[#f4f7f8] cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={logActivityMutation.isPending}
+                      className="px-4 py-2 rounded-full bg-[#09232d] text-white text-xs font-semibold hover:bg-[#133b49] disabled:opacity-50 cursor-pointer"
+                    >
+                      {logActivityMutation.isPending ? "Saving…" : "Save Activity"}
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>,
+            document.body
+          )}
+
+        {emailContact && selectedCustomer?.emailLeadId && (
+          <CustomerEmailModal
+            leadId={selectedCustomer.emailLeadId}
+            customerName={selectedCustomer.name}
+            contactName={emailContact.name}
+            contactEmail={emailContact.email}
+            onClose={() => setEmailContact(null)}
+            onSent={() => {
+              const name = emailContact.name;
+              setEmailContact(null);
+              showToast(`Email sent to ${name}`);
             }}
-          >
-            <div className="customers-details-sheet-content">
-              <div className="customers-sheet-handle"
-                onTouchStart={(event) => { swipeStartY.current = event.touches[0].clientY; }}
-                onTouchEnd={(event) => {
-                  if (swipeStartY.current !== null && event.changedTouches[0].clientY - swipeStartY.current > 60) {
-                    setMobileDetailsOpen(false);
-                  }
-                  swipeStartY.current = null;
-                }}
-              >
-                <span className="mx-auto h-1 w-10 rounded-full bg-slate-300" aria-hidden="true" />
-                <button type="button" autoFocus aria-label="Close customer details"
-                  className="absolute right-3 top-2 p-2 rounded-full bg-slate-100 text-slate-600"
-                  onClick={() => setMobileDetailsOpen(false)}><X size={18} /></button>
-              </div>
-              {customerInspector}
-            </div>
-          </dialog>
+          />
         )}
-      </div>
-
-      {/* =====================================================================
-          MODAL 1: ADD CUSTOMER
-          ===================================================================== */}
-      {addCustomerOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Add Customer"
-          data-testid="add-customer-modal"
-        >
-          <div className="w-full max-w-md rounded-2xl bg-white border border-slate-200 shadow-2xl p-6 space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold text-[#070b16]">Add Customer</h2>
-              <button
-                type="button"
-                onClick={() => setAddCustomerOpen(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handleAddCustomer} className="space-y-3.5">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Company Name
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={newCustName}
-                  onChange={(e) => setNewCustName(e.target.value)}
-                  placeholder="e.g. Zenith Logistics"
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-[#070b16]"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Industry
-                  </label>
-                  <input
-                    type="text"
-                    value={newCustIndustry}
-                    onChange={(e) => setNewCustIndustry(e.target.value)}
-                    placeholder="e.g. Fintech"
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-[#070b16]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Primary Engine
-                  </label>
-                  <select
-                    value={newCustEngine}
-                    onChange={(e) =>
-                      setNewCustEngine(e.target.value as CustomerEngine)
-                    }
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-[#070b16] bg-white"
-                  >
-                    <option value="B2B Market Entry">B2B Market Entry</option>
-                    <option value="Membership">Membership</option>
-                    <option value="Paid Programmes">Paid Programmes</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    City
-                  </label>
-                  <input
-                    type="text"
-                    value={newCustCity}
-                    onChange={(e) => setNewCustCity(e.target.value)}
-                    placeholder="e.g. Lagos"
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-[#070b16]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Country
-                  </label>
-                  <input
-                    type="text"
-                    value={newCustCountry}
-                    onChange={(e) => setNewCustCountry(e.target.value)}
-                    placeholder="e.g. Nigeria"
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-[#070b16]"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Purchase Value (USD)
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    value={newCustLtv}
-                    onChange={(e) => setNewCustLtv(e.target.value)}
-                    placeholder="e.g. 18500"
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-[#070b16]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Account Owner
-                  </label>
-                  <select
-                    value={newCustOwner}
-                    onChange={(e) => setNewCustOwner(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-[#070b16] bg-white"
-                  >
-                    <option value="">Me</option>
-                    {(ownersQuery.data ?? []).map((owner) => (
-                      <option key={owner.id} value={owner.id}>
-                        {owner.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Primary Contact
-                  </label>
-                  <input
-                    type="text"
-                    value={newCustContactName}
-                    onChange={(e) => setNewCustContactName(e.target.value)}
-                    placeholder="e.g. Folake Adeyemi"
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-[#070b16]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Contact Email
-                  </label>
-                  <input
-                    type="email"
-                    value={newCustContactEmail}
-                    onChange={(e) => setNewCustContactEmail(e.target.value)}
-                    placeholder="name@company.com"
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-[#070b16]"
-                  />
-                </div>
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setAddCustomerOpen(false)}
-                  className="px-4 py-2 rounded-full border border-slate-200 text-xs font-semibold text-slate-600 cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={createCustomerMutation.isPending}
-                  className="px-4 py-2 rounded-full bg-[#0b0d14] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
-                >
-                  {createCustomerMutation.isPending ? "Saving…" : "Save Customer"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* =====================================================================
-          MODAL 2: NEW DEAL FOR SELECTED CUSTOMER
-          ===================================================================== */}
-      {newDealOpen && selectedCustomer && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label="New Deal"
-        >
-          <div className="w-full max-w-md rounded-2xl bg-white border border-slate-200 shadow-2xl p-6 space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold text-[#070b16]">
-                New Deal · {selectedCustomer.name}
-              </h2>
-              <button
-                type="button"
-                onClick={() => setNewDealOpen(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handleCreateDeal} className="space-y-3.5">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Opportunity Title
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={dealTitle}
-                  onChange={(e) => setDealTitle(e.target.value)}
-                  placeholder="e.g. West Africa Expansion Retainer"
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-[#070b16]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Projected Value (USD)
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  value={dealValue}
-                  onChange={(e) => setDealValue(e.target.value)}
-                  placeholder="e.g. 15000"
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-[#070b16]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Business Engine
-                </label>
-                <select
-                  value={dealEngine}
-                  onChange={(e) => setDealEngine(e.target.value as CustomerEngineSlug | "")}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-[#070b16] bg-white"
-                >
-                  <option value="">Same as primary engine</option>
-                  {ENGINE_SLUGS.map((slug) => (
-                    <option key={slug} value={slug}>
-                      {ENGINE_LABELS[slug]}
-                      {selectedCustomer.engines.includes(ENGINE_LABELS[slug]) ? "" : " (cross-sell)"}
-                    </option>
-                  ))}
-                </select>
-                <p className="mt-1 text-[11px] text-slate-500">
-                  Creates an opportunity in the CRM pipeline. Winning it adds to this customer.
-                </p>
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setNewDealOpen(false)}
-                  className="px-4 py-2 rounded-full border border-slate-200 text-xs font-semibold text-slate-600 cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={createDealMutation.isPending}
-                  className="px-4 py-2 rounded-full bg-[#0b0d14] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
-                >
-                  {createDealMutation.isPending ? "Creating…" : "Create Deal"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* =====================================================================
-          MODAL 3: LOG ACTIVITY FOR SELECTED CUSTOMER
-          ===================================================================== */}
-      {logActivityOpen && selectedCustomer && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Log Activity"
-        >
-          <div className="w-full max-w-md rounded-2xl bg-white border border-slate-200 shadow-2xl p-6 space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold text-[#070b16]">
-                Log Activity · {selectedCustomer.name}
-              </h2>
-              <button
-                type="button"
-                onClick={() => setLogActivityOpen(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handleLogActivity} className="space-y-3.5">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Type
-                </label>
-                <select
-                  value={activityType}
-                  onChange={(e) => setActivityType(e.target.value as typeof activityType)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-[#070b16] bg-white"
-                >
-                  <option value="call">Call</option>
-                  <option value="meeting">Meeting</option>
-                  <option value="qbr">Business review (QBR)</option>
-                  <option value="email">Email</option>
-                  <option value="note">Note</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Activity Summary
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={activityTitle}
-                  onChange={(e) => setActivityTitle(e.target.value)}
-                  placeholder="e.g. Executive QBR Call Completed"
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-[#070b16]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Details / Notes
-                </label>
-                <input
-                  type="text"
-                  value={activitySubtitle}
-                  onChange={(e) => setActivitySubtitle(e.target.value)}
-                  placeholder="e.g. Reviewed Q4 expansion roadmap with CFO"
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-[#070b16]"
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setLogActivityOpen(false)}
-                  className="px-4 py-2 rounded-full border border-slate-200 text-xs font-semibold text-slate-600 cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={logActivityMutation.isPending}
-                  className="px-4 py-2 rounded-full bg-[#0b0d14] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
-                >
-                  {logActivityMutation.isPending ? "Saving…" : "Save Activity"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {emailContact && selectedCustomer?.emailLeadId && (
-        <CustomerEmailModal
-          leadId={selectedCustomer.emailLeadId}
-          customerName={selectedCustomer.name}
-          contactName={emailContact.name}
-          contactEmail={emailContact.email}
-          onClose={() => setEmailContact(null)}
-          onSent={() => {
-            setEmailContact(null);
-            showToast(`Email to ${emailContact.name} queued for sending`);
-          }}
-        />
-      )}
       </div>
     </div>
   );
 }
-

@@ -1,5 +1,6 @@
 "use client";
 
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { ComposeEmailPanel } from "@/components/crm/email/compose-email-panel";
 import { useSendLeadEmail, useUploadEmailAttachment } from "@/hooks/use-crm-emails";
@@ -26,15 +27,21 @@ export function CustomerEmailModal({ leadId, customerName, contactName, contactE
   const upload = useUploadEmailAttachment(leadId, undefined, "/admin");
   const active = accounts.data?.filter((a) => a.status === "active") ?? [];
 
-  return (
+  if (typeof document === "undefined") return null;
+
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4"
+      className="fixed inset-0 z-[90] flex items-center justify-center bg-[#041014]/70 backdrop-blur-sm p-4"
       role="dialog"
       aria-modal="true"
       aria-label={`Email ${contactName}`}
       data-testid="customer-email-modal"
+      onClick={onClose}
     >
-      <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white border border-slate-200 shadow-2xl p-6">
+      <div
+        className="w-full max-w-2xl max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-[22px] bg-white border border-[#09232d]/12 shadow-2xl p-6"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-base font-bold text-[#070b16]">
             Email {contactName} · {customerName}
@@ -60,6 +67,7 @@ export function CustomerEmailModal({ leadId, customerName, contactName, contactE
           onUploadAttachment={async (file) => upload.mutateAsync(file)}
         />
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
