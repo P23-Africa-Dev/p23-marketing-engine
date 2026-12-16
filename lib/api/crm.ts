@@ -386,15 +386,19 @@ export function resolveLeadBudgetAmount(lead: Pick<LeadApiItem, "budget_amount" 
     return 0;
 }
 
+const BUDGET_SYMBOLS: Record<string, string> = { GBP: "£", USD: "$", EUR: "€", NGN: "₦" };
+
 export function formatLeadBudgetDisplay(
     lead: Pick<LeadApiItem, "budget_amount" | "budget_currency" | "meta" | "pipeline">,
 ): string {
     const amount = resolveLeadBudgetAmount(lead);
     if (amount <= 0) {
-        return "$ 0";
+        return "£0";
     }
-    const currency = lead.budget_currency ?? lead.pipeline?.currency_code ?? "USD";
-    return `${currency} ${amount.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+    const currency = (lead.budget_currency ?? lead.pipeline?.currency_code ?? "GBP").toUpperCase();
+    const number = amount.toLocaleString("en-GB", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    const symbol = BUDGET_SYMBOLS[currency];
+    return symbol ? `${symbol}${number}` : `${currency} ${number}`;
 }
 
 export type FailedImportRow = {

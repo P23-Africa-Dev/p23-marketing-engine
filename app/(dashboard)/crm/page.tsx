@@ -53,6 +53,7 @@ import { CRM_LEAD_STAGES, type CrmLeadStage } from "@/lib/crm/stages";
 import type { CrmBoardData, LeadApiItem } from "@/lib/api/crm";
 import { formatLeadBudgetDisplay, listLeads, resolveLeadBudgetAmount } from "@/lib/api/crm";
 import { CrmLeadFilters, countActiveFilters, toLeadFilterParams } from "@/components/crm/crm-lead-filters";
+import { StageScrollArea } from "@/components/crm/stage-scroll-area";
 import { AddLeadModal } from "@/components/crm/add-lead-modal";
 import { CrmDuplicatesButton } from "@/components/crm/crm-duplicates-button";
 import { CrmImportExportButton } from "@/components/crm/crm-import-export-button";
@@ -360,9 +361,10 @@ function PipelineColumn({
           items={column.items.map((i) => i.id)}
           strategy={verticalListSortingStrategy}
         >
-          <div
+          <StageScrollArea
             data-testid={`pipeline-column-${column.id}`}
-            className="pt-2 max-h-[68vh] overflow-y-auto overscroll-contain pr-0.5 [scrollbar-width:thin]"
+            color={column.color}
+            className="pt-2 max-h-[68vh]"
           >
             {column.items.map((item) => (
               <PipelineLeadCard
@@ -390,7 +392,7 @@ function PipelineColumn({
                 )}
               </button>
             )}
-          </div>
+          </StageScrollArea>
         </SortableContext>
 
         <button
