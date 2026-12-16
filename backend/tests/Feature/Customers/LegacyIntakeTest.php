@@ -201,7 +201,9 @@ class LegacyIntakeTest extends CustomersTestCase
         $this->assertSame(1, $customer->activities()->where('type', 'event')->count());
         $this->assertSame('Booked a seat: CFO Roundtable', $customer->activities()->where('type', 'event')->value('title'));
         $this->assertSame(1, $customer->activities()->where('type', 'feedback')->count());
-        $this->assertSame(1, CrmLead::query()->count());
+        // A booking from someone unknown becomes a new lead from Events.
+        $this->assertSame(2, CrmLead::query()->count());
+        $this->assertSame('event_seat', CrmLead::query()->where('email', 'someone@else.com')->value('capture_method'));
         $this->assertSame('sentiment', $customer->fresh()->health_breakdown['penalties'][0]['key']);
     }
 

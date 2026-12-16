@@ -190,6 +190,12 @@ export function CustomersView() {
   });
   const [checkedIds, setCheckedIds] = useState<Set<number>>(() => new Set());
   const [activeEngineTab, setActiveEngineTab] = useState<"All" | CustomerEngine>("All");
+  // Deep link from the dashboard's Business Engines card: /customers?engine=membership
+  // (read after mount so the server and first client render match).
+  useEffect(() => {
+    const slug = new URLSearchParams(window.location.search).get("engine") as CustomerEngineSlug | null;
+    if (slug && slug in ENGINE_LABELS) setActiveEngineTab(ENGINE_LABELS[slug]);
+  }, []);
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"All" | CustomerStatusSlug>("All");

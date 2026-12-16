@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowUpRight, TrendingUp } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, TrendingUp } from "lucide-react";
+import { InfoHint } from "./info-hint";
 import type { ExecutiveDashboardData } from "@/lib/api/contracts/executive-dashboard";
 
 type RevenueHeroCardProps = {
@@ -35,11 +36,14 @@ export function RevenueHeroCard({
 
       <div className="relative z-10">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[13px] font-semibold tracking-tight text-[#022228]/80">
+          <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold tracking-tight text-[#022228]/80">
             Total Revenue
+            <InfoHint metric="kpi.totalRevenue" label="About total revenue" />
           </span>
           <span className="inline-flex items-center gap-1 rounded-full bg-[#022228]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#022228]">
-            <ArrowUpRight size={12} />+{revenue.deltaPercent}%
+            {revenue.deltaPercent < 0 ? <ArrowDownRight size={12} /> : <ArrowUpRight size={12} />}
+            {revenue.deltaPercent > 0 ? "+" : ""}
+            {revenue.deltaPercent}%
           </span>
         </div>
 

@@ -4,7 +4,12 @@ namespace App\Providers;
 
 use App\Legacy\BridgeClient;
 use App\Legacy\Sync\LegacyUpserter;
+use App\Models\Crm\CrmLead;
+use App\Models\Crm\CrmLeadActivity;
+use App\Models\CrmEmailMessage;
+use App\Models\Customers\CustomerEngagement;
 use App\Models\User;
+use App\Models\WhatsApp\WhatsAppMessage;
 use App\Services\Chat\IcpChatContextBuilder;
 use App\Services\CompanyCache\CompanyCacheService;
 use App\Services\Crm\CrmAutomationService;
@@ -50,11 +55,13 @@ use App\Services\Llm\GlmClient;
 use App\Services\Registry\CompaniesHouseRegistry;
 use App\Services\Registry\DirectorLookup;
 use App\Services\Registry\FranceRegistry;
+use App\Services\Reporting\LeadMilestones;
 use App\Services\Research\ResearchOrchestrator;
 use App\Services\Scoring\ScoringService;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
@@ -162,6 +169,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->trackLeadEngagement();
+        $this->expireDashboardOnChange();
+
         // Reset links point at the Next.js page: /reset-password/{token}?email=...
         ResetPassword::createUrlUsing(function (User $user, string $token): string {
             return config('marketing.frontend_url').'/reset-password/'.$token
@@ -182,5 +192,47 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('invitations', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
 
         RateLimiter::for('api', fn (Request $request) => Limit::perMinute(120)->by($request->user()?->id ?: $request->ip()));
+    }
+
+    /**
+     * Executive dashboard funnel: the first two-way contact with a lead marks
+     * it Engaged (App\Services\Reporting\LeadMilestones).
+     */
+    private function trackLeadEngagement(): void
+    {
+        CrmLeadActivity::created(function (CrmLeadActivity $activity) {
+            if ($activity->created_by_user_id && in_array($activity->type, LeadMilestones::ENGAGING_ACTIVITY_TYPES, true)) {
+                app(LeadMilestones::class)->markEngaged($activity->crm_lead_id, $activity->happened_at ?? $activity->created_at);
+            }
+        });
+        CrmEmailMessage::created(function (CrmEmailMessage $message) {
+            app(LeadMilestones::class)->markEngaged($message->lead_id, $message->sent_at ?? $message->received_at ?? $message->created_at);
+        });
+        WhatsAppMessage::created(function (WhatsAppMessage $message) {
+            if ($message->direction === WhatsAppMessage::DIRECTION_IN || $message->sent_by_user_id) {
+                app(LeadMilestones::class)->markEngaged($message->crm_lead_id, $message->created_at);
+            }
+        });
+    }
+
+    /**
+     * The Executive dashboard is cached briefly per user; any change to the
+     * facts behind it starts a new cache generation.
+     */
+    private function expireDashboardOnChange(): void
+    {
+        $bump = static function (): void {
+            try {
+                Cache::add('reporting:version', 0);
+                Cache::increment('reporting:version');
+            } catch (\Throwable) {
+                // A cache outage must never block a CRM write.
+            }
+        };
+        foreach (['saved', 'deleted'] as $event) {
+            CrmLead::{$event}($bump);
+            CustomerEngagement::{$event}($bump);
+        }
+        CrmLeadActivity::created($bump);
     }
 }

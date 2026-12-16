@@ -6,6 +6,7 @@ use App\Models\Customers\Customer;
 use App\Models\Lead;
 use App\Models\User;
 use App\Services\Customers\CustomerConversionService;
+use App\Services\Reporting\LeadMilestones;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -31,7 +32,7 @@ class CrmLead extends Model
         'priority', 'budget_amount', 'budget_currency', 'next_action', 'last_interaction',
         'last_interaction_at', 'summary', 'score', 'is_hot', 'hot_trigger_reason', 'hot_triggered_at',
         'last_activity_at', 'stage_entered_at', 'lost_at', 'recovery_status', 'converted_at', 'meta',
-        'custom_fields',
+        'custom_fields', 'acquired_at', 'engaged_at', 'qualified_at',
     ];
 
     protected function casts(): array
@@ -50,6 +51,9 @@ class CrmLead extends Model
             'stage_entered_at' => 'datetime',
             'lost_at' => 'datetime',
             'converted_at' => 'datetime',
+            'acquired_at' => 'datetime',
+            'engaged_at' => 'datetime',
+            'qualified_at' => 'datetime',
         ];
     }
 
@@ -87,6 +91,10 @@ class CrmLead extends Model
                     }
                 } elseif (! $lead->isDirty('converted_at')) {
                     $lead->converted_at = null;
+                }
+
+                if (LeadMilestones::ready()) {
+                    app(LeadMilestones::class)->applyStage($lead, $label);
                 }
 
                 if ($label?->is_lost) {

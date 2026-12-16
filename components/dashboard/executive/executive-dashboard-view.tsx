@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Calendar, CheckCircle2, Download, Mail } from "lucide-react";
-import { useExecutiveDashboard } from "@/hooks/use-executive-dashboard";
+import { AlertCircle, Calendar, CheckCircle2, Download, Mail } from "lucide-react";
+import { downloadExecutiveReport, useExecutiveDashboard } from "@/hooks/use-executive-dashboard";
+import { MetricDefinitionsContext } from "@/lib/dashboard/metric-definitions";
 import { useAuthStore } from "@/store/auth";
 import type {
   DashboardTimeRange,
@@ -34,45 +35,29 @@ export function ExecutiveDashboardView() {
   const [breakdownOpen, setBreakdownOpen] = useState(false);
   const [forecastOpen, setForecastOpen] = useState(false);
   const [exportToast, setExportToast] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
 
-  const { data, isLoading } = useExecutiveDashboard(range, revPeriod);
+  const { data, isLoading, error, refetch, isFetching } = useExecutiveDashboard(range, revPeriod);
 
   const firstName = (() => {
     const raw = user?.name?.trim();
-    if (!raw) return "Emmanuel";
+    if (!raw) return "there";
     const first = raw.split(/\s+/)[0];
     return first.charAt(0).toUpperCase() + first.slice(1).toLowerCase();
   })();
 
-  function handleExportCsv() {
-    if (!data) return;
-    const filename = `p23-executive-growth-report-${range}.csv`;
-    const rows = [
-      ["Metric", "Value", "Delta"],
-      ["Total Revenue", data.kpis.totalRevenue.formatted, `+${data.kpis.totalRevenue.deltaPercent}%`],
-      ["Qualified Leads", data.kpis.qualifiedLeads.formatted, `+${data.kpis.qualifiedLeads.deltaPercent}%`],
-      ["Conversion Rate", data.kpis.conversionRate.formatted, `+${data.kpis.conversionRate.deltaPercent}%`],
-      ["Active Opportunities", data.kpis.activeOpps.formatted, `+${data.kpis.activeOpps.deltaPercent}%`],
-      ["Programmes", data.kpis.programmes.formatted, `+${data.kpis.programmes.deltaPercent}%`],
-    ];
-    const csv = rows.map((r) => r.map((c) => `"${c}"`).join(",")).join("\n");
-
+  async function handleExportCsv() {
+    if (exporting) return;
+    setExporting(true);
     try {
-      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    } catch {
-      // jsdom / non-browser fallback
+      const filename = await downloadExecutiveReport(range, revPeriod);
+      setExportToast(`Exported ${filename}`);
+    } catch (err) {
+      setExportToast(err instanceof Error ? err.message : "Couldn't export the report.");
+    } finally {
+      setExporting(false);
+      setTimeout(() => setExportToast(null), 3500);
     }
-
-    setExportToast(`Exported ${filename}`);
-    setTimeout(() => setExportToast(null), 3500);
   }
 
   return (
@@ -124,6 +109,8 @@ export function ExecutiveDashboardView() {
               type="button"
               data-testid="export-report-btn"
               onClick={handleExportCsv}
+              disabled={exporting}
+              aria-busy={exporting}
               className="se-primary inline-flex items-center justify-center gap-2 px-4 py-1.5 text-[12px] font-bold cursor-pointer whitespace-nowrap"
             >
               <Download size={13.5} className="shrink-0" />
@@ -143,6 +130,25 @@ export function ExecutiveDashboardView() {
           </div>
         )}
 
+        {error && (
+          <div
+            role="alert"
+            data-testid="dashboard-load-error"
+            className="inline-flex items-center gap-2 self-end rounded-full border border-[#f87171]/40 bg-[#09232d] px-4 py-2 text-[12px] font-semibold text-white"
+          >
+            <AlertCircle size={14} className="text-[#f87171]" />
+            <span>{data ? "Couldn't refresh. Showing the last loaded figures." : error.message}</span>
+            <button
+              type="button"
+              onClick={() => refetch()}
+              disabled={isFetching}
+              className="ml-1 text-[#2ae9c9] underline-offset-2 hover:underline cursor-pointer"
+            >
+              {isFetching ? "Retrying…" : "Retry"}
+            </button>
+          </div>
+        )}
+
         {/* Primary 3-Column Wireframe Bento Grid */}
         {isLoading && !data ? (
           <div className="grid grid-cols-1 xl:grid-cols-[minmax(285px,0.78fr)_minmax(0,1.22fr)_minmax(345px,1fr)] gap-5 animate-pulse">
@@ -159,7 +165,7 @@ export function ExecutiveDashboardView() {
             <div className="h-[648px] rounded-[22px] bg-white/90 shadow-md" />
           </div>
         ) : data ? (
-          <>
+          <MetricDefinitionsContext.Provider value={data.definitions ?? {}}>
             <div className="grid grid-cols-1 xl:grid-cols-[minmax(285px,0.78fr)_minmax(0,1.22fr)_minmax(345px,1fr)] gap-5 items-stretch">
               {/* Column 1 (Left): Greeting in dark hero band + Tall Revenue Flow Card on light canvas */}
               <div className="flex flex-col gap-5 min-w-0">
@@ -216,14 +222,15 @@ export function ExecutiveDashboardView() {
             <RecentActivityStrip
               activity={data.realtimeActivity}
               funnel={data.conversionFunnel}
+              range={data.range}
             />
-          </>
+          </MetricDefinitionsContext.Provider>
         ) : null}
       </div>
 
       {/* Modals */}
       {data && (
-        <>
+        <MetricDefinitionsContext.Provider value={data.definitions ?? {}}>
           <RevenueBreakdownModal
             open={breakdownOpen}
             onClose={() => setBreakdownOpen(false)}
@@ -239,7 +246,7 @@ export function ExecutiveDashboardView() {
             pipelineCoverageRatio={data.forecastModal.pipelineCoverageRatio}
             quarters={data.forecastModal.quarters}
           />
-        </>
+        </MetricDefinitionsContext.Provider>
       )}
     </div>
   );

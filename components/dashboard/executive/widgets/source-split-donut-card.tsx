@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { InfoHint } from "./info-hint";
 import type { ExecutiveDashboardData } from "@/lib/api/contracts/executive-dashboard";
 
 type SourceSplitDonutCardProps = {
@@ -36,8 +37,9 @@ export function SourceSplitDonutCard({ leadSources }: SourceSplitDonutCardProps)
     >
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h2 className="text-[16px] sm:text-[17px] font-semibold text-white leading-tight">
+          <h2 className="inline-flex items-center gap-1.5 text-[16px] sm:text-[17px] font-semibold text-white leading-tight">
             Lead source split
+            <InfoHint metric="leadSources" label="About lead source split" />
           </h2>
           <p className="text-[12px] text-white/55 mt-0.5">Acquisition channel share</p>
         </div>

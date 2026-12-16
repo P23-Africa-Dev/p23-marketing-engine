@@ -23,6 +23,7 @@ use App\Http\Controllers\Api\V1\CountryController;
 use App\Http\Controllers\Api\V1\Crm\CrmEmailController;
 use App\Http\Controllers\Api\V1\Crm\LeadFieldController;
 use App\Http\Controllers\Api\V1\CustomerController;
+use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\DiscoveryController;
 use App\Http\Controllers\Api\V1\EmailAccountController;
 use App\Http\Controllers\Api\V1\EmailAccountOAuthController;
@@ -351,6 +352,13 @@ Route::middleware(['auth:sanctum', 'active', 'role:admin|supervisor|staff', 'org
         Route::delete('/{account}', [EmailAccountController::class, 'destroy'])->whereNumber('account')->middleware('throttle:api')->name('destroy');
         Route::post('/{account}/test', [EmailAccountController::class, 'test'])->whereNumber('account')->middleware('throttle:api')->name('test');
         Route::post('/{account}/refresh', [EmailAccountController::class, 'refresh'])->whereNumber('account')->middleware('throttle:api')->name('refresh');
+    });
+
+    // Executive dashboard (/dashboard): docs/dashboard.md.
+    Route::prefix('dashboard')->name('dashboard.')->controller(DashboardController::class)->group(function () {
+        Route::get('/executive', 'executive')->name('executive');
+        Route::get('/executive/export', 'export')->middleware('throttle:20,1')->name('executive.export');
+        Route::get('/activity', 'activity')->name('activity');
     });
 
     // Customers (envelope: { success, message, errors, data }): post-sale accounts.

@@ -1,3 +1,5 @@
+import type { MetricDefinitions } from "@/lib/dashboard/metric-definitions";
+
 export type DashboardTimeRange = "7d" | "30d" | "90d" | "1y";
 export type RevenueTimeframe = "7D" | "30D" | "90D" | "1Y";
 
@@ -22,6 +24,8 @@ export interface BusinessEngineItem {
   iconType: "b2b" | "membership" | "programmes";
   revenueContributionUsd: number;
   activeDeals: number;
+  /** Engine slug (b2b_market_entry | membership | paid_programmes). */
+  slug?: string;
 }
 
 export interface HotLeadItem {
@@ -42,6 +46,7 @@ export interface LeadSourceSegment {
   percentage: number;
   count: number;
   color: string;
+  key?: string;
 }
 
 export interface ConversionFunnelStage {
@@ -58,6 +63,10 @@ export interface RealtimeActivityItem {
   actor: string;
   relativeTime: string;
   category: "Opportunity" | "Deal" | "Lead" | "Programme";
+  /** ISO time the event happened. */
+  happenedAt?: string;
+  /** Where the event can be seen (lead profile, customer). */
+  href?: string | null;
 }
 
 export interface RegionalRevenueBreakdown {
@@ -79,6 +88,11 @@ export interface RevenueForecastQuarter {
 export interface ExecutiveDashboardData {
   range: DashboardTimeRange;
   revPeriod: RevenueTimeframe;
+  /** When the figures were computed (the single UTC cutoff). */
+  generatedAt?: string;
+  period?: { start: string; end: string; label: string };
+  /** Plain-English definition of each figure, for the info hints. */
+  definitions?: MetricDefinitions;
   kpis: {
     totalRevenue: {
       valueUsd: number;
@@ -152,7 +166,22 @@ export interface ExecutiveDashboardData {
     growthRateAssumedPercent: number;
     pipelineCoverageRatio: number;
     quarters: RevenueForecastQuarter[];
+    model?: {
+      version: string;
+      runRateDailyUsd: number;
+      openQualifiedPipelineUsd: number;
+      winRatePercent: number;
+      paidTransactions: number;
+    };
   };
+}
+
+export interface DashboardActivityPage {
+  range: DashboardTimeRange;
+  period: { start: string; end: string; label: string };
+  items: RealtimeActivityItem[];
+  pagination: { page: number; perPage: number; total: number; lastPage: number };
+  definition?: { what: string; how: string; note: string };
 }
 
 const BARS_30D: RevenueBarPoint[] = [

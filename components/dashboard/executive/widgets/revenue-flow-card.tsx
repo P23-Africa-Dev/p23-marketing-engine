@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
+import { InfoHint } from "./info-hint";
 import type {
   ExecutiveDashboardData,
   RevenueBarPoint,
@@ -59,7 +60,10 @@ export function RevenueFlowCard({
       <div className="flex flex-col gap-3">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <h2 className="text-[16px] font-semibold text-white">Revenue Flow</h2>
+            <h2 className="inline-flex items-center gap-1.5 text-[16px] font-semibold text-white">
+              Revenue Flow
+              <InfoHint metric="revenueFlow" label="About revenue flow" />
+            </h2>
             <p className="text-[11px] text-white/55 mt-0.5">{performance.subtext}</p>
           </div>
 

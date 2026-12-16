@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Briefcase, ChevronRight, GraduationCap, Plus, Users } from "lucide-react";
-import { isFeatureEnabled } from "@/lib/config/feature-flags";
+import { InfoHint } from "./info-hint";
 import type {
   BusinessEngineItem,
   ExecutiveDashboardData,
@@ -50,16 +50,20 @@ export function ExecutiveRightRail({ engines, hotLeads }: ExecutiveRightRailProp
             <span className="text-[11px] font-bold text-[#09232d]/45 tabular-nums">
               {engines.totalCount}
             </span>
+            <InfoHint metric="engines" label="About business engines" className="self-center text-[#09232d]" />
           </div>
-          {isFeatureEnabled("campaigns") && (
-            <Link
-              href="/campaigns"
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#09232d] px-3 py-1 text-[11px] font-bold text-white hover:bg-[#133b49] transition-colors"
-            >
-              <span>View</span>
-              <Plus size={12} />
-            </Link>
-          )}
+          <Link
+            href={
+              engines.items[selectedIdx]?.slug
+                ? `/customers?engine=${encodeURIComponent(engines.items[selectedIdx].slug as string)}`
+                : "/customers"
+            }
+            data-testid="business-engines-view"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#09232d] px-3 py-1 text-[11px] font-bold text-white hover:bg-[#133b49] transition-colors"
+          >
+            <span>View</span>
+            <Plus size={12} />
+          </Link>
         </div>
 
         {/* Interactive Stacked Card Deck */}
@@ -125,9 +129,11 @@ export function ExecutiveRightRail({ engines, hotLeads }: ExecutiveRightRailProp
             <span className="text-[11px] font-bold text-[#09232d]/45 tabular-nums">
               {hotLeads.totalCount}
             </span>
+            <InfoHint metric="hotLeads" label="About hot leads" className="self-center text-[#09232d]" />
           </div>
           <Link
-            href="/crm"
+            href="/crm/automation"
+            data-testid="hot-leads-manage"
             className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#09232d]/65 hover:text-[#0f766e] transition-colors"
           >
             Manage

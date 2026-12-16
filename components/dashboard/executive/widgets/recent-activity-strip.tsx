@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
+import { InfoHint } from "./info-hint";
 import type {
   ExecutiveDashboardData,
   RealtimeActivityItem,
@@ -10,6 +11,7 @@ import type {
 type RecentActivityStripProps = {
   activity: ExecutiveDashboardData["realtimeActivity"];
   funnel: ExecutiveDashboardData["conversionFunnel"];
+  range?: ExecutiveDashboardData["range"];
 };
 
 function CategoryPill({ category }: { category: RealtimeActivityItem["category"] }) {
@@ -28,7 +30,23 @@ function CategoryPill({ category }: { category: RealtimeActivityItem["category"]
   );
 }
 
-export function RecentActivityStrip({ activity, funnel }: RecentActivityStripProps) {
+const ROW_CLASS =
+  "grid grid-cols-1 sm:grid-cols-[1.6fr_auto_1fr_auto] items-center gap-2 sm:gap-4 rounded-2xl bg-white/[0.04] border border-white/[0.05] px-4 py-2.5 hover:bg-white/[0.07] transition-colors";
+
+/** An activity line; it opens the lead or customer when there is one. */
+export function ActivityRow({ href, children }: { href?: string | null; children: React.ReactNode }) {
+  return href ? (
+    <Link href={href} className={ROW_CLASS}>
+      {children}
+    </Link>
+  ) : (
+    <div className={ROW_CLASS}>{children}</div>
+  );
+}
+
+export { CategoryPill };
+
+export function RecentActivityStrip({ activity, funnel, range }: RecentActivityStripProps) {
   return (
     <div className="grid grid-cols-1 xl:grid-cols-[1fr_1.45fr] gap-5 items-stretch">
       {/* Conversion Funnel Card */}
@@ -37,8 +55,9 @@ export function RecentActivityStrip({ activity, funnel }: RecentActivityStripPro
         className="rounded-[22px] border border-[#294f5d]/35 bg-[#09232d] p-5 flex flex-col justify-between shadow-[var(--exec-dark-card-shadow)]"
       >
         <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-          <h2 className="text-[15px] font-semibold text-white">
+          <h2 className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-white">
             Conversion Funnel
+            <InfoHint metric="funnel" label="About the conversion funnel" />
           </h2>
           <span className="text-[11px] text-white/55">Stage progression</span>
         </div>
@@ -76,7 +95,10 @@ export function RecentActivityStrip({ activity, funnel }: RecentActivityStripPro
       >
         <div className="flex items-center justify-between gap-3 mb-3.5">
           <div className="flex items-center gap-2.5">
-            <h2 className="text-[15px] font-semibold text-white">Recent activity</h2>
+            <h2 className="inline-flex items-center gap-1.5 text-[15px] font-semibold text-white">
+              Recent activity
+              <InfoHint metric="activity" label="About recent activity" />
+            </h2>
             <span className="text-[11px] font-semibold text-white/45 tabular-nums">
               {activity.items.length}
             </span>
@@ -88,7 +110,8 @@ export function RecentActivityStrip({ activity, funnel }: RecentActivityStripPro
             )}
           </div>
           <Link
-            href="/crm/leads"
+            href={range ? `/dashboard/activity?range=${range}` : "/dashboard/activity"}
+            data-testid="recent-activity-see-all"
             className="inline-flex items-center gap-1 text-[12px] font-semibold text-white/70 hover:text-[#2ae9c9] transition-colors"
           >
             See All
@@ -97,11 +120,13 @@ export function RecentActivityStrip({ activity, funnel }: RecentActivityStripPro
         </div>
 
         <div className="space-y-2">
+          {activity.items.length === 0 && (
+            <p className="rounded-2xl bg-white/[0.04] border border-white/[0.05] px-4 py-3 text-[12px] text-white/55">
+              Nothing happened in this period yet.
+            </p>
+          )}
           {activity.items.map((item) => (
-            <div
-              key={item.id}
-              className="grid grid-cols-1 sm:grid-cols-[1.6fr_auto_1fr_auto] items-center gap-2 sm:gap-4 rounded-2xl bg-white/[0.04] border border-white/[0.05] px-4 py-2.5 hover:bg-white/[0.07] transition-colors"
-            >
+            <ActivityRow key={item.id} href={item.href}>
               <span className="text-[13px] font-semibold text-white truncate">
                 {item.title}
               </span>
@@ -112,7 +137,7 @@ export function RecentActivityStrip({ activity, funnel }: RecentActivityStripPro
               <span className="text-[11px] text-white/45 sm:text-right tabular-nums">
                 {item.relativeTime}
               </span>
-            </div>
+            </ActivityRow>
           ))}
         </div>
       </div>

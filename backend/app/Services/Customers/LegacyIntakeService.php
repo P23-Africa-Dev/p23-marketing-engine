@@ -166,6 +166,9 @@ class LegacyIntakeService
                 ? ($link?->customer_engagement_id ? 'unchanged' : 'would_create_customer')
                 : ($record->status === 'declined' ? 'skipped' : ($link ? 'unchanged' : 'would_create_lead')),
             'ultimate_funding_downloads' => ! $record->payment_completed ? 'skipped' : ($link ? 'unchanged' : 'would_create_lead'),
+            'seats' => blank($record->email) ? 'skipped' : ($this->contactByEmail($record->email)
+                ? ($link ? 'unchanged' : 'would_add_signal')
+                : ($link?->crm_lead_id ? 'unchanged' : 'would_create_or_merge_lead')),
             default => $this->contactByEmail($record->email ?? $record->sender_email ?? null) ? ($link ? 'unchanged' : 'would_add_signal') : 'skipped',
         };
     }
@@ -389,7 +392,7 @@ class LegacyIntakeService
         if ($lead) {
             $lead->forceFill(['customer_id' => $customer->id])->saveQuietly();
             if ($closesLead) {
-                $this->closeLeadAsWon($lead);
+                $this->closeLeadAsWon($lead, $engagement->starts_at);
             }
         }
         $this->writeLink('consultation_payments', $p->legacy_id, [
@@ -485,7 +488,7 @@ class LegacyIntakeService
         ], 'NOEL54 membership approved ('.ucfirst($tier).')');
         $lead->forceFill(['customer_id' => $customer->id])->saveQuietly();
         if (! $lead->converted_at) {
-            $this->closeLeadAsWon($lead);
+            $this->closeLeadAsWon($lead, $engagement->starts_at);
         }
         $this->writeLink('brn_submissions', $b->legacy_id, [
             'crm_lead_id' => $lead->id, 'customer_id' => $customer->id, 'customer_engagement_id' => $engagement->id, 'outcome' => 'created',
@@ -519,21 +522,66 @@ class LegacyIntakeService
         ]);
     }
 
+    /**
+     * An event seat booking: a customer's booking goes on their timeline; a
+     * known lead gets the booking logged; anyone else becomes a new CRM lead
+     * from Events (dated by the booking, so reports count it when it happened).
+     */
     private function seat(LegacySeat $s): string
     {
-        $contact = $this->contactByEmail($s->email);
-        if (! $contact) {
-            return $this->skip('seats', $s->legacy_id, 'not a customer contact');
+        if (blank($s->email)) {
+            return $this->skip('seats', $s->legacy_id, 'no email');
         }
         $event = LegacyEvent::query()->where('legacy_id', $s->event_id)->first();
+        $title = 'Booked a seat: '.($event?->title ?? 'P23 event');
+        $when = $s->legacy_created_at ?? now();
+        $eventDate = $event?->event_date ? Carbon::parse($event->event_date)->format('j M Y') : null;
 
-        return $this->signal('seats', $s->legacy_id, $contact->customer, [
-            'type' => 'event',
-            'title' => 'Booked a seat: '.($event?->title ?? 'P23 event'),
-            'body' => trim(($s->name ?: $contact->name).($event?->event_date ? ' · '.Carbon::parse($event->event_date)->format('j M Y') : '')),
-            'happened_at' => $s->legacy_created_at ?? now(),
-            'meta' => ['event_id' => $s->event_id],
-        ]);
+        $contact = $this->contactByEmail($s->email);
+        if ($contact) {
+            return $this->signal('seats', $s->legacy_id, $contact->customer, [
+                'type' => 'event',
+                'title' => $title,
+                'body' => trim(($s->name ?: $contact->name).($eventDate ? ' · '.$eventDate : '')),
+                'happened_at' => $when,
+                'meta' => ['event_id' => $s->event_id],
+            ]);
+        }
+
+        if ($this->link('seats', $s->legacy_id)?->crm_lead_id) {
+            return 'unchanged';
+        }
+        $known = app(CrmLeadService::class)->findDuplicate(Str::lower(trim((string) $s->email)), null);
+        if ($known) {
+            $this->leadActivity($known, 'seats:'.$s->legacy_id, [
+                'type' => 'enquiry', 'title' => $title, 'description' => $eventDate, 'happened_at' => $when,
+            ]);
+            $this->writeLink('seats', $s->legacy_id, ['crm_lead_id' => $known->id, 'outcome' => 'merged']);
+
+            return 'merged';
+        }
+
+        [, $outcome] = $this->intakeLead('seats', $s->legacy_id, [
+            'name' => $s->name ?: Str::before((string) $s->email, '@'),
+            'email' => $s->email,
+            'phone' => $s->phone ?: null,
+            'company_name' => $s->organization ?: null,
+            'position' => $s->job_title ?: null,
+            'industry' => $s->industry ?: null,
+            'location' => $s->location ?: null,
+            'source' => 'event',
+            'capture_method' => 'event_seat',
+            'channel' => 'website',
+            'priority' => 'low',
+            'summary' => Str::limit(trim((string) $s->expectations), 4900, '') ?: null,
+            'meta' => array_filter([
+                'legacy' => ['resource' => 'seats', 'id' => $s->legacy_id],
+                'event' => array_filter(['id' => $s->event_id, 'title' => $event?->title, 'date' => $event?->event_date ? Carbon::parse($event->event_date)->toDateString() : null]),
+                'referral_source' => $s->referral_source ?: null,
+            ], fn ($v) => $v !== null && $v !== []),
+        ], ['title' => $title, 'description' => $eventDate, 'happened_at' => $when]);
+
+        return $outcome;
     }
 
     private function feedback(LegacyEventFeedback $f): string
@@ -628,6 +676,8 @@ class LegacyIntakeService
                 'assigned_to_user_id' => $customer?->owner_user_id ?? $this->assigner->next($this->org->id)?->id,
                 'hot_triggered_at' => ($attributes['is_hot'] ?? false) ? now() : null,
                 'last_activity_at' => $activity['happened_at'] ?? now(),
+                // Reports date a lead by the original submission, not the import.
+                'acquired_at' => $activity['happened_at'] ?? now(),
                 'meta' => array_merge($attributes['meta'] ?? [], $customer ? ['customer_id' => $customer->id] : []),
             ]));
             $lead->save();
@@ -725,6 +775,7 @@ class LegacyIntakeService
             'consultation_applications' => 'consultation application',
             'brn_submissions' => 'NOEL54 membership application',
             'ultimate_funding_downloads' => 'Funding Directory buyer',
+            'seats' => 'event seat booking',
             default => 'website enquiry',
         }));
     }
@@ -760,10 +811,14 @@ class LegacyIntakeService
      * Move the lead into the first won stage; the engagement already exists
      * (crm_lead_id), so the conversion hook only links it.
      */
-    private function closeLeadAsWon(CrmLead $lead): void
+    private function closeLeadAsWon(CrmLead $lead, mixed $wonAt = null): void
     {
         $won = CrmLabel::query()->where('organization_id', $lead->organization_id)->where('is_won', true)->orderBy('sort_order')->value('slug');
         if ($won && $lead->status !== $won) {
+            if ($wonAt) {
+                // The deal was won on the website (e.g. membership approved), not at import time.
+                $lead->converted_at = Carbon::parse($wonAt);
+            }
             $lead->status = $won;
             $lead->save();
         }
