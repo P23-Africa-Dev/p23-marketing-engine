@@ -57,7 +57,7 @@ final class MetricDefinitions
             'hotLeads' => [
                 'what' => 'Open leads showing the strongest buying intent.',
                 'how' => 'Open leads flagged hot or scoring 40 or more. The score is the Smart Leads or Social Listening fit score when there is one; otherwise points for: flagged hot 40, budget given 15, high/urgent priority 10/15, qualified 15, repeat enquiry 10, activity in the last 7/30 days 10/5.',
-                'note' => 'Hot = 80 or more, Warm = 60–79, Moderate = 40–59, Cold = under 40 (listed only when flagged hot). Shows the top 10.',
+                'note' => 'Hot = 80 or more, Warm = 60–79, Moderate = 40–59, Cold = under 40 (listed only when flagged hot). Highest score first; scroll the card or use See all for the rest.',
             ],
             'leadSources' => [
                 'what' => 'Where the period\'s new leads came from.',

@@ -210,7 +210,10 @@ export function ExecutiveDashboardView() {
               </div>
 
               {/* Column 3 (Right): Tall White Rail (overlapping band) — Business Engines Deck + Hot Leads */}
-              <div className="flex flex-col min-w-0">
+              {/* On wide screens the rail fills the row height set by the other two
+                  columns (absolute), so a long Hot Leads list scrolls inside it
+                  instead of stretching the whole dashboard. */}
+              <div data-testid="right-rail-slot" className="relative flex flex-col min-w-0 xl:min-h-[640px]">
                 <ExecutiveRightRail
                   engines={data.businessEngines}
                   hotLeads={data.hotLeads}

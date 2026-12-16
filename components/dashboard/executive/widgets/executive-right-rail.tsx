@@ -41,7 +41,7 @@ export function ExecutiveRightRail({ engines, hotLeads }: ExecutiveRightRailProp
     });
 
   return (
-    <aside className="h-full rounded-[22px] border border-[#09232d]/[0.08] bg-white p-5 flex flex-col gap-6 text-[#09232d] shadow-[var(--exec-light-card-shadow)]">
+    <aside className="h-full xl:absolute xl:inset-0 rounded-[22px] border border-[#09232d]/[0.08] bg-white p-5 flex flex-col gap-6 text-[#09232d] shadow-[var(--exec-light-card-shadow)]">
       {/* Top: Stacked 3 Business Engines Deck (mirrors wireframe 3 overlapping cards) */}
       <div data-testid="card-business-engines">
         <div className="flex items-center justify-between gap-2 mb-4">
@@ -122,7 +122,7 @@ export function ExecutiveRightRail({ engines, hotLeads }: ExecutiveRightRailProp
       </div>
 
       {/* Bottom: Hot Leads (mirrors wireframe 5-circle row + stacked cards) */}
-      <div data-testid="card-hot-leads" className="flex flex-col flex-1">
+      <div data-testid="card-hot-leads" className="flex flex-col flex-1 min-h-0">
         <div className="flex items-center justify-between gap-2 mb-3">
           <div className="flex items-baseline gap-1.5">
             <h2 className="text-[15px] font-bold text-[#09232d]">Hot Leads</h2>
@@ -157,7 +157,16 @@ export function ExecutiveRightRail({ engines, hotLeads }: ExecutiveRightRailProp
         </div>
 
         {/* Vertical Lead Rows */}
-        <div className="space-y-2.5 overflow-y-auto pr-0.5">
+        {/* Scrolls inside the card; never grows the page. */}
+        <div
+          data-testid="hot-leads-scroll"
+          className="space-y-2.5 overflow-y-auto overscroll-contain pr-1 -mr-1 min-h-0 flex-1 max-h-[360px] xl:max-h-none [scrollbar-width:thin]"
+        >
+          {hotLeads.items.length === 0 && (
+            <p className="rounded-2xl bg-[#f4f7f8] px-3.5 py-5 text-center text-[12px] text-[#64748b]">
+              No hot leads right now.
+            </p>
+          )}
           {hotLeads.items.map((lead) => (
             <Link
               key={lead.id}
@@ -190,6 +199,17 @@ export function ExecutiveRightRail({ engines, hotLeads }: ExecutiveRightRailProp
             </Link>
           ))}
         </div>
+
+        {hotLeads.totalCount > 0 && (
+          <Link
+            href="/dashboard/hot-leads"
+            data-testid="hot-leads-see-all"
+            className="mt-3 shrink-0 inline-flex items-center justify-center gap-1 rounded-full border border-[#09232d]/10 bg-[#f4f7f8] py-2 text-[11px] font-bold text-[#09232d] hover:bg-[#e8f1f3] transition-colors"
+          >
+            See all {hotLeads.totalCount.toLocaleString()} hot leads
+            <ChevronRight size={13} />
+          </Link>
+        )}
       </div>
     </aside>
   );

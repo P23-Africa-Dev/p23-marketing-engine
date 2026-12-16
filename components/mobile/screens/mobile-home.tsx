@@ -208,9 +208,9 @@ function EnginesCarousel({ engines }: { engines: ExecutiveDashboardData["busines
 function HotLeadsRow({ hotLeads }: { hotLeads: ExecutiveDashboardData["hotLeads"] }) {
   return (
     <section>
-      <SectionHeader title="Hot Leads" count={hotLeads.totalCount} href="/crm/leads" linkLabel="Manage" />
+      <SectionHeader title="Hot Leads" count={hotLeads.totalCount} href="/dashboard/hot-leads" linkLabel="See all" />
       <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1">
-        {hotLeads.items.map((lead) => (
+        {hotLeads.items.slice(0, 10).map((lead) => (
           <Link
             key={lead.id}
             href={lead.leadId ? `/crm/leads/${lead.leadId}` : "/crm/leads"}

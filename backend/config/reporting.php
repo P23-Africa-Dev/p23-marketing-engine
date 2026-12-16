@@ -45,7 +45,8 @@ return [
     | when set; otherwise the intent score below is built from facts on the lead.
     */
     'hot_leads' => [
-        'limit' => 10,
+        // Up to this many are sent; the card scrolls, and "See all" lists the same set.
+        'limit' => 50,
         'min_score' => 40,
         'temperatures' => ['Hot' => 80, 'Warm' => 60, 'Moderate' => 40],
         'intent_points' => [
