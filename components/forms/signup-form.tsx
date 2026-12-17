@@ -126,7 +126,7 @@ export default function SignupForm() {
         router.push(`/verify-otp?email=${encodeURIComponent(session.user.email)}`);
         return;
       }
-      router.push("/sales-engine");
+      router.push("/dashboard");
     },
     onError: (err: SalesEngineAuthError) => {
       toast.error(err.message || "Registration failed. Please try again.");
