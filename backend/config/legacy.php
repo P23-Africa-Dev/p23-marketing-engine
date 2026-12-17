@@ -28,6 +28,11 @@ return [
     // Records per page when pulling.
     'page_size' => (int) env('LEGACY_BRIDGE_PAGE_SIZE', 500),
 
+    // Resources the website only offers from a given release on; turn each on once it is deployed there.
+    'optional_resources' => [
+        'tracked_events' => (bool) env('LEGACY_SYNC_TRACKED_EVENTS', false),
+    ],
+
     // Re-read this many minutes before the last watermark on each
     // reconciliation run, to cover clock skew and in-flight transactions.
     'reconcile_overlap_minutes' => (int) env('LEGACY_RECONCILE_OVERLAP_MINUTES', 5),

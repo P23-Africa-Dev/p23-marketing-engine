@@ -56,3 +56,12 @@ Schedule::command('whatsapp:sync')
 Schedule::command('whatsapp:prune')
     ->dailyAt('03:40')
     ->withoutOverlapping(30);
+
+/*
+| Website analytics — page visits are grouped into sessions as they sync
+| (RebuildWebSessionsJob); this nightly pass rebuilds the last two days and
+| re-matches recent website leads, as a safety net.
+*/
+Schedule::command('analytics:build-sessions --since='.now()->subDays(2)->toDateString())
+    ->dailyAt('03:50')
+    ->withoutOverlapping(60);

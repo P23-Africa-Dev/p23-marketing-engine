@@ -3,6 +3,7 @@
 namespace App\Legacy\Sync;
 
 use App\Jobs\ProcessLegacyIntakeJob;
+use App\Jobs\RebuildWebSessionsJob;
 use App\Legacy\LegacyResources;
 use App\Services\Customers\LegacyIntakeService;
 use Illuminate\Support\Carbon;
@@ -68,6 +69,14 @@ class LegacyUpserter
 
             foreach (array_chunk($fresh, 200) as $chunk) {
                 DB::table($table)->upsert($chunk, ['legacy_id'], $update);
+            }
+
+            // Website analytics: regroup the sessions these visits belong to.
+            if ($resource === 'page_visits') {
+                $earliest = min(array_filter(array_column($fresh, 'legacy_created_at')) ?: [null]);
+                if ($earliest !== null) {
+                    RebuildWebSessionsJob::dispatch((string) $earliest);
+                }
             }
 
             // Customers / CRM intake for the resources it maps (see LegacyIntakeService).

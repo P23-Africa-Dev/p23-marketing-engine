@@ -21,6 +21,7 @@ use App\Models\Legacy\LegacyPlaybookDownload;
 use App\Models\Legacy\LegacySalesBookDownload;
 use App\Models\Legacy\LegacyScheduledSession;
 use App\Models\Legacy\LegacySeat;
+use App\Models\Legacy\LegacyTrackedEvent;
 use App\Models\Legacy\LegacyUltimateFundingDownload;
 use InvalidArgumentException;
 
@@ -71,6 +72,8 @@ final class LegacyResources
 
         'page_visits' => ['model' => LegacyPageVisit::class, 'push' => false],
         'clicks' => ['model' => LegacyClick::class, 'push' => false],
+        // CTA clicks (website release with data-track); synced only when legacy.optional_resources says so.
+        'tracked_events' => ['model' => LegacyTrackedEvent::class, 'push' => false],
     ];
 
     /**
@@ -95,7 +98,10 @@ final class LegacyResources
      */
     public static function keys(): array
     {
-        return array_keys(self::RESOURCES);
+        return array_values(array_filter(
+            array_keys(self::RESOURCES),
+            fn (string $key) => (bool) config("legacy.optional_resources.{$key}", true),
+        ));
     }
 
     /**

@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\Legacy\WebhookController;
 use App\Http\Controllers\Api\OrganizationController;
 use App\Http\Controllers\Api\PasswordResetController;
 use App\Http\Controllers\Api\TeamController;
+use App\Http\Controllers\Api\V1\AnalyticsController as WebAnalyticsController;
 use App\Http\Controllers\Api\V1\ChatController;
 use App\Http\Controllers\Api\V1\CompanyController;
 use App\Http\Controllers\Api\V1\CountryController;
@@ -359,6 +360,16 @@ Route::middleware(['auth:sanctum', 'active', 'role:admin|supervisor|staff', 'org
         Route::get('/executive', 'executive')->name('executive');
         Route::get('/executive/export', 'export')->middleware('throttle:20,1')->name('executive.export');
         Route::get('/activity', 'activity')->name('activity');
+    });
+
+    // Analytics page (/analytics): website, social media and each platform; admins and supervisors.
+    Route::prefix('analytics')->name('analytics.')->middleware('role:admin|supervisor')->controller(WebAnalyticsController::class)->group(function () {
+        Route::get('/website', 'website')->name('website');
+        Route::get('/website/export', 'exportWebsite')->middleware('throttle:20,1')->name('website.export');
+        Route::get('/social', 'social')->name('social');
+        Route::get('/social/export', 'exportSocial')->middleware('throttle:20,1')->name('social.export');
+        Route::get('/social/{platform}', 'platform')->where('platform', '[a-z]+')->name('social.platform');
+        Route::get('/social/{platform}/export', 'exportPlatform')->where('platform', '[a-z]+')->middleware('throttle:20,1')->name('social.platform.export');
     });
 
     // Customers (envelope: { success, message, errors, data }): post-sale accounts.

@@ -30,12 +30,20 @@ import {
   Users,
   Zap,
 } from "lucide-react";
-import {
-  getChannelAnalyticsSnapshot,
-  type AnalyticsChannel,
-  type AnalyticsDateRange,
+import type {
+  AnalyticsChannel,
+  AnalyticsDateRange,
+  ChannelAnalyticsSnapshot,
 } from "@/lib/api/contracts/channel-analytics";
 import type { SocialPlatformSlug } from "@/lib/api/contracts/social-platform-analytics";
+import {
+  downloadAnalyticsReport,
+  useChannelAnalytics,
+  useRefreshAnalytics,
+} from "@/hooks/use-channel-analytics";
+import { InfoHint } from "@/components/dashboard/executive/widgets/info-hint";
+import { MetricDefinitionsContext, type MetricKey } from "@/lib/dashboard/metric-definitions";
+import { AnalyticsStatus, DeltaPill } from "./analytics-bits";
 import { SocialPlatformView } from "./social-platform-view";
 import "./analytics.css";
 
@@ -209,23 +217,21 @@ export function AnalyticsView() {
   );
   const [groupFilter, setGroupFilter] = useState<string>("All Engines");
   const [hoveredDonutId, setHoveredDonutId] = useState<string | null>(null);
-  const [pulseByChannel, setPulseByChannel] = useState<
-    Record<AnalyticsChannel, number>
-  >({
-    website: 0,
-    social: 0,
-  });
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
-  const snapshot = useMemo(
-    () =>
-      getChannelAnalyticsSnapshot(channel, dateRange, pulseByChannel[channel]),
-    [channel, dateRange, pulseByChannel]
-  );
+  const showingPlatform = channel === "social" && activeSection !== "overview";
+  const query = useChannelAnalytics(channel, dateRange, !showingPlatform);
+  const { refresh, refreshing } = useRefreshAnalytics();
+  const snapshot: ChannelAnalyticsSnapshot | undefined =
+    query.data && query.data.channel === channel ? query.data : undefined;
+  // Hint keys per card: the same card describes a different figure on each tab.
+  const hint = (website: MetricKey, social: MetricKey): MetricKey =>
+    channel === "website" ? website : social;
 
   // Reset group filter, active social sub-section & donut hover cleanly when switching channels
   function handleSwitchChannel(next: AnalyticsChannel) {
@@ -239,6 +245,7 @@ export function AnalyticsView() {
   }
 
   const filteredRows = useMemo(() => {
+    if (!snapshot) return [];
     const allLabel = snapshot.reportTable.filterAllLabel;
     return snapshot.reportTable.rows.filter(
       (row) => groupFilter === allLabel || row.group === groupFilter
@@ -250,61 +257,34 @@ export function AnalyticsView() {
     setTimeout(() => setToastMessage(null), 3400);
   }
 
-  function handleSimulatePulse() {
-    const increment = channel === "website" ? 250 : 500;
-    setPulseByChannel((prev) => ({
-      ...prev,
-      [channel]: prev[channel] + increment,
-    }));
-    showToast(
-      channel === "website"
-        ? "Ingested +250 live website sessions — funnel, CTA clicks & pipeline updated"
-        : "Ingested +500 live social impressions — reach, engagements & attribution updated"
-    );
+  async function handleRefresh() {
+    try {
+      const data = await refresh<ChannelAnalyticsSnapshot>(channel, dateRange);
+      showToast(`Refreshed · ${data.meta.syncedLabel.toLowerCase()}`);
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : "Couldn't refresh analytics.");
+    }
   }
 
-  function handleExportReport() {
-    const slug = channel === "website" ? "website" : "social-media";
-    const filename = `p23-${slug}-analytics-${dateRange}.csv`;
-    const headers = snapshot.reportTable.columns;
-    const rows = filteredRows.map((r) => [
-      r.name,
-      r.group,
-      r.tag,
-      String(r.volume),
-      r.metricA,
-      r.metricB,
-      String(r.clicks),
-      `${r.ratePct}%`,
-      r.revenueFormatted,
-    ]);
-    const csv = [headers, ...rows]
-      .map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(","))
-      .join("\n");
-
+  async function handleExportReport() {
+    if (exporting) return;
+    setExporting(true);
     try {
-      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    } catch {
-      // Fallback for non-browser test environments
+      const filename = await downloadAnalyticsReport(channel, dateRange);
+      showToast(`Exported ${filename}`);
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : "Couldn't export the report.");
+    } finally {
+      setExporting(false);
     }
-
-    showToast(`Exported ${filename}`);
   }
 
   // SVG Donut math for fluid @container donut
   const donutRadius = 50;
   const donutCircumference = 2 * Math.PI * donutRadius;
-  const donutSegmentsWithOffsets = snapshot.donut.segments.reduce<
+  const donutSegmentsWithOffsets = (snapshot?.donut.segments ?? []).reduce<
     Array<{
-      segment: (typeof snapshot.donut.segments)[number];
+      segment: ChannelAnalyticsSnapshot["donut"]["segments"][number];
       dashLength: number;
       offset: number;
     }>
@@ -319,10 +299,11 @@ export function AnalyticsView() {
   }, []);
 
   const activeDonutSegment = hoveredDonutId
-    ? snapshot.donut.segments.find((s) => s.id === hoveredDonutId) ?? null
+    ? snapshot?.donut.segments.find((s) => s.id === hoveredDonutId) ?? null
     : null;
 
   return (
+    <MetricDefinitionsContext.Provider value={snapshot?.definitions ?? {}}>
     <div
       className="flex flex-col min-h-[calc(100vh-76px)]"
       data-testid="analytics-workspace"
@@ -482,14 +463,23 @@ export function AnalyticsView() {
             <button
               type="button"
               onClick={handleExportReport}
+              disabled={exporting || !snapshot}
               data-testid="export-analytics-report-btn"
-              className="se-primary inline-flex items-center justify-center gap-2 px-4 py-1.5 text-[12px] font-bold cursor-pointer whitespace-nowrap"
+              className="se-primary inline-flex items-center justify-center gap-2 px-4 py-1.5 text-[12px] font-bold cursor-pointer whitespace-nowrap disabled:opacity-60 disabled:cursor-wait"
             >
               <Download className="w-3.5 h-3.5 shrink-0" />
-              <span>Export Report</span>
+              <span>{exporting ? "Exporting…" : "Export Report"}</span>
             </button>
           </div>
         </div>
+
+        {!snapshot ? (
+          <AnalyticsStatus
+            error={query.isError ? query.error.message : null}
+            onRetry={() => void query.refetch()}
+          />
+        ) : (
+          <>
 
         {/* Primary 3-Column Bento Grid */}
         <div className="grid grid-cols-1 xl:grid-cols-[minmax(300px,0.84fr)_minmax(0,1.22fr)_minmax(345px,0.98fr)] gap-5 items-start">
@@ -518,8 +508,9 @@ export function AnalyticsView() {
               <div className="flex flex-col gap-3">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <h3 className="text-[16px] font-semibold text-white leading-tight">
+                    <h3 className="inline-flex items-center gap-1.5 text-[16px] font-semibold text-white leading-tight">
                       {snapshot.barChart.title}
+                      <InfoHint metric={hint("website.landingPages", "social.platforms")} label={`About ${snapshot.barChart.title}`} />
                     </h3>
                     <p className="text-[11.5px] text-white/55 mt-0.5">
                       Comparing{" "}
@@ -576,6 +567,7 @@ export function AnalyticsView() {
                     >
                       <XAxis
                         dataKey="label"
+                        tickFormatter={(v: string) => (v.length > 16 ? `${v.slice(0, 15)}…` : v)}
                         stroke="rgba(255,255,255,0.52)"
                         fontSize={10.5}
                         tickLine={false}
@@ -618,7 +610,7 @@ export function AnalyticsView() {
                                   Pipeline:{" "}
                                   <strong>{row.revenueFormatted}</strong> (
                                   {row.conversions.toLocaleString("en-US")}{" "}
-                                  leads)
+                                  {row.conversions === 1 ? "lead" : "leads"})
                                 </p>
                               </div>
                             );
@@ -646,7 +638,7 @@ export function AnalyticsView() {
                   </ResponsiveContainer>
                 ) : (
                   <div className="h-[305px] flex items-center justify-center text-sm text-white/55">
-                    Loading channel telemetry...
+                    Loading measured data…
                   </div>
                 )}
               </div>
@@ -682,11 +674,9 @@ export function AnalyticsView() {
                       <Share2 className="w-4 h-4 text-[#022228]" />
                     )}
                     {snapshot.hero.label}
+                    <InfoHint metric={hint("website.hero", "social.hero")} label={`About ${snapshot.hero.label}`} />
                   </span>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#022228]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#022228] tabular-nums">
-                    <ArrowUpRight className="w-3 h-3" />+
-                    {snapshot.hero.deltaPct}%
-                  </span>
+                  <DeltaPill delta={snapshot.hero.deltaPct} tone="hero" />
                 </div>
 
                 <div className="mt-2.5 flex flex-wrap items-baseline gap-2">
@@ -706,12 +696,13 @@ export function AnalyticsView() {
               <div className="relative z-10 mt-5 flex flex-wrap items-center gap-2.5">
                 <button
                   type="button"
-                  onClick={handleSimulatePulse}
-                  data-testid="analytics-simulate-pulse-btn"
-                  className="inline-flex items-center gap-2 rounded-full bg-[#022228] px-4 py-2.5 text-[12px] font-semibold text-white shadow-sm hover:bg-[#07343d] transition-colors cursor-pointer"
+                  onClick={handleRefresh}
+                  disabled={refreshing}
+                  data-testid="analytics-refresh-btn"
+                  className="inline-flex items-center gap-2 rounded-full bg-[#022228] px-4 py-2.5 text-[12px] font-semibold text-white shadow-sm hover:bg-[#07343d] transition-colors cursor-pointer disabled:cursor-wait disabled:opacity-80"
                 >
-                  <Activity className="w-3.5 h-3.5 text-[#2ae9c9]" />
-                  <span>{snapshot.hero.simulateLabel}</span>
+                  <Activity className={`w-3.5 h-3.5 text-[#2ae9c9] ${refreshing ? "animate-pulse" : ""}`} />
+                  <span>{refreshing ? "Refreshing…" : snapshot.hero.simulateLabel}</span>
                 </button>
                 <Link
                   href={snapshot.hero.secondaryCtaHref}
@@ -735,6 +726,7 @@ export function AnalyticsView() {
                   <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-white/65">
                     <Zap className="w-3.5 h-3.5 text-[#b8f78e] shrink-0" />
                     {snapshot.bar1.label}
+                    <InfoHint metric={hint("website.pipeline", "social.pipeline")} label={`About ${snapshot.bar1.label}`} />
                   </span>
                   <strong className="text-[22px] font-bold text-white leading-none tabular-nums">
                     {snapshot.bar1.valueFormatted}
@@ -743,9 +735,7 @@ export function AnalyticsView() {
                     {snapshot.bar1.subtext}
                   </span>
                 </div>
-                <span className="inline-flex items-center rounded-full bg-[#b8f78e] px-2.5 py-0.5 text-[11px] font-bold text-[#022228] tabular-nums shrink-0">
-                  +{snapshot.bar1.deltaPct}%
-                </span>
+                <DeltaPill delta={snapshot.bar1.deltaPct} />
               </div>
 
               {/* Bar 2: Efficiency + Engagement Split */}
@@ -758,6 +748,7 @@ export function AnalyticsView() {
                     <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-white/65">
                       <TrendingUp className="w-3.5 h-3.5 text-[#b8f78e] shrink-0" />
                       {snapshot.bar2Left.label}
+                      <InfoHint metric={hint("website.cvr", "social.engagementRate")} label={`About ${snapshot.bar2Left.label}`} />
                     </span>
                     <div className="mt-1 flex items-baseline gap-1.5">
                       <strong className="text-[19px] font-bold text-white leading-none tabular-nums">
@@ -768,9 +759,7 @@ export function AnalyticsView() {
                       </span>
                     </div>
                   </div>
-                  <span className="inline-flex items-center rounded-full bg-[#b8f78e] px-2 py-0.5 text-[10.5px] font-bold text-[#022228] tabular-nums shrink-0">
-                    +{snapshot.bar2Left.deltaPct}%
-                  </span>
+                  <DeltaPill delta={snapshot.bar2Left.deltaPct} />
                 </div>
 
                 <div
@@ -781,6 +770,7 @@ export function AnalyticsView() {
                     <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-white/65">
                       <MousePointerClick className="w-3.5 h-3.5 text-[#2ae9c9] shrink-0" />
                       {snapshot.bar2Right.label}
+                      <InfoHint metric={hint("website.engaged", "social.engagedVisits")} label={`About ${snapshot.bar2Right.label}`} />
                     </span>
                     <div className="mt-1 flex flex-wrap items-baseline gap-1.5">
                       <strong className="text-[19px] font-bold text-white leading-none tabular-nums">
@@ -802,8 +792,9 @@ export function AnalyticsView() {
             >
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <h3 className="text-[16px] sm:text-[17px] font-semibold text-white leading-tight">
+                  <h3 className="inline-flex items-center gap-1.5 text-[16px] sm:text-[17px] font-semibold text-white leading-tight">
                     {snapshot.donut.title}
+                    <InfoHint metric={hint("website.sources", "social.mix")} label={`About ${snapshot.donut.title}`} />
                   </h3>
                   <p className="text-[12px] text-white/55 mt-0.5">
                     {snapshot.donut.subtitle}
@@ -933,15 +924,20 @@ export function AnalyticsView() {
             <div data-testid="channel-conversion-funnel">
               <div className="flex items-center justify-between gap-2 mb-3.5">
                 <div>
-                  <h3 className="text-[15px] font-bold text-[#09232d]">
+                  <h3 className="inline-flex items-center gap-1.5 text-[15px] font-bold text-[#09232d]">
                     {snapshot.funnel.title}
+                    <InfoHint metric={hint("website.funnel", "social.funnel")} label={`About ${snapshot.funnel.title}`} />
                   </h3>
                   <p className="text-[11px] text-[#475569] mt-0.5">
                     {snapshot.funnel.subtitle}
                   </p>
                 </div>
-                <span className="rounded-full bg-[#09232d] px-2.5 py-0.5 text-[10px] font-bold text-[#2ae9c9] shrink-0">
-                  Live
+                <span
+                  data-testid="analytics-synced-pill"
+                  title={snapshot.meta.lastSyncedAt ? `Website data last pulled ${new Date(snapshot.meta.lastSyncedAt).toLocaleString("en-GB")}` : undefined}
+                  className="rounded-full bg-[#09232d] px-2.5 py-0.5 text-[10px] font-bold text-[#2ae9c9] shrink-0 whitespace-nowrap"
+                >
+                  {snapshot.meta.syncedLabel}
                 </span>
               </div>
 
@@ -1003,8 +999,9 @@ export function AnalyticsView() {
             >
               <div className="flex items-center justify-between gap-2 mb-3">
                 <div>
-                  <h3 className="text-[15px] font-bold text-[#09232d]">
+                  <h3 className="inline-flex items-center gap-1.5 text-[15px] font-bold text-[#09232d]">
                     {snapshot.trackedAssets.title}
+                    <InfoHint metric={hint("website.ctas", "social.campaigns")} label={`About ${snapshot.trackedAssets.title}`} />
                   </h3>
                   <p className="text-[11px] text-[#475569]">
                     {snapshot.trackedAssets.subtitle}
@@ -1016,6 +1013,11 @@ export function AnalyticsView() {
               </div>
 
               <div className="space-y-2 overflow-y-auto pr-0.5">
+                {snapshot.trackedAssets.items.length === 0 && (
+                  <p className="rounded-2xl bg-[#f4f7f8] px-3.5 py-3 text-[11.5px] text-[#64748b]">
+                    Nothing recorded in this period.
+                  </p>
+                )}
                 {snapshot.trackedAssets.items.map((item) => (
                   <div
                     key={item.id}
@@ -1034,11 +1036,12 @@ export function AnalyticsView() {
                     </div>
                     <div className="text-right shrink-0 tabular-nums">
                       <span className="block text-[12px] font-bold text-[#09232d]">
-                        {item.clicks.toLocaleString("en-US")} clicks
+                        {item.clicks.toLocaleString("en-US")} {item.primaryLabel}
                       </span>
                       <span className="block text-[10px] font-semibold text-[#0f766e]">
                         {item.secondaryCount.toLocaleString("en-US")}{" "}
-                        {item.secondaryLabel} · {item.ctrPct}% CTR
+                        {item.secondaryLabel}
+                        {item.ctrPct !== null && ` · ${item.ctrPct}% ${item.rateLabel}`}
                       </span>
                     </div>
                   </div>
@@ -1055,8 +1058,9 @@ export function AnalyticsView() {
         >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
             <div>
-              <h3 className="text-[16px] sm:text-[17px] font-bold text-[#09232d]">
+              <h3 className="inline-flex items-center gap-1.5 text-[16px] sm:text-[17px] font-bold text-[#09232d]">
                 {snapshot.reportTable.title}
+                <InfoHint metric={hint("website.table", "social.table")} label={`About ${snapshot.reportTable.title}`} />
               </h3>
               <p className="text-[12px] text-[#475569] mt-0.5">
                 {snapshot.reportTable.subtitle}
@@ -1094,6 +1098,13 @@ export function AnalyticsView() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#09232d]/[0.06]">
+                {filteredRows.length === 0 && (
+                  <tr>
+                    <td colSpan={9} className="py-6 px-3 text-center text-[12px] text-[#64748b]">
+                      No visits in this period{groupFilter !== snapshot.reportTable.filterAllLabel ? ` for ${groupFilter}` : ""}.
+                    </td>
+                  </tr>
+                )}
                 {filteredRows.map((row) => (
                   <tr
                     key={row.id}
@@ -1124,7 +1135,7 @@ export function AnalyticsView() {
                       {row.metricB}
                     </td>
                     <td className="py-3.5 px-3 text-right font-semibold text-[#0d9488] tabular-nums">
-                      {row.clicks.toLocaleString("en-US")}
+                      {channel === "website" && snapshot.meta.ctaTracking === false ? "—" : row.clicks.toLocaleString("en-US")}
                     </td>
                     <td className="py-3.5 px-3 text-right font-semibold text-[#6d28d9] tabular-nums">
                       {row.ratePct}%
@@ -1138,10 +1149,13 @@ export function AnalyticsView() {
             </table>
           </div>
         </div>
+          </>
+        )}
             </>
           )}
         </div>
       </div>
     </div>
+    </MetricDefinitionsContext.Provider>
   );
 }

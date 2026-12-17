@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import {
   ResponsiveContainer,
   BarChart,
@@ -11,7 +11,6 @@ import {
   Cell,
 } from "recharts";
 import {
-  ArrowUpRight,
   Calendar,
   Download,
   Globe,
@@ -23,10 +22,14 @@ import {
   Zap,
 } from "lucide-react";
 import type { AnalyticsDateRange } from "@/lib/api/contracts/channel-analytics";
-import {
-  getSocialPlatformSnapshot,
-  type SocialPlatformSlug,
+import type {
+  SocialPlatformAnalyticsSnapshot,
+  SocialPlatformSlug,
 } from "@/lib/api/contracts/social-platform-analytics";
+import { downloadAnalyticsReport, useSocialPlatformAnalytics } from "@/hooks/use-channel-analytics";
+import { InfoHint } from "@/components/dashboard/executive/widgets/info-hint";
+import { MetricDefinitionsContext } from "@/lib/dashboard/metric-definitions";
+import { AnalyticsStatus, DeltaPill } from "./analytics-bits";
 
 const FUNNEL_THEMES = [
   {
@@ -80,51 +83,29 @@ export function SocialPlatformView({
 }: SocialPlatformViewProps) {
   const [barMetricMode, setBarMetricMode] = useState<"primary" | "rate">("primary");
   const [hoveredDonutId, setHoveredDonutId] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
 
-  const snapshot = useMemo(
-    () => getSocialPlatformSnapshot(platform, dateRange),
-    [platform, dateRange]
-  );
+  const query = useSocialPlatformAnalytics(platform, dateRange);
+  const snapshot: SocialPlatformAnalyticsSnapshot | undefined =
+    query.data && query.data.platform === platform ? query.data : undefined;
 
-  function handleExportCsv() {
-    const filename = `p23-${platform}-analytics-${dateRange}.csv`;
-    const headers = snapshot.table.columns;
-    const rows = snapshot.table.rows.map((r) => [
-      r.title,
-      r.type,
-      r.col3,
-      r.col4,
-      r.col5,
-      r.col6,
-      r.col7,
-      r.col8,
-      r.col9,
-    ]);
-    const csv = [headers, ...rows]
-      .map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(","))
-      .join("\n");
-
+  async function handleExportCsv() {
+    if (exporting) return;
+    setExporting(true);
     try {
-      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    } catch {
-      // Non-browser fallback
+      onToast(`Exported ${await downloadAnalyticsReport("social", dateRange, platform)}`);
+    } catch (e) {
+      onToast(e instanceof Error ? e.message : "Couldn't export the report.");
+    } finally {
+      setExporting(false);
     }
-    onToast(`Exported ${filename}`);
   }
 
   const donutRadius = 50;
   const donutCircumference = 2 * Math.PI * donutRadius;
-  const donutSegments = snapshot.donut.segments.reduce<
+  const donutSegments = (snapshot?.donut.segments ?? []).reduce<
     Array<{
-      segment: (typeof snapshot.donut.segments)[number];
+      segment: SocialPlatformAnalyticsSnapshot["donut"]["segments"][number];
       dashLength: number;
       offset: number;
     }>
@@ -139,19 +120,23 @@ export function SocialPlatformView({
   }, []);
 
   const activeDonut = hoveredDonutId
-    ? snapshot.donut.segments.find((s) => s.id === hoveredDonutId) ?? null
+    ? snapshot?.donut.segments.find((s) => s.id === hoveredDonutId) ?? null
     : null;
 
   return (
+    <MetricDefinitionsContext.Provider value={snapshot?.definitions ?? {}}>
     <div
       className="flex flex-col gap-5"
       data-testid={`platform-analytics-${platform}`}
     >
       {/* Top-Right Controls Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-        <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-[#2ae9c9]/25 bg-white/[0.06] px-3 py-1 text-[11px] font-semibold text-[#2ae9c9]">
+        <span
+          data-testid="platform-api-source"
+          className="inline-flex w-fit items-center gap-1.5 rounded-full border border-[#2ae9c9]/25 bg-white/[0.06] px-3 py-1 text-[11px] font-semibold text-[#2ae9c9]"
+        >
           <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-          <span>{snapshot.apiSource}</span>
+          <span>{snapshot?.apiSource ?? "Loading…"}</span>
         </span>
 
         <div className="flex flex-wrap items-center justify-end gap-2.5">
@@ -212,14 +197,23 @@ export function SocialPlatformView({
           <button
             type="button"
             onClick={handleExportCsv}
+            disabled={exporting || !snapshot}
             data-testid="export-platform-report-btn"
-            className="se-primary inline-flex items-center justify-center gap-2 px-4 py-1.5 text-[12px] font-bold cursor-pointer whitespace-nowrap"
+            className="se-primary inline-flex items-center justify-center gap-2 px-4 py-1.5 text-[12px] font-bold cursor-pointer whitespace-nowrap disabled:opacity-60 disabled:cursor-wait"
           >
             <Download className="w-3.5 h-3.5 shrink-0" />
-            <span>Export {snapshot.platformName} CSV</span>
+            <span>{exporting ? "Exporting…" : `Export ${snapshot?.platformName ?? ""} CSV`}</span>
           </button>
         </div>
       </div>
+
+      {!snapshot ? (
+        <AnalyticsStatus
+          error={query.isError ? query.error.message : null}
+          onRetry={() => void query.refetch()}
+        />
+      ) : (
+        <>
 
       {/* Primary 3-Column Bento Grid */}
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(300px,0.84fr)_minmax(0,1.22fr)_minmax(345px,0.98fr)] gap-5 items-start">
@@ -240,8 +234,9 @@ export function SocialPlatformView({
           <div className="rounded-[22px] border border-[#294f5d]/35 bg-[#09232d] p-5 flex flex-col gap-4 shadow-[var(--exec-dark-card-shadow)]">
             <div className="flex flex-col gap-3">
               <div>
-                <h3 className="text-[16px] font-semibold text-white leading-tight">
+                <h3 className="inline-flex items-center gap-1.5 text-[16px] font-semibold text-white leading-tight">
                   {snapshot.barChart.title}
+                  <InfoHint metric="platform.chart" label={`About ${snapshot.barChart.title}`} />
                 </h3>
                 <p className="text-[11.5px] text-white/55 mt-0.5">
                   Comparing{" "}
@@ -286,6 +281,7 @@ export function SocialPlatformView({
                   >
                     <XAxis
                       dataKey="label"
+                        tickFormatter={(v: string) => (v.length > 16 ? `${v.slice(0, 15)}…` : v)}
                       stroke="rgba(255,255,255,0.52)"
                       fontSize={10.5}
                       tickLine={false}
@@ -349,7 +345,7 @@ export function SocialPlatformView({
                 </ResponsiveContainer>
               ) : (
                 <div className="h-[305px] flex items-center justify-center text-sm text-white/55">
-                  Loading platform telemetry...
+                  Loading measured data…
                 </div>
               )}
             </div>
@@ -372,12 +368,11 @@ export function SocialPlatformView({
             />
             <div className="relative z-10">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[13px] font-semibold tracking-tight text-[#022228]/80">
+                <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold tracking-tight text-[#022228]/80">
                   {snapshot.hero.label}
+                  <InfoHint metric="platform.hero" label={`About ${snapshot.hero.label}`} />
                 </span>
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#022228]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#022228] tabular-nums">
-                  <ArrowUpRight className="w-3 h-3" />+{snapshot.hero.deltaPct}%
-                </span>
+                <DeltaPill delta={snapshot.hero.deltaPct} tone="hero" />
               </div>
 
               <div className="mt-3 flex flex-wrap items-baseline gap-2">
@@ -401,6 +396,7 @@ export function SocialPlatformView({
                 <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-white/65">
                   <Zap className="w-3.5 h-3.5 text-[#b8f78e] shrink-0" />
                   {snapshot.bar1.label}
+                  <InfoHint metric="platform.leads" label={`About ${snapshot.bar1.label}`} />
                 </span>
                 <strong className="text-[22px] font-bold text-white leading-none tabular-nums">
                   {snapshot.bar1.valueFormatted}
@@ -409,9 +405,7 @@ export function SocialPlatformView({
                   {snapshot.bar1.subtext}
                 </span>
               </div>
-              <span className="inline-flex items-center rounded-full bg-[#b8f78e] px-2.5 py-0.5 text-[11px] font-bold text-[#022228] tabular-nums shrink-0">
-                +{snapshot.bar1.deltaPct}%
-              </span>
+              <DeltaPill delta={snapshot.bar1.deltaPct} />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-white/10 rounded-[14px] border border-[#294f5d]/40 bg-[#09232d] shadow-[var(--exec-dark-card-shadow)] overflow-hidden">
@@ -420,6 +414,7 @@ export function SocialPlatformView({
                   <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-white/65">
                     <TrendingUp className="w-3.5 h-3.5 text-[#b8f78e] shrink-0" />
                     {snapshot.bar2Left.label}
+                    <InfoHint metric="platform.engagement" label={`About ${snapshot.bar2Left.label}`} />
                   </span>
                   <div className="mt-1 flex items-baseline gap-1.5">
                     <strong className="text-[19px] font-bold text-white leading-none tabular-nums">
@@ -430,9 +425,7 @@ export function SocialPlatformView({
                     </span>
                   </div>
                 </div>
-                <span className="inline-flex items-center rounded-full bg-[#b8f78e] px-2 py-0.5 text-[10.5px] font-bold text-[#022228] tabular-nums shrink-0">
-                  +{snapshot.bar2Left.deltaPct}%
-                </span>
+                <DeltaPill delta={snapshot.bar2Left.deltaPct} />
               </div>
 
               <div className="px-4 py-3 flex items-center justify-between gap-2">
@@ -440,6 +433,7 @@ export function SocialPlatformView({
                   <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-white/65">
                     <MousePointerClick className="w-3.5 h-3.5 text-[#2ae9c9] shrink-0" />
                     {snapshot.bar2Right.label}
+                    <InfoHint metric="platform.followers" label={`About ${snapshot.bar2Right.label}`} />
                   </span>
                   <div className="mt-1 flex flex-wrap items-baseline gap-1.5">
                     <strong className="text-[19px] font-bold text-white leading-none tabular-nums">
@@ -458,8 +452,9 @@ export function SocialPlatformView({
           <div className="@container rounded-[22px] border border-[#294f5d]/35 bg-[#09232d] p-5 sm:p-6 flex flex-col justify-between shadow-[var(--exec-dark-card-shadow)]">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h3 className="text-[16px] sm:text-[17px] font-semibold text-white leading-tight">
+                <h3 className="inline-flex items-center gap-1.5 text-[16px] sm:text-[17px] font-semibold text-white leading-tight">
                   {snapshot.donut.title}
+                  <InfoHint metric="platform.mix" label={`About ${snapshot.donut.title}`} />
                 </h3>
                 <p className="text-[12px] text-white/55 mt-0.5">
                   {snapshot.donut.subtitle}
@@ -573,15 +568,16 @@ export function SocialPlatformView({
           <div>
             <div className="flex items-center justify-between gap-2 mb-3.5">
               <div>
-                <h3 className="text-[15px] font-bold text-[#09232d]">
+                <h3 className="inline-flex items-center gap-1.5 text-[15px] font-bold text-[#09232d]">
                   {snapshot.funnel.title}
+                  <InfoHint metric="platform.funnel" label={`About ${snapshot.funnel.title}`} />
                 </h3>
                 <p className="text-[11px] text-[#475569] mt-0.5">
                   {snapshot.funnel.subtitle}
                 </p>
               </div>
-              <span className="rounded-full bg-[#09232d] px-2.5 py-0.5 text-[10px] font-bold text-[#2ae9c9] shrink-0">
-                API
+              <span className="rounded-full bg-[#09232d] px-2.5 py-0.5 text-[10px] font-bold text-[#2ae9c9] shrink-0 whitespace-nowrap">
+                {snapshot.meta.syncedLabel}
               </span>
             </div>
 
@@ -635,8 +631,9 @@ export function SocialPlatformView({
           <div className="flex flex-col">
             <div className="flex items-center justify-between gap-2 mb-3">
               <div>
-                <h3 className="text-[15px] font-bold text-[#09232d]">
+                <h3 className="inline-flex items-center gap-1.5 text-[15px] font-bold text-[#09232d]">
                   {snapshot.topPosts.title}
+                  <InfoHint metric="platform.posts" label={`About ${snapshot.topPosts.title}`} />
                 </h3>
                 <p className="text-[11px] text-[#475569]">
                   {snapshot.topPosts.subtitle}
@@ -648,6 +645,11 @@ export function SocialPlatformView({
             </div>
 
             <div className="space-y-2">
+              {snapshot.topPosts.items.length === 0 && (
+                <p className="rounded-2xl bg-[#f4f7f8] px-3.5 py-3 text-[11.5px] text-[#64748b]">
+                  No visits from {snapshot.platformName} in this period.
+                </p>
+              )}
               {snapshot.topPosts.items.map((post) => (
                 <div
                   key={post.id}
@@ -682,8 +684,9 @@ export function SocialPlatformView({
         data-testid="platform-telemetry-table"
       >
         <div className="mb-4">
-          <h3 className="text-[16px] sm:text-[17px] font-bold text-[#09232d]">
+          <h3 className="inline-flex items-center gap-1.5 text-[16px] sm:text-[17px] font-bold text-[#09232d]">
             {snapshot.table.title}
+            <InfoHint metric="platform.table" label={`About ${snapshot.table.title}`} />
           </h3>
           <p className="text-[12px] text-[#475569] mt-0.5">
             {snapshot.table.subtitle}
@@ -705,6 +708,13 @@ export function SocialPlatformView({
               </tr>
             </thead>
             <tbody className="divide-y divide-[#09232d]/[0.06]">
+              {snapshot.table.rows.length === 0 && (
+                <tr>
+                  <td colSpan={9} className="py-6 px-3 text-center text-[12px] text-[#64748b]">
+                    No visits from {snapshot.platformName} in this period.
+                  </td>
+                </tr>
+              )}
               {snapshot.table.rows.map((row) => (
                 <tr key={row.id} className="hover:bg-[#f4f7f8] transition-colors">
                   <td className="py-3.5 px-3 font-bold text-[#09232d]">
@@ -742,6 +752,9 @@ export function SocialPlatformView({
           </table>
         </div>
       </div>
+        </>
+      )}
     </div>
+    </MetricDefinitionsContext.Provider>
   );
 }
