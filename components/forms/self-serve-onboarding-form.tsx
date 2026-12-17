@@ -136,7 +136,7 @@ export default function SelfServeOnboardingForm() {
     },
     onSuccess: () => {
       toast.success("Workspace saved.");
-      router.push("/sales-engine");
+      router.push("/dashboard");
     },
     onError: (error) => {
       const err = error as SalesEngineAuthError;

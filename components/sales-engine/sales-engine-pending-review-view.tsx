@@ -317,7 +317,7 @@ export function SalesEnginePendingReviewView() {
                 className="inline-flex items-center gap-1.5 transition-colors hover:text-[#09232d]"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
-                <span>Sales Engine</span>
+                <span>Smart Leads</span>
               </Link>
               <span>/</span>
               <span className="font-semibold text-[#09232d]">Pending Review</span>
@@ -511,7 +511,7 @@ export function SalesEnginePendingReviewView() {
               </h3>
               <p className="mt-1.5 text-xs leading-relaxed text-slate-500">
                 {leads.length === 0
-                  ? "All prospective leads for this ICP have been qualified and saved into CRM, or no discovery runs have completed yet. Return to Sales Engine to discover fresh prospects."
+                  ? "All prospective leads for this ICP have been qualified and saved into CRM, or no discovery runs have completed yet. Return to Smart Leads to discover fresh prospects."
                   : "No prospective leads match your current search query or filter criteria. Try clearing the filter or adjusting your search term."}
               </p>
             </div>
@@ -532,7 +532,7 @@ export function SalesEnginePendingReviewView() {
                 href="/sales-engine"
                 className="rounded-xl bg-[#09232d] px-4 py-2 text-xs font-semibold text-white shadow-sm transition-all hover:bg-[#0c2e3b]"
               >
-                Return to Sales Engine
+                Return to Smart Leads
               </Link>
               <Link
                 href="/crm?source=sales_engine"

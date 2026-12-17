@@ -1,5 +1,3 @@
-import { isMarketingAuth } from "@/lib/config/auth-provider";
-
 /**
  * "Take me back where I was": the app remembers the last page a signed-in user
  * visited, so after logging out, or losing the session, they return to it when
@@ -13,7 +11,7 @@ import { isMarketingAuth } from "@/lib/config/auth-provider";
 export const RETURN_TO_COOKIE = "p23_return_to";
 
 /** Where people land after signing in when there is nowhere to return to. */
-export const DEFAULT_APP_PATH = isMarketingAuth ? "/dashboard" : "/sales-engine";
+export const DEFAULT_APP_PATH = "/dashboard";
 
 const THIRTY_DAYS_IN_SECONDS = 60 * 60 * 24 * 30;
 const MAX_PATH_LENGTH = 512;
@@ -89,7 +87,9 @@ export function resolvePostLoginPath(userId: string | number, next?: string | nu
   if (explicit) return explicit;
 
   const stored = readStored();
-  if (stored && stored.user === String(userId)) return stored.path;
+  if (stored && stored.user === String(userId) && stored.path !== "/sales-engine") {
+    return stored.path;
+  }
 
   return DEFAULT_APP_PATH;
 }

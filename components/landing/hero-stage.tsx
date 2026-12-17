@@ -15,7 +15,7 @@ export function HeroStage() {
               Write who you sell to.
             </h1>
             <p className="se-lede se-rise se-rise-2">
-              Sales Engine looks for companies in that territory, keeps the ones that fit the profile, and leaves a note you can send.
+              P23 Africa OS looks for companies in that territory, keeps the ones that fit the profile, and leaves a note you can send.
             </p>
             <form className="se-start se-rise se-rise-3" action="/register" method="get">
               <label className="sr-only" htmlFor="profile-seed">

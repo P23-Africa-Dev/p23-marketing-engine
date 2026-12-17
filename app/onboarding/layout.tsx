@@ -26,10 +26,19 @@ export default function OnboardingLayout({
 
       {/* Desktop sidebar */}
       <div className="relative lg:max-w-[523px] md:w-[45%] lg:w-[40%] shrink-0 hidden md:flex flex-col md:px-10 lg:px-[101px] md:pt-[100px] lg:pt-[132px]">
-        <Link href="/" className="flex items-center gap-2.5 mb-2">
-          <Image src="/dashboard-design/84470.svg" alt="Sales Engine" width={32} height={32} />
-          <span className="text-3xl font-normal text-white font-sans">
-            Sales<i>Engine</i>
+        <Link href="/" className="flex items-center gap-3 mb-2">
+          <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[#081e24] border border-[#2ae9c9]/25 p-1.5 shadow-md">
+            <Image
+              src="/brand/p23-africa-logo.png"
+              alt="P23 Africa OS"
+              width={32}
+              height={16}
+              unoptimized
+              className="w-full h-auto object-contain"
+            />
+          </span>
+          <span className="text-2xl font-bold tracking-tight text-white font-sans">
+            P23 Africa <span className="text-[#2ae9c9]">OS</span>
           </span>
         </Link>
         <p className="text-white text-[14px] lg:text-[15px] leading-[18px] lg:leading-[16px] max-w-[240px]">

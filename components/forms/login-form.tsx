@@ -230,14 +230,14 @@ export default function LoginForm() {
         <div className="flex flex-col">
           <label
             htmlFor="terms"
-            className="text-[13px] md:text-sm text-[#A9AAAB] leading-5.5 cursor-pointer"
+            className="text-[12.5px] text-[#475569] leading-5 cursor-pointer"
           >
-            By using Sales Engine, you agree to our{" "}
+            By signing in to P23 Africa OS, you agree to our{" "}
             <Link
               href="/files/Factory23 Terms of Service.pdf"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-[#6FA8A6] font-bold underline decoration-[#6FA8A6] underline-offset-2 hover:text-[#5e9795] transition-colors"
+              className="text-[#0f766e] font-semibold underline decoration-[#0f766e]/50 underline-offset-2 hover:text-[#09232d] transition-colors"
             >
               Terms &amp; Conditions
             </Link>{" "}
@@ -246,7 +246,7 @@ export default function LoginForm() {
               href="/files/Factory23 Privacy Policy.pdf"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-[#6FA8A6] font-bold underline decoration-[#6FA8A6] underline-offset-2 hover:text-[#5e9795] transition-colors"
+              className="text-[#0f766e] font-semibold underline decoration-[#0f766e]/50 underline-offset-2 hover:text-[#09232d] transition-colors"
             >
               Privacy Policy
             </Link>
@@ -260,8 +260,8 @@ export default function LoginForm() {
         </div>
       </div>
 
-      <p className="mb-6 text-xs leading-5 text-[#616263]">
-        Factory23 members with Sales Engine access can sign in with the same email and password.
+      <p className="mb-5 text-[12px] leading-5 text-[#64748b]">
+        Use your existing P23 Africa workspace email and password to sign in.
       </p>
 
       <div className="mb-6">
@@ -269,7 +269,7 @@ export default function LoginForm() {
         <Input
           id="auth-email"
           type="email"
-          placeholder="Email"
+          placeholder="you@p23africa.com"
           {...register("email")}
         />
         {errors.email && (
@@ -284,7 +284,7 @@ export default function LoginForm() {
         <Input
           id="auth-password"
           type={showPassword ? "text" : "password"}
-          placeholder="Password"
+          placeholder="Enter your password"
           className="w-full pr-12"
           {...register("password")}
         />
@@ -397,13 +397,13 @@ export default function LoginForm() {
       </div>
 
       {canJoin && (
-        <p className="mb-4 rounded-xl border border-[#143028]/15 bg-[#f7f8f4] px-4 py-3 text-sm leading-5 text-[#143028]">
-          {joinPreview?.organization} already uses Sales Engine. Continue with Factory23 to review this account before joining.
+        <p className="mb-4 rounded-xl border border-[#09232d]/15 bg-[#f4f7f8] px-4 py-3 text-xs leading-5 text-[#09232d]">
+          {joinPreview?.organization} already uses P23 Africa OS. Continue with your workspace to review this account before joining.
         </p>
       )}
 
       <Button type="submit" disabled={!isFilled || loading}>
-        {loading ? "Logging in…" : canJoin ? "Continue with Factory23" : "Log In"}
+        {loading ? "Signing in…" : canJoin ? "Continue with Workspace" : "Sign In"}
       </Button>
 
       <Factory23ContinueDialog

@@ -58,7 +58,7 @@ export default function InternalOnboardingClient() {
         active_company: null,
       });
       toast.success("Welcome to the workspace.");
-      router.push(isMarketingAuth ? resolvePostLoginPath(session.user.id, null) : "/sales-engine");
+      router.push(resolvePostLoginPath(session.user.id, null));
     },
     onError: (error) => {
       toast.error(error instanceof SalesEngineAuthError ? error.message : "Could not accept the invitation.");

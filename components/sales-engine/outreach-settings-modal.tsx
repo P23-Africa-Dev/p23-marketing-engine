@@ -744,7 +744,7 @@ export function OutreachSettingsModal({ open, onClose }: OutreachSettingsModalPr
                   <section className="rounded-[16px] border border-[#ececec] p-4">
                     <p className="text-[13px] font-semibold">Need help?</p>
                     <p className="mt-1 text-[10px] leading-[14px] text-[#616263]">
-                      Ask Sales Engine support to finish DNS or inbox setup for you.
+                      Ask P23 Africa support to finish DNS or inbox setup for you.
                     </p>
                     {senderSettings?.support_request ? (
                       <p className="mt-3 text-[11px] font-medium text-[#087652]">
@@ -782,7 +782,7 @@ export function OutreachSettingsModal({ open, onClose }: OutreachSettingsModalPr
                           }
                           className="h-9 w-full rounded-[10px] border border-[#e8e8e8] bg-white text-[11px] font-semibold text-[#09232d]"
                         >
-                          Ask Sales Engine support
+                          Ask P23 Africa support
                         </button>
                       </div>
                     )}

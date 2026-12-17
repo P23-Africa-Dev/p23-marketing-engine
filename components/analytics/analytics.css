@@ -1,15 +1,102 @@
 /* ==========================================================================
-   Email Automation Analytics & Reports — Split-Canvas Design System Support
-   Mirrors the Executive Dashboard's dark #09232d hero band, #f8f8f8 canvas,
-   elevated #09232d telemetry cards, and crisp white right rail + report table.
+   Analytics & Platform Telemetry — Split-Canvas & Sub-Navigation Styles
+   Mirrors LegacySubNav's dark pill dock with bright #2ae9c9 active state.
    ========================================================================== */
 
 .an-page {
   font-size: 13px;
 }
 
-/* Ensure active toggle state remains crisp across light/dark contexts */
 .an-toggle-btn.is-active {
   background: #2ae9c9;
   color: #09232d;
+}
+
+/* Integrated dark-teal sub-navigation bar sitting atop the hero band */
+.an-subnav {
+  position: relative;
+  z-index: 20;
+  background: #081e24;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  padding-block: 10px;
+}
+
+.an-subnav-dock {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.an-subnav-dock::-webkit-scrollbar {
+  display: none;
+}
+
+.an-subnav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  flex: 1 0 auto;
+  white-space: nowrap;
+  color: rgba(255, 255, 255, 0.74);
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 9999px;
+  padding: 8px 14px;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.an-subnav-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+}
+
+.an-subnav-btn[aria-selected="true"] {
+  background: #2ae9c9;
+  color: #022228;
+  font-weight: 700;
+  box-shadow: 0 4px 14px -2px rgba(42, 233, 201, 0.4);
+}
+
+.an-subnav-select-wrap {
+  display: none;
+}
+
+@media (max-width: 639px) {
+  .an-subnav-dock {
+    display: none;
+  }
+  .an-subnav-select-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.09);
+    border: 1px solid rgba(42, 233, 201, 0.3);
+    padding: 0 14px;
+  }
+  .an-subnav-select {
+    width: 100%;
+    background: transparent;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 600;
+    padding-block: 10px;
+    outline: none;
+    cursor: pointer;
+  }
+  .an-subnav-select option {
+    background: #09232d;
+    color: #ffffff;
+  }
 }

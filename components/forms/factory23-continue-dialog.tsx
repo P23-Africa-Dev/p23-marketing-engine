@@ -64,7 +64,7 @@ export default function Factory23ContinueDialog({
           Continue with Factory23
         </h2>
         <p className="mt-2 text-sm leading-5 text-[#616263]">
-          Sales Engine will use this Factory23 account to create your access. Review the record before you continue.
+          P23 Africa OS will use this workspace account to create your access. Review the record before you continue.
         </p>
 
         <div className="mt-5 flex items-center gap-3 rounded-2xl border border-[#143028]/10 bg-[#f7f8f4] px-4 py-3">
@@ -78,7 +78,7 @@ export default function Factory23ContinueDialog({
         </div>
 
         <div className="mt-4">
-          <p className="text-xs font-semibold text-[#143028]">Sales Engine will use</p>
+          <p className="text-xs font-semibold text-[#143028]">P23 Africa OS will use</p>
           <ul className="mt-2 space-y-2 text-sm text-[#34373C]">
             <li className="flex justify-between gap-4 border-b border-[#143028]/10 pb-2">
               <span className="text-[#616263]">Name</span>

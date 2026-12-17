@@ -21,6 +21,7 @@ import {
   Download,
   Globe,
   GraduationCap,
+  LayoutGrid,
   Link2,
   MousePointerClick,
   Share2,
@@ -34,7 +35,21 @@ import {
   type AnalyticsChannel,
   type AnalyticsDateRange,
 } from "@/lib/api/contracts/channel-analytics";
+import type { SocialPlatformSlug } from "@/lib/api/contracts/social-platform-analytics";
+import { SocialPlatformView } from "./social-platform-view";
 import "./analytics.css";
+
+type AnalyticsSection = "overview" | SocialPlatformSlug;
+
+const SUBNAV_SECTIONS: Array<{ key: AnalyticsSection; label: string }> = [
+  { key: "overview", label: "Overview" },
+  { key: "linkedin", label: "LinkedIn" },
+  { key: "x", label: "X (Twitter)" },
+  { key: "instagram", label: "Instagram" },
+  { key: "youtube", label: "YouTube" },
+  { key: "tiktok", label: "TikTok" },
+  { key: "facebook", label: "Facebook" },
+];
 
 const FUNNEL_THEMES = [
   {
@@ -186,6 +201,7 @@ function GroupBrandIcon({ group }: { group: string }) {
 export function AnalyticsView() {
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
+  const [activeSection, setActiveSection] = useState<AnalyticsSection>("overview");
   const [channel, setChannel] = useState<AnalyticsChannel>("website");
   const [dateRange, setDateRange] = useState<AnalyticsDateRange>("30d");
   const [barMetricMode, setBarMetricMode] = useState<"primary" | "rate">(
@@ -211,9 +227,12 @@ export function AnalyticsView() {
     [channel, dateRange, pulseByChannel]
   );
 
-  // Reset group filter & donut hover cleanly when switching channels
+  // Reset group filter, active social sub-section & donut hover cleanly when switching channels
   function handleSwitchChannel(next: AnalyticsChannel) {
     setChannel(next);
+    if (next === "website") {
+      setActiveSection("overview");
+    }
     setBarMetricMode("primary");
     setHoveredDonutId(null);
     setGroupFilter(next === "website" ? "All Engines" : "All Platforms");
@@ -305,30 +324,92 @@ export function AnalyticsView() {
 
   return (
     <div
-      className="se-workspace exec-dashboard-canvas relative min-h-[calc(100vh-76px)] overflow-x-clip px-4 sm:px-6 lg:px-10 pt-5 pb-12"
+      className="flex flex-col min-h-[calc(100vh-76px)]"
       data-testid="analytics-workspace"
     >
-      {/* Top dark hero band matching Executive Dashboard split canvas (#09232d top / #f8f8f8 bottom) */}
-      <div
-        aria-hidden="true"
-        className="exec-dashboard-hero-band pointer-events-none absolute inset-x-0 top-0 h-[296px] sm:h-[276px] xl:h-[258px] z-0"
-      />
+      {/* Legacy-style Sub-Navigation Dock: Only shown when on Social media channel */}
+      {channel === "social" && (
+        <nav aria-label="Social media platforms" className="an-subnav" data-testid="analytics-social-subnav">
+          <div className="mx-auto max-w-[1360px] px-4 sm:px-6 lg:px-10">
+            {/* Mobile Section Select */}
+            <div className="an-subnav-select-wrap">
+              <LayoutGrid size={15} className="text-[#2ae9c9] shrink-0" aria-hidden />
+              <select
+                aria-label="Social media platform"
+                className="an-subnav-select"
+                value={activeSection}
+                onChange={(e) => setActiveSection(e.target.value as AnalyticsSection)}
+              >
+                {SUBNAV_SECTIONS.map((sec) => (
+                  <option key={sec.key} value={sec.key}>
+                    {sec.label}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-      <div
-        className="an-page relative z-10 mx-auto max-w-[1360px] flex flex-col gap-5"
-        data-testid="analytics-view"
-      >
-        {/* Toast Notification */}
-        {toastMessage && (
-          <div
-            role="status"
-            data-testid="analytics-toast"
-            className="fixed bottom-6 right-6 z-[80] flex items-center gap-2.5 px-4 py-3 rounded-full shadow-2xl text-xs font-semibold bg-[#09232d] text-white border border-[#2ae9c9]/40"
-          >
-            <CheckCircle2 className="w-4 h-4 text-[#2ae9c9] shrink-0" />
-            <span>{toastMessage}</span>
+            {/* Desktop Pill Dock */}
+            <div className="an-subnav-dock" role="tablist" aria-label="Social media platform views">
+              {SUBNAV_SECTIONS.map((sec) => {
+                const isSelected = activeSection === sec.key;
+                return (
+                  <button
+                    key={sec.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    data-testid={`analytics-subnav-${sec.key}`}
+                    onClick={() => setActiveSection(sec.key)}
+                    className="an-subnav-btn"
+                  >
+                    {sec.key === "overview" ? (
+                      <LayoutGrid size={14} strokeWidth={isSelected ? 2.2 : 1.75} className="shrink-0" />
+                    ) : (
+                      <GroupBrandIcon group={sec.label} />
+                    )}
+                    <span>{sec.label}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
-        )}
+        </nav>
+      )}
+
+      <div className="se-workspace exec-dashboard-canvas relative flex-1 overflow-x-clip px-4 sm:px-6 lg:px-10 pt-5 pb-12">
+        {/* Top dark hero band matching Executive Dashboard split canvas (#09232d top / #f8f8f8 bottom) */}
+        <div
+          aria-hidden="true"
+          className="exec-dashboard-hero-band pointer-events-none absolute inset-x-0 top-0 h-[296px] sm:h-[276px] xl:h-[258px] z-0"
+        />
+
+        <div
+          className="an-page relative z-10 mx-auto max-w-[1360px] flex flex-col gap-5"
+          data-testid="analytics-view"
+        >
+          {/* Toast Notification */}
+          {toastMessage && (
+            <div
+              role="status"
+              data-testid="analytics-toast"
+              className="fixed bottom-6 right-6 z-[80] flex items-center gap-2.5 px-4 py-3 rounded-full shadow-2xl text-xs font-semibold bg-[#09232d] text-white border border-[#2ae9c9]/40"
+            >
+              <CheckCircle2 className="w-4 h-4 text-[#2ae9c9] shrink-0" />
+              <span>{toastMessage}</span>
+            </div>
+          )}
+
+          {channel === "social" && activeSection !== "overview" ? (
+            <SocialPlatformView
+              platform={activeSection}
+              dateRange={dateRange}
+              mounted={mounted}
+              onDateRangeChange={setDateRange}
+              onSwitchToWebsite={() => handleSwitchChannel("website")}
+              onToast={showToast}
+            />
+          ) : (
+            <>
 
         {/* Top-Right Action Pills Bar (in dark hero band, directly above right rail) */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-end gap-2.5">
@@ -577,7 +658,7 @@ export function AnalyticsView() {
             {/* Hero KPI Card (overlapping dark/light boundary) */}
             <div
               data-testid="kpi-channel-hero"
-              className="relative overflow-hidden rounded-[22px] p-6 flex flex-col justify-between min-h-[228px] text-[#022228] shadow-[0_18px_38px_-10px_rgba(9,35,45,0.34),0_6px_16px_-4px_rgba(9,35,45,0.18),inset_0_1px_0_rgba(255,255,255,0.4)]"
+              className="exec-hero-card-shadow relative overflow-hidden rounded-[22px] p-6 flex flex-col justify-between min-h-[228px] text-[#022228]"
               style={{
                 background:
                   "linear-gradient(135deg, #2ae9c9 0%, #6ef3b8 54%, #c4f88c 100%)",
@@ -1056,6 +1137,9 @@ export function AnalyticsView() {
               </tbody>
             </table>
           </div>
+        </div>
+            </>
+          )}
         </div>
       </div>
     </div>

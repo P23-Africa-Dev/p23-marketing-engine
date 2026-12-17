@@ -982,7 +982,7 @@ export function CustomersView() {
           <section
             data-testid="kpi-total-customers"
             aria-label="Customer portfolio overview"
-            className="relative overflow-hidden rounded-[22px] p-5 sm:p-6 flex flex-col justify-between min-h-[212px] text-[#022228] shadow-[0_18px_38px_-10px_rgba(9,35,45,0.34),0_6px_16px_-4px_rgba(9,35,45,0.18),inset_0_1px_0_rgba(255,255,255,0.4)]"
+            className="exec-hero-card-shadow relative overflow-hidden rounded-[22px] p-5 sm:p-6 flex flex-col justify-between min-h-[212px] text-[#022228]"
             style={{
               background:
                 "linear-gradient(135deg, #2ae9c9 0%, #6ef3b8 54%, #c4f88c 100%)",

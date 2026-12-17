@@ -211,7 +211,7 @@ export default function WorkspaceSettings({ focusSection }: { focusSection?: Wor
         <aside className="hidden lg:block">
           <nav
             aria-label="Settings sections"
-            className="sticky top-24 flex flex-col gap-5 rounded-2xl border border-black/5 bg-white p-3 shadow-sm"
+            className="exec-light-card-shadow sticky top-24 flex flex-col gap-5 rounded-2xl border border-black/5 bg-white p-3"
           >
             {groups.map((group) => (
               <div key={group.id} className="flex flex-col gap-0.5">

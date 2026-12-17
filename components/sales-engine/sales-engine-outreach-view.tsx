@@ -267,7 +267,7 @@ export function SalesEngineOutreachView() {
         <nav className="oa-breadcrumb" aria-label="Breadcrumb">
           <Link href="/sales-engine" className="group">
             <ArrowLeft size={13} className="transition-transform group-hover:-translate-x-0.5" />
-            <span>Sales Engine</span>
+            <span>Smart Leads</span>
           </Link>
           <span aria-hidden="true">/</span>
           <strong>All Outreach</strong>
@@ -504,7 +504,7 @@ export function SalesEngineOutreachView() {
             <p>
               {hasActiveFilters
                 ? "No records found matching your active filters. Try searching for another prospect or clearing the active filters."
-                : "You haven't generated any outreach drafts yet. Navigate to Sales Engine to start discovering prospects and generating customized messaging."}
+                : "You haven't generated any outreach drafts yet. Navigate to Smart Leads to start discovering prospects and generating customized messaging."}
             </p>
             {hasActiveFilters ? (
               <button type="button" onClick={clearFilters} className="oa-mint-btn">
@@ -512,7 +512,7 @@ export function SalesEngineOutreachView() {
               </button>
             ) : (
               <Link href="/sales-engine" className="oa-mint-btn">
-                <span>Go to Sales Engine</span>
+                <span>Go to Smart Leads</span>
                 <ArrowLeft size={13} className="rotate-180" />
               </Link>
             )}

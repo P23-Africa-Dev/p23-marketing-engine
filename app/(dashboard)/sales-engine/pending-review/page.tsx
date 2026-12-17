@@ -2,8 +2,8 @@ import { Suspense } from "react";
 import { SalesEnginePendingReviewView } from "@/components/sales-engine/sales-engine-pending-review-view";
 
 export const metadata = {
-  title: "Pending Review Leads | Sales Engine",
-  description: "Review and qualify prospective leads discovered by Sales Engine before adding them to your CRM pipeline.",
+  title: "Pending Review Leads | P23 Africa OS",
+  description: "Review and qualify prospective leads discovered by P23 Africa OS before adding them to your CRM pipeline.",
 };
 
 export default function SalesEnginePendingReviewPage() {
