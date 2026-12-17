@@ -1,9 +1,16 @@
 "use client";
 
+import { isMatch } from "date-fns";
 import { useCallback, useMemo } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 export type CrmUrlFilters = {
+  pipeline?: string;
+  creator?: string;
+  industry?: string;
+  from?: string;
+  to?: string;
+  preset?: string;
   search: string;
   stage: string;
   source: string;
@@ -24,8 +31,18 @@ export function useCrmUrlFilters() {
   const searchParams = useSearchParams();
 
   const filters = useMemo<CrmUrlFilters>(() => {
+    const calendarDay = (key: string) => {
+      const day = searchParams.get(key) ?? "";
+      return /^\d{4}-\d{2}-\d{2}$/.test(day) && isMatch(day, "yyyy-MM-dd") ? day : "";
+    };
     const rawPage = Number(searchParams.get("page") ?? "1");
     return {
+      pipeline: searchParams.get("pipeline") ?? "",
+      creator: searchParams.get("creator") ?? "",
+      industry: searchParams.get("industry") ?? "",
+      from: calendarDay("from"),
+      to: calendarDay("to"),
+      preset: searchParams.get("preset") ?? "",
       search: searchParams.get("search") ?? "",
       stage: searchParams.get("stage") ?? "all",
       source: searchParams.get("source") ?? "all",
@@ -34,7 +51,7 @@ export function useCrmUrlFilters() {
       priority: searchParams.get("priority") ?? "all",
       hot: searchParams.get("hot") === "1",
       added: searchParams.get("added") ?? "all",
-      sortBy: searchParams.get("sortBy") ?? "recent",
+      sortBy: searchParams.get("sortBy") ?? "newest",
       page: Number.isFinite(rawPage) && rawPage > 0 ? rawPage : 1,
       leadId: searchParams.get("leadId"),
     };
@@ -44,7 +61,7 @@ export function useCrmUrlFilters() {
     (patch: Partial<Record<string, string | number | null | undefined>>, resetPage = false) => {
       const next = new URLSearchParams(searchParams.toString());
       for (const [key, value] of Object.entries(patch)) {
-        if (value === undefined || value === null || value === "" || value === "all") {
+        if (value === undefined || value === null || value === "" || (value === "all" && key !== "pipeline")) {
           next.delete(key);
         } else {
           next.set(key, String(value));

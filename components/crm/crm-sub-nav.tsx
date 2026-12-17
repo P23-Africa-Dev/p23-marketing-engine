@@ -1,20 +1,10 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useQueryClient } from "@tanstack/react-query";
-import { BarChart3, Database, KanbanSquare, ListFilter, MessageCircle, RotateCcw, Zap } from "lucide-react";
-import { toast } from "sonner";
+import { usePathname, useSearchParams } from "next/navigation";
+import { BarChart3, KanbanSquare, ListFilter, MessageCircle, Zap } from "lucide-react";
 import { useCrmAutomationDashboard } from "@/hooks/use-crm-automation";
 import { useWhatsAppStatus } from "@/hooks/use-whatsapp";
-import { queryKeys } from "@/lib/query-keys";
-import {
-  isCrmFallbackActive,
-  resetCrmDummyStore,
-  subscribeCrmFallback,
-} from "@/lib/crm/dummy-store";
-
 const CRM_NAV_ITEMS = [
   { href: "/crm", label: "Pipeline", icon: KanbanSquare, exact: true },
   { href: "/crm/leads", label: "All Leads", icon: ListFilter, exact: false },
@@ -24,26 +14,15 @@ const CRM_NAV_ITEMS = [
 ];
 
 export function CrmSubNav() {
+  const params = new URLSearchParams(useSearchParams().toString());
+  for (const key of ["leadId", "tab", "page"]) params.delete(key);
   const rawPathname = usePathname();
   const pathname = rawPathname.replace(/^\/m(?=\/|$)/, "") || "/";
-  const queryClient = useQueryClient();
   const { data: automation } = useCrmAutomationDashboard();
   const { data: whatsapp } = useWhatsAppStatus({ poll: true });
   const whatsappUnread = whatsapp?.unread ?? 0;
-  const isFallback = useSyncExternalStore(
-    subscribeCrmFallback,
-    isCrmFallbackActive,
-    () => false,
-  );
-
   const alertCount =
     (automation?.counts.overdue_reminders ?? 0) + (automation?.counts.hot_leads ?? 0);
-
-  function handleResetDemoData() {
-    resetCrmDummyStore();
-    void queryClient.invalidateQueries({ queryKey: queryKeys.crm.all });
-    toast.success("CRM preview data reset to initial state");
-  }
 
   return (
     <div className="w-full bg-[linear-gradient(0deg,#103f4c_0%,#17586a_100%)] border-b border-[#294f5d]/40">
@@ -58,7 +37,7 @@ export function CrmSubNav() {
             return (
               <Link
                 key={item.href}
-                href={item.href}
+                href={params.size && ["/crm", "/crm/leads"].includes(pathname) && ["/crm", "/crm/leads"].includes(item.href) ? item.href + "?" + params : item.href}
                 className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-[12px] font-semibold transition-all whitespace-nowrap ${
                   isActive
                     ? "se-primary"

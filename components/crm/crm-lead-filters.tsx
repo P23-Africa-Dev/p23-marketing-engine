@@ -84,7 +84,9 @@ export function CrmLeadFilters({
   onClear,
   leading,
   trailing,
+  compact = false,
 }: {
+  compact?: boolean;
   filters: CrmUrlFilters;
   assignees: CrmAssignee[];
   onChange: (patch: Record<string, string | null>) => void;
@@ -119,14 +121,14 @@ export function CrmLeadFilters({
         searchPlaceholder="Search sources..."
         className={selectClass}
       />
-      <SearchableSelect
+      {!compact && <SearchableSelect
         value={filters.ownerId}
         onChange={(val) => onChange({ ownerId: val })}
         options={teamOptions}
         searchPlaceholder="Search team members..."
         leftIcon={<Users size={13} className="text-gray-400" />}
         className={selectClass}
-      />
+      />}
       <SearchableSelect
         value={filters.engine}
         onChange={(val) => onChange({ engine: val })}
@@ -139,12 +141,12 @@ export function CrmLeadFilters({
         options={[{ value: "all", label: "Any priority" }, ...PRIORITY_OPTIONS]}
         className={selectClass}
       />
-      <SearchableSelect
+      {!compact && <SearchableSelect
         value={filters.added}
         onChange={(val) => onChange({ added: val })}
         options={[{ value: "all", label: "Added any time" }, ...ADDED_OPTIONS.map(({ value, label }) => ({ value, label: `Added · ${label}` }))]}
         className={selectClass}
-      />
+      />}
       <button
         type="button"
         aria-pressed={filters.hot}

@@ -30,7 +30,7 @@ describe("CrmFilterBar", () => {
     expect(screen.getByText("Enterprise Deals")).toBeTruthy();
   });
 
-  it("displays All Pipelines when selectedPipelineId is null", () => {
+  it("displays Choose a pipeline when selectedPipelineId is null", () => {
     render(
       <CrmFilterBar
         pipelines={pipelines}
@@ -43,10 +43,10 @@ describe("CrmFilterBar", () => {
       />
     );
 
-    expect(screen.getByText("All Pipelines")).toBeTruthy();
+    expect(screen.getByText("Choose a pipeline")).toBeTruthy();
   });
 
-  it("calls onClear when clear button is clicked", () => {
+  it("calls onClear when reset button is clicked", () => {
     const onClear = vi.fn();
 
     render(
@@ -61,7 +61,7 @@ describe("CrmFilterBar", () => {
       />
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /clear/i }));
+    fireEvent.click(screen.getByRole("button", { name: /reset/i }));
     expect(onClear).toHaveBeenCalledTimes(1);
   });
 });

@@ -126,7 +126,28 @@ export type PaginationData = {
     last_page?: number;
 };
 
+export const LEAD_LIST_SORTS = [
+    { value: "newest", label: "Newest first" },
+    { value: "oldest", label: "Oldest first" },
+    { value: "recent_activity", label: "Recent activity" },
+    { value: "budget_desc", label: "Budget: high to low" },
+    { value: "budget_asc", label: "Budget: low to high" },
+    { value: "name_asc", label: "Name: A to Z" },
+    { value: "name_desc", label: "Name: Z to A" },
+    { value: "priority", label: "Priority: urgent first" },
+] as const;
+
+export type LeadListSort = (typeof LEAD_LIST_SORTS)[number]["value"];
+
+export function isLeadListSort(value: string | null | undefined): value is LeadListSort {
+    return LEAD_LIST_SORTS.some((option) => option.value === value);
+}
+
 export type ListLeadsParams = {
+    created_by_user_id?: string;
+    created_from?: string;
+    created_to?: string;
+    industry?: string;
     company_id?: number | string;
     status?: ApiLeadStatus;
     priority?: ApiLeadPriority;
@@ -150,7 +171,7 @@ export type ListLeadsParams = {
 /** The filters shared by the board, the list and the stats. */
 export type CrmLeadFilterParams = Pick<
     ListLeadsParams,
-    "company_id" | "search" | "source" | "assigned_to_user_id" | "priority" | "engine" | "hot" | "acquired_from"
+    "created_by_user_id" | "created_from" | "created_to" | "industry" | "pipeline_id" | "status" | "sort" | "company_id" | "search" | "source" | "assigned_to_user_id" | "priority" | "engine" | "hot" | "acquired_from"
 >;
 
 export type CrmBoardStage = {
@@ -453,7 +474,7 @@ export type ImportLeadsPayload = {
     row_offset?: number;
 };
 
-export type ExportLeadsParams = {
+export type ExportLeadsParams = CrmLeadFilterParams & {
     company_id: number | string;
     format?: "csv" | "xlsx";
     search?: string;
@@ -492,6 +513,8 @@ export type CrmDailyTrendPoint = {
 };
 
 export type CrmLeadsAnalytics = {
+    team_total?: number;
+    top_creator?: { id: number; name: string; total: number; avatar_url: string | null } | null;
     total_leads: number;
     week_growth_percent: number;
     week_growth_direction: "up" | "down" | "flat";
@@ -505,6 +528,13 @@ export type CrmLeadsAnalyticsParams = Pick<ListLeadsParams, "pipeline_id" | "sta
 
 function filterQuery(params: CrmLeadFilterParams) {
     return {
+        created_by_user_id: params.created_by_user_id,
+        created_from: params.created_from,
+        created_to: params.created_to,
+        industry: params.industry,
+        pipeline_id: params.pipeline_id,
+        status: params.status,
+        sort: params.sort,
         source: params.source,
         search: params.search,
         assigned_to_user_id: params.assigned_to_user_id,
@@ -999,7 +1029,7 @@ export async function downloadCrmLeadsExport(
             value.forEach((id) => query.append("lead_ids[]", String(id)));
             return;
         }
-        query.set(key, String(value));
+        query.set(key, typeof value === "boolean" ? String(Number(value)) : String(value));
     });
 
     const orgId = getModulesOrgId();
@@ -1044,6 +1074,58 @@ export function getAgentUploadsOverview(
     return apiRequest<AgentUploadOverview>({
         method: "GET",
         path: withBase(basePath, `/crm/leads/agent-uploads-overview${query}`),
+        token,
+    });
+}
+
+export type CrmTrendPeriod = "week" | "month";
+
+export type CrmTrendPoint = {
+    /** YYYY-MM-DD */
+    date: string;
+    /** "Mon"..."Sun" for a week, the day number for a month. */
+    label: string;
+    value: number;
+    is_future: boolean;
+};
+
+/** New leads per day for one week (Mon to Sun) or one month. */
+export type CrmLeadsTrend = {
+    period: CrmTrendPeriod;
+    start: string;
+    end: string;
+    /** "17 to 23 Nov 2026" or "October 2026" */
+    label: string;
+    points: CrmTrendPoint[];
+    total: number;
+    highlight_date: string | null;
+    is_current: boolean;
+    has_next: boolean;
+    earliest_date: string | null;
+};
+
+/** Board filters for the trend chart; it sets its own dates. */
+export type CrmLeadsTrendParams = Omit<CrmLeadsAnalyticsParams, "created_from" | "created_to"> & {
+    period?: CrmTrendPeriod;
+    /** Any day in the wanted week/month, YYYY-MM-DD. */
+    date?: string;
+};
+
+export function getCrmLeadsTrend(
+    params: CrmLeadsTrendParams,
+    token: string,
+    basePath: ApiRoleBasePath = "/admin"
+): Promise<ApiEnvelope<CrmLeadsTrend>> {
+    const query = buildQuery({
+        company_id: params.company_id,
+        ...filterQuery(params),
+        period: params.period,
+        date: params.date,
+    });
+
+    return apiRequest<CrmLeadsTrend>({
+        method: "GET",
+        path: withBase(basePath, `/crm/leads/trend${query}`),
         token,
     });
 }

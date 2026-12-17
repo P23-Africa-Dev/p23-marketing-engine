@@ -78,5 +78,6 @@ export function invalidateCrmAfterMutation(
     void queryClient.invalidateQueries({ queryKey: ["crm", "analytics"] });
     // The CRM page's stat cards.
     void queryClient.invalidateQueries({ queryKey: ["crm", "leads-analytics"] });
+    void queryClient.invalidateQueries({ queryKey: ["crm", "leads-trend"] });
   }
 }

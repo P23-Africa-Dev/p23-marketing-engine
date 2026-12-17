@@ -441,6 +441,7 @@ Route::middleware(['auth:sanctum', 'active', 'role:admin|supervisor|staff', 'org
         Route::patch('/leads/bulk', 'bulkUpdate');
         Route::post('/leads/bulk-delete', 'bulkDestroy');
         Route::get('/leads/pipeline', 'pipeline');
+        Route::get('/leads/trend', 'trend');
         Route::get('/leads/board', 'board');
         Route::get('/leads/analytics', 'analytics');
         Route::get('/leads/agent-uploads-overview', 'uploads');

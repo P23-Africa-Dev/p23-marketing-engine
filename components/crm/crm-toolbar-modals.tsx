@@ -58,7 +58,7 @@ export function ModalShell({
   footer?: ReactNode;
 }) {
   return (
-    <div className="fixed inset-0 z-60 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-60 flex items-center justify-center p-4 text-slate-900">
       <button
         className="absolute inset-0 bg-black/40 backdrop-blur-[2px] transition-opacity"
         onClick={onClose}
@@ -141,16 +141,18 @@ export function PipelineManagerModal({
   selectedPipelineId,
   onSelectPipeline,
   onClose,
+  initialName = "",
   mode = "manage",
 }: BaseModalProps & {
   pipelines: CrmPipeline[];
   selectedPipelineId?: number | null;
   onSelectPipeline: (pipelineId: number) => void;
   /** `prefer` hides create/edit/delete and company-default controls (agent). */
+  initialName?: string;
   mode?: "manage" | "prefer";
 }) {
   const canManage = mode === "manage";
-  const [newPipelineName, setNewPipelineName] = useState("");
+  const [newPipelineName, setNewPipelineName] = useState(initialName);
   const [editing, setEditing] = useState<Record<number, string>>({});
   const [editingIds, setEditingIds] = useState<Set<number>>(new Set());
   const [pipelinePendingDelete, setPipelinePendingDelete] =
@@ -181,10 +183,11 @@ export function PipelineManagerModal({
   const saveNew = async () => {
     if (!newPipelineName.trim()) return;
     try {
-      await createPipeline.mutateAsync({
+      const result = await createPipeline.mutateAsync({
         company_id: companyId,
         name: newPipelineName.trim(),
       });
+      if (result.data.pipeline) onSelectPipeline(result.data.pipeline.id);
       setNewPipelineName("");
       toast.success("Pipeline created");
     } catch (err) {

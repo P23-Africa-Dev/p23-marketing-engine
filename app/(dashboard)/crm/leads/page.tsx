@@ -9,7 +9,6 @@ import {
   Flame,
   Pencil,
   Search,
-  SlidersHorizontal,
   Trash2,
   Users,
 } from "lucide-react";
@@ -18,27 +17,22 @@ import { useAuthStore } from "@/store/auth";
 import { useCrmUiStore } from "@/store/crm-ui";
 import { getActiveCompanyContext } from "@/lib/company-context";
 import {
-  useCrmAssignees,
   useDeleteLead,
   useLeadFields,
   useLeads,
   useUpdateLead,
 } from "@/hooks/use-crm";
-import { useCrmUrlFilters } from "@/hooks/use-crm-url-filters";
+import { CrmToolbar, MoreLeadFilters, useCrmToolbar } from "@/components/crm/crm-toolbar";
 import { useCrmPermissions } from "@/hooks/use-crm-permissions";
 import { invalidateCrmAfterMutation } from "@/lib/query-keys";
 import {
-  CRM_LEAD_STAGES,
+
   getSourceLabel,
   getStageMeta,
-  type CrmLeadStage,
+
 } from "@/lib/crm/stages";
 import { formatLeadBudgetDisplay, type LeadApiItem } from "@/lib/api/crm";
-import {
-  CrmLeadFilters,
-  countActiveFilters,
-  toLeadFilterParams,
-} from "@/components/crm/crm-lead-filters";
+
 import {
   formatCustomFieldValue,
   readCustomFields,
@@ -51,7 +45,7 @@ import { LeadPagination } from "@/components/crm/lead-pagination";
 import ConfirmDeleteModal from "@/components/ui/confirm-delete-modal";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
-import { SearchableSelect } from "@/components/ui/searchable-select";
+
 
 const subscribeNoop = () => () => {};
 
@@ -64,8 +58,8 @@ export default function AllLeadsPage() {
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
   const { apiCompanyId: companyId } = getActiveCompanyContext(user);
-  const { filters, updateParams, openLeadDrawer, clearFilters } =
-    useCrmUrlFilters();
+  const toolbar = useCrmToolbar(companyId ?? 1);
+  const { filters, updateParams, openLeadDrawer, filterParams, pipelines, labels, selectedPipelineId } = toolbar;
   const { canBulkDelete } = useCrmPermissions();
 
   const selectedLeadIds = useCrmUiStore((s) => s.selectedLeadIds);
@@ -74,7 +68,7 @@ export default function AllLeadsPage() {
   const clearLeadSelection = useCrmUiStore((s) => s.clearLeadSelection);
 
   const [searchInput, setSearchInput] = useState(filters.search);
-  const [showFilters, setShowFilters] = useState(false);
+
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingLead, setEditingLead] = useState<LeadApiItem | null>(null);
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
@@ -112,29 +106,17 @@ export default function AllLeadsPage() {
   } as React.CSSProperties;
 
   // Filtering and sorting happen on the server, so every page of 25 is correct.
-  const filterParams = useMemo(
-    () => toLeadFilterParams(filters, companyId ?? 1),
-    [filters, companyId],
-  );
-  const activeFilterCount =
-    countActiveFilters(filters) + (filters.stage !== "all" ? 1 : 0);
+  const { assignees } = toolbar;
   const { data, isLoading, isFetching, isError, refetch } = useLeads(
     {
       ...filterParams,
       page: filters.page,
       per_page: 25,
-      status: filters.stage !== "all" ? filters.stage : undefined,
-      sort:
-        filters.sortBy === "name"
-          ? "name_asc"
-          : filters.sortBy === "value"
-            ? "budget_desc"
-            : undefined,
     },
     "/admin",
   );
 
-  const { data: assignees = [] } = useCrmAssignees(companyId ?? 1, "/admin");
+
   const updateLeadMutation = useUpdateLead(undefined, "/admin");
   const deleteLeadMutation = useDeleteLead(undefined, "/admin");
 
@@ -152,7 +134,7 @@ export default function AllLeadsPage() {
     }
   }
 
-  async function handleStageChange(id: string, stage: CrmLeadStage) {
+  async function handleStageChange(id: string, stage: string) {
     try {
       await updateLeadMutation.mutateAsync({
         leadId: id,
@@ -211,22 +193,13 @@ export default function AllLeadsPage() {
     }
   }
 
-  const staticLabels = CRM_LEAD_STAGES.map((s, idx) => ({
-    id: idx + 1,
-    company_id: Number(companyId ?? 1),
-    name: s.label,
-    slug: s.id,
-    color: s.color,
-    sort_order: idx,
-    is_default: idx === 0,
-  }));
-
   return (
     <div className="se-workspace min-h-screen p-4 md:p-6 lg:p-8">
       <div className="max-w-350 mx-auto flex flex-col gap-5">
         {/* Top Toolbar */}
-        <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4">
-          <div className="relative w-full max-w-110">
+        <div className="crm-overview flex flex-col gap-5">
+        <div className="flex flex-col xl:flex-row -mb-2 justify-between items-start xl:items-center gap-4">
+          <div className="relative w-full sm:max-w-md">
             <Search
               className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-400"
               size={18}
@@ -235,37 +208,22 @@ export default function AllLeadsPage() {
               type="text"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Search leads by name, company, or email..."
-              className="se-search w-full bg-white border border-gray-200 rounded-full py-3 pl-13 pr-6 text-[13px] outline-none shadow-sm"
+              placeholder="Search for Leads" aria-label="Search leads"
+              className="se-search w-full bg-white border border-gray-200 rounded-full py-3.5 pl-13 pr-12 text-[13px] outline-none shadow-sm"
             />
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
-            <button
-              type="button"
-              onClick={() => setShowFilters((v) => !v)}
-              aria-expanded={showFilters}
-              className="se-control flex items-center gap-2 px-3.5 py-2 text-[12px] font-medium cursor-pointer"
-            >
-              <SlidersHorizontal size={13} />
-              Filters
-              {activeFilterCount > 0 && (
-                <span className="rounded-full bg-[#2ae9c9] text-[#022228] min-w-4.5 h-4.5 px-1 flex items-center justify-center text-[10px] font-bold">
-                  {activeFilterCount}
-                </span>
-              )}
-            </button>
+            <MoreLeadFilters model={toolbar} />
             <CrmDuplicatesButton />
             <CrmImportExportButton
               companyId={companyId ?? 1}
               apiBasePath="/admin"
-              pipelines={[]}
-              labels={staticLabels}
-              activeFilters={{
-                search: filters.search || undefined,
-                status: filters.stage !== "all" ? filters.stage : undefined,
-                source: filters.source !== "all" ? filters.source : undefined,
-              }}
+              pipelines={pipelines}
+              labels={labels}
+              defaultPipelineId={selectedPipelineId}
+              onViewImportedPipeline={toolbar.setSelectedPipelineId}
+              activeFilters={filterParams}
               selectedLeadIds={selectedLeadIds}
             />
             <button
@@ -279,46 +237,10 @@ export default function AllLeadsPage() {
           </div>
         </div>
 
-        {/* URL-Synced Filters */}
-        {(showFilters || activeFilterCount > 0) && (
-          <CrmLeadFilters
-            filters={filters}
-            assignees={assignees}
-            onChange={(patch) => updateParams(patch, true)}
-            onClear={() => {
-              setSearchInput("");
-              clearFilters();
-            }}
-            leading={
-              <SearchableSelect
-                value={filters.stage}
-                onChange={(val) => updateParams({ stage: val }, true)}
-                options={[
-                  { value: "all", label: "All Stages" },
-                  ...CRM_LEAD_STAGES.map((s) => ({
-                    value: s.id,
-                    label: s.label,
-                  })),
-                ]}
-                className="border border-gray-200 rounded-[10px] px-3 py-2 text-[12px] bg-white min-w-36"
-              />
-            }
-            trailing={
-              <SearchableSelect
-                value={filters.sortBy}
-                onChange={(val) => updateParams({ sortBy: val })}
-                options={[
-                  { value: "recent", label: "Sort: Most Recent" },
-                  { value: "name", label: "Sort: Name (A–Z)" },
-                  { value: "value", label: "Sort: Highest Value" },
-                ]}
-                className="border border-gray-200 rounded-[10px] px-3 py-2 text-[12px] bg-white min-w-40"
-              />
-            }
-          />
-        )}
+        <CrmToolbar model={toolbar} />
 
         {/* Table Surface */}
+        </div>
         {isError ? (
           <ErrorState
             variant="dark"
@@ -388,7 +310,7 @@ export default function AllLeadsPage() {
                 leads.map((lead) => {
                   const idStr = String(lead.id);
                   const isSelected = selectedLeadIds.includes(idStr);
-                  const stageMeta = getStageMeta(lead.status);
+                  const stageMeta = labels.find(l=>l.slug===lead.status) ?? getStageMeta(lead.status);
                   const isHot = Boolean(lead.is_hot || (lead.score ?? 0) >= 80);
 
                   return (
@@ -443,23 +365,23 @@ export default function AllLeadsPage() {
                       <div onClick={(e) => e.stopPropagation()}>
                         <select
                           aria-label={`Stage for ${lead.name}`}
-                          value={stageMeta.id}
+                          value={lead.status ?? ""}
                           onChange={(e) =>
                             void handleStageChange(
                               idStr,
-                              e.target.value as CrmLeadStage,
+                              e.target.value,
                             )
                           }
                           className="rounded-full px-3 py-1 text-[11px] font-semibold text-white outline-none cursor-pointer"
                           style={{ backgroundColor: stageMeta.color }}
                         >
-                          {CRM_LEAD_STAGES.map((s) => (
+                          {labels.map((s) => (
                             <option
                               key={s.id}
-                              value={s.id}
+                              value={s.slug}
                               className="bg-white text-[#070b16]"
                             >
-                              {s.label}
+                              {s.name}
                             </option>
                           ))}
                         </select>
@@ -547,6 +469,7 @@ export default function AllLeadsPage() {
 
       <BulkActionsBar
         selectedIds={selectedLeadIds}
+        labels={labels}
         assignees={assignees}
         onClearSelection={clearLeadSelection}
         onRequestBulkDelete={() => setShowBulkDeleteConfirm(true)}
@@ -554,6 +477,8 @@ export default function AllLeadsPage() {
 
       {showAddModal && (
         <AddLeadModal
+          defaultStatus={filterParams.status}
+          defaultPipelineId={selectedPipelineId}
           onClose={() => setShowAddModal(false)}
           apiBasePath="/admin"
         />
@@ -561,6 +486,7 @@ export default function AllLeadsPage() {
 
       {editingLead && (
         <AddLeadModal
+          defaultPipelineId={selectedPipelineId}
           lead={editingLead}
           onClose={() => setEditingLead(null)}
           apiBasePath="/admin"

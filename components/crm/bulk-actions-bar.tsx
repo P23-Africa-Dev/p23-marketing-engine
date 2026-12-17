@@ -3,13 +3,14 @@
 import { useState } from "react";
 import { ArrowRightLeft, Trash2, UserCheck, X } from "lucide-react";
 import { toast } from "sonner";
-import { CRM_LEAD_STAGES, type CrmLeadStage } from "@/lib/crm/stages";
+import type { CrmLabel } from "@/lib/api/crm";
 import type { CrmAssignee } from "@/lib/api/crm";
 import { useCrmPermissions } from "@/hooks/use-crm-permissions";
 import { useBulkUpdateLeads } from "@/hooks/use-crm-timeline";
 
 type BulkActionsBarProps = {
   selectedIds: string[];
+  labels: CrmLabel[];
   assignees: CrmAssignee[];
   onClearSelection: () => void;
   onRequestBulkDelete: () => void;
@@ -17,6 +18,7 @@ type BulkActionsBarProps = {
 
 export function BulkActionsBar({
   selectedIds,
+  labels,
   assignees,
   onClearSelection,
   onRequestBulkDelete,
@@ -28,11 +30,11 @@ export function BulkActionsBar({
 
   if (selectedIds.length === 0) return null;
 
-  async function applyStage(nextStage: CrmLeadStage) {
+  async function applyStage(nextStage: string) {
     if (!nextStage) return;
     try {
       await bulkUpdate.mutateAsync({ lead_ids: selectedIds, status: nextStage });
-      toast.success(`Updated ${selectedIds.length} lead(s) to ${CRM_LEAD_STAGES.find((s) => s.id === nextStage)?.label}`);
+      toast.success(`Updated ${selectedIds.length} lead(s) to ${labels.find((s) => s.slug === nextStage)?.name ?? nextStage}`);
       setStageVal("");
       onClearSelection();
     } catch {
@@ -71,16 +73,16 @@ export function BulkActionsBar({
           value={stageVal}
           disabled={bulkUpdate.isPending}
           onChange={(e) => {
-            const val = e.target.value as CrmLeadStage;
+            const val = e.target.value;
             setStageVal(val);
             if (val) void applyStage(val);
           }}
           className="rounded-full bg-[#123942] border border-[#294f5d] px-3 py-1 text-[11px] font-semibold text-white outline-none cursor-pointer"
         >
           <option value="">Move Stage…</option>
-          {CRM_LEAD_STAGES.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.label}
+          {labels.map((s) => (
+            <option key={s.id} value={s.slug}>
+              {s.name}
             </option>
           ))}
         </select>
