@@ -14,7 +14,7 @@ export function SiteHeader() {
       <div className="se-wrap se-header-inner">
         <Link href="/" className="se-brand">
           <SalesEngineMark className="h-6 w-6 text-[#143028]" />
-          <span>Sales<i>Engine</i></span>
+          <span>P23 Africa <i>OS</i></span>
         </Link>
         <nav className="se-nav-desktop" aria-label="Page">
           {LINKS.map((link) => (

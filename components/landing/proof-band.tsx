@@ -19,7 +19,7 @@ export function ProofBand() {
   return (
     <section id="why" className="se-why" aria-labelledby="why-title">
       <div className="se-wrap">
-        <h2 id="why-title">Why they prefer Sales Engine</h2>
+        <h2 id="why-title">Why they prefer P23 Africa OS</h2>
         <div className="se-modules">
           <article className="se-module">
             <p className="se-stat">3k+</p>

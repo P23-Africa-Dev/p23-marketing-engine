@@ -6,7 +6,7 @@ export function CloseCta() {
       <div className="se-wrap se-close-inner">
         <div>
           <h2 id="close-title">Start with the profile, not a spreadsheet.</h2>
-          <p>After you register, Sales Engine opens. CRM sits beside it when a company is ready to work.</p>
+          <p>After you register, P23 Africa OS opens. CRM sits beside it when a company is ready to work.</p>
         </div>
         <Link href="/register" className="se-btn se-btn-solid">
           Create your profile

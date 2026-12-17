@@ -419,7 +419,7 @@ const initialMessages: ChatMessage[] = [
     id: 1,
     role: "assistant",
     body:
-      "Welcome to Sales Engine.\n\nI'm your AI powered assistant built to help you discover high quality prospects, craft personalized outreach messages, and develop smart follow up strategies that improve response rates.\n\nWhether you're looking to identify companies in a specific industry, refine your targeting, write compelling sales emails, or understand why certain prospects aren't responding, I'm here to guide you through the process step by step.\n\nYou can ask me to generate new prospects, analyze your outreach performance, suggest improvements, or create follow up messages based on engagement activity. The more details you provide about your target audience, location, or offer, the more precise and effective my recommendations will be.\n\nLet's start building smarter outreach.\n\nWhat would you like to work on today?",
+      "Welcome to P23 Africa OS.\n\nI'm your AI powered assistant built to help you discover high quality prospects, craft personalized outreach messages, and develop smart follow up strategies that improve response rates.\n\nWhether you're looking to identify companies in a specific industry, refine your targeting, write compelling sales emails, or understand why certain prospects aren't responding, I'm here to guide you through the process step by step.\n\nYou can ask me to generate new prospects, analyze your outreach performance, suggest improvements, or create follow up messages based on engagement activity. The more details you provide about your target audience, location, or offer, the more precise and effective my recommendations will be.\n\nLet's start building smarter outreach.\n\nWhat would you like to work on today?",
   },
 ];
 
@@ -1710,7 +1710,7 @@ function ChatWorkspace({
       toast.error(
         isMissingActiveIcp(error)
           ? "Select an active ICP profile first. Open ICP Builder to create or activate one."
-          : getApiErrorMessage(error, "Sales Engine couldn't process that request.")
+          : getApiErrorMessage(error, "P23 Africa OS couldn't process that request.")
       );
     },
   });
@@ -1987,7 +1987,7 @@ function ChatWorkspace({
         >
           <Sparkles size={18} className="shrink-0" />
           <span className="max-w-[220px] truncate text-[21px] font-semibold">
-            {icpProfiles.find((profile) => profile.isActive)?.name ?? "Sales Engine"}
+            {icpProfiles.find((profile) => profile.isActive)?.name ?? "Smart Leads"}
           </span>
           <ChevronDown
             size={14}
@@ -1996,7 +1996,7 @@ function ChatWorkspace({
         </button>
         <button
           type="button"
-          aria-label={expanded ? "Minimize Sales Engine" : "Expand Sales Engine"}
+          aria-label={expanded ? "Minimize Smart Leads" : "Expand Smart Leads"}
           onClick={onToggleExpanded}
           className="grid size-8 place-items-center rounded-full text-white/70 transition hover:bg-white/10 hover:text-white"
         >
@@ -2387,7 +2387,7 @@ function ChatWorkspace({
           )}
           <input
             ref={inputRef}
-            aria-label="Ask Sales Engine"
+            aria-label="Ask P23 Africa OS"
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={(event) => {

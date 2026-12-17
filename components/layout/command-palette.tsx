@@ -80,7 +80,7 @@ const QUICK_ROUTES: QuickRouteItem[] = [
   },
   {
     id: "nav-sales-engine",
-    title: "Sales Engine",
+    title: "Outreach & Lead Discovery",
     subtitle: "Prospects, outreach activity & delivery performance",
     href: "/sales-engine",
     category: "Navigation",

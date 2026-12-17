@@ -67,7 +67,7 @@ export function MobileMore() {
   // Same destinations as the web navbar + profile menu, grouped for thumbs.
   const sections: Array<{ title: string; items: Item[] }> = [
     {
-      title: "Sales Engine",
+      title: "Growth & Outreach",
       items: [
         { label: "Smart Leads", hint: "Generate and review AI-sourced leads", icon: Sparkles, href: "/smart-leads", show: isFeatureEnabled("smartLeads") },
         { label: "Social Listening", hint: "Buying signals and ICP profiles", icon: Radar, href: "/social-listening", show: isFeatureEnabled("socialListening") },
