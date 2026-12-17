@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   Building2,
   Flame,
@@ -14,6 +15,7 @@ import {
   Mail,
   MessageCircle,
   Send,
+  ShieldAlert,
   Share2,
   Signpost,
   TrendingUp,
@@ -33,7 +35,7 @@ import { EmailAccountsPanel } from "@/components/settings/personal/email-account
 import { PasswordPanel } from "@/components/settings/personal/password-panel";
 import { ProfilePanel } from "@/components/settings/personal/profile-panel";
 import { useSettingsAccess } from "@/hooks/use-settings-access";
-import { pickActiveSection } from "@/components/settings/active-section";
+import { SettingsButton, SettingsDialog, UnsavedChangesContext } from "@/components/settings/settings-ui";
 import { cn } from "@/lib/utils/sample";
 
 /** Business-rule groups (backend SettingsRegistry ids) and their nav entries. */
@@ -57,7 +59,8 @@ type SectionId = "profile" | "password" | "email-accounts" | "organisation" | "t
 
 type SectionDef = { id: SectionId; label: string; icon: LucideIcon; Panel: ComponentType };
 
-type GroupDef = { id: string; title: string; description: string; sections: SectionDef[] };
+/** `sensitive` groups are fenced off: marked in the menu and hidden from members. */
+type GroupDef = { id: string; title: string; description: string; sensitive?: boolean; sections: SectionDef[] };
 
 const GROUPS: GroupDef[] = [
   {
@@ -92,7 +95,9 @@ const GROUPS: GroupDef[] = [
   {
     id: "rules",
     title: "Business rules",
-    description: "How P23 scores, routes and counts leads, customers and traffic. Point at ⓘ to see what a rule does. Only admins can change them.",
+    description:
+      "How P23 scores, routes and counts leads, customers and traffic. These drive points, scores and the figures on every dashboard, so they open locked: only owners can unlock and change them.",
+    sensitive: true,
     sections: [
       ...RULE_SECTIONS.map(({ id, group, label, icon }) => {
         const Panel = () => <RuleSettingsPanel groupId={group} />;
@@ -104,136 +109,133 @@ const GROUPS: GroupDef[] = [
   },
 ];
 
-const anchorId = (id: string) => `settings-${id}`;
+const SECTION_PARAM = "section";
 
-/** Keeps a deep-linked section in view while the panels above it load and push it down. */
-function useFocusSection(focusSection?: string) {
-  useEffect(() => {
-    if (!focusSection) return;
-    // Stop as soon as the person scrolls themselves, and after a few seconds at most.
-    let settled = false;
-    const scroll = () => {
-      if (!settled) document.getElementById(anchorId(focusSection))?.scrollIntoView({ block: "start" });
-    };
-    const stop = () => {
-      settled = true;
-    };
-    const frame = window.requestAnimationFrame(scroll);
-    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(scroll);
-    observer?.observe(document.body);
-    const timeout = window.setTimeout(() => observer?.disconnect(), 4000);
-    const events = ["wheel", "touchstart", "keydown", "mousedown"] as const;
-    events.forEach((name) => window.addEventListener(name, stop, { passive: true }));
-    return () => {
-      window.cancelAnimationFrame(frame);
-      window.clearTimeout(timeout);
-      observer?.disconnect();
-      events.forEach((name) => window.removeEventListener(name, stop));
-    };
-  }, [focusSection]);
-}
-
-function useActiveSection(ids: SectionId[], initial: SectionId) {
-  const [active, setActive] = useState<SectionId>(initial);
-  // After a nav click, keep that item lit while the page scrolls to it.
-  const pinnedUntil = useRef(0);
-  useEffect(() => {
-    let frame = 0;
-    const update = () => {
-      frame = 0;
-      if (Date.now() < pinnedUntil.current) return;
-      const sections = ids.flatMap((id) => {
-        const element = document.getElementById(anchorId(id));
-        return element ? [{ id, top: element.getBoundingClientRect().top }] : [];
-      });
-      const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
-      // A section counts as being read once its top is in the upper part of the window.
-      const next = pickActiveSection(sections, atBottom, Math.max(120, window.innerHeight * 0.3));
-      if (next) setActive(next);
-    };
-    const schedule = () => {
-      if (!frame) frame = window.requestAnimationFrame(update);
-    };
-    schedule();
-    window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule);
-    return () => {
-      window.cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
-    };
-  }, [ids]);
-  const pin = useCallback((id: SectionId) => {
-    pinnedUntil.current = Date.now() + 1000;
-    setActive(id);
-  }, []);
-  return [active, pin] as const;
-}
-
-function GroupHeading({ title, description }: { title: string; description: string }) {
-  return (
-    <div className="flex flex-col gap-0.5 px-1">
-      <h2 className="text-[11px] font-bold uppercase tracking-[0.14em] opacity-60">{title}</h2>
-      <p className="text-[13px] opacity-70">{description}</p>
-    </div>
-  );
-}
-
-function NavLink({
+function NavItem({
   section,
   active,
+  sensitive,
   onSelect,
-  children,
-  className,
+  variant,
 }: {
   section: SectionDef;
   active: boolean;
+  sensitive?: boolean;
   onSelect: (id: SectionId) => void;
-  children?: ReactNode;
-  className: string;
+  variant: "side" | "chip";
 }) {
   const Icon = section.icon;
   return (
     <a
-      href={`#${anchorId(section.id)}`}
-      aria-current={active ? "true" : undefined}
+      href={`/settings?${SECTION_PARAM}=${section.id}`}
+      aria-current={active ? "page" : undefined}
+      data-section={section.id}
       onClick={(event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
         event.preventDefault();
         onSelect(section.id);
       }}
-      className={className}
+      className={cn(
+        variant === "side"
+          ? "flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium transition-colors"
+          : "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-2 text-[12px] font-semibold transition-colors",
+        variant === "side" &&
+          (active
+            ? sensitive
+              ? "bg-amber-600 text-white"
+              : "bg-dash-dark text-white"
+            : sensitive
+              ? "text-amber-900/80 hover:bg-amber-50 hover:text-amber-900"
+              : "text-gray-600 hover:bg-gray-50 hover:text-dash-dark"),
+        variant === "chip" &&
+          (active
+            ? sensitive
+              ? "border-transparent bg-amber-500 text-white"
+              : "border-transparent bg-[#2ae9c9] text-dash-dark"
+            : sensitive
+              ? "border-amber-200 bg-amber-50 text-amber-900"
+              : "border-black/5 bg-white text-gray-700 hover:bg-gray-50"),
+      )}
     >
       <Icon size={15} className="shrink-0" />
       {section.label}
-      {children}
     </a>
   );
 }
 
-export default function WorkspaceSettings({ focusSection }: { focusSection?: WorkspaceSettingsFocus } = {}) {
-  useFocusSection(focusSection);
+/**
+ * Tracks which screens have unsaved edits; asks before leaving one, and warns
+ * when the tab is closed or reloaded with edits pending.
+ */
+function useUnsavedGuard() {
+  const dirty = useRef(new Set<string>());
+  const [count, setCount] = useState(0);
+  const report = useCallback((key: string, isDirty: boolean) => {
+    const had = dirty.current.has(key);
+    if (isDirty && !had) dirty.current.add(key);
+    else if (!isDirty && had) dirty.current.delete(key);
+    else return;
+    setCount(dirty.current.size);
+  }, []);
+  useEffect(() => {
+    if (count === 0) return;
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [count]);
+  return { report, hasUnsaved: count > 0, clear: () => (dirty.current.clear(), setCount(0)) };
+}
+
+function WorkspaceSettingsScreen({ focusSection }: { focusSection?: WorkspaceSettingsFocus }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const { companyId } = useSettingsAccess();
   const { isMember } = useCurrentUser();
+  const guard = useUnsavedGuard();
+  const [pending, setPending] = useState<SectionId | null>(null);
 
-  // The CRM panel needs a company; leave it out of the page and the nav without one.
-  // Connected social accounts are managed by admins only.
+  // CRM needs a company. Social accounts and the business rules are for admins:
+  // members don't see them at all.
   const groups = useMemo(
     () =>
-      GROUPS.map((group) => ({
-        ...group,
-        sections: group.sections.filter(
-          (section) => (section.id !== "crm" || companyId != null) && (section.id !== "social-accounts" || !isMember),
-        ),
-      })).filter((group) => group.sections.length > 0),
+      GROUPS.filter((group) => !(group.sensitive && isMember))
+        .map((group) => ({
+          ...group,
+          sections: group.sections.filter((section) => (section.id !== "crm" || companyId != null) && (section.id !== "social-accounts" || !isMember)),
+        }))
+        .filter((group) => group.sections.length > 0),
     [companyId, isMember],
   );
-  const sectionIds = useMemo(() => groups.flatMap((group) => group.sections.map((section) => section.id)), [groups]);
-  const [active, pinActive] = useActiveSection(sectionIds, focusSection ?? "profile");
 
+  const requested = searchParams.get(SECTION_PARAM) ?? focusSection ?? "profile";
+  const activeGroup = groups.find((group) => group.sections.some((section) => section.id === requested)) ?? groups[0];
+  const active = activeGroup.sections.find((section) => section.id === requested) ?? activeGroup.sections[0];
+
+  const go = useCallback(
+    (id: SectionId) => {
+      guard.clear();
+      setPending(null);
+      router.push(`/settings?${SECTION_PARAM}=${id}`, { scroll: false });
+      window.scrollTo({ top: 0 });
+    },
+    [guard, router],
+  );
   const select = (id: SectionId) => {
-    pinActive(id);
-    document.getElementById(anchorId(id))?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (id === active.id && pathname === "/settings") return;
+    if (guard.hasUnsaved) setPending(id);
+    else go(id);
   };
+
+  // Keep the selected chip in view on small screens.
+  useEffect(() => {
+    document.querySelector(`[data-chip-row] [data-section="${active.id}"]`)?.scrollIntoView?.({ block: "nearest", inline: "center" });
+  }, [active.id]);
+
+  const Panel = active.Panel;
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
@@ -243,69 +245,96 @@ export default function WorkspaceSettings({ focusSection }: { focusSection?: Wor
       </header>
 
       {/* Small screens: one scrollable row of sections */}
-      <nav aria-label="Settings sections" className="-mx-4 mb-6 overflow-x-auto px-4 lg:hidden">
+      <nav aria-label="Settings sections" data-chip-row className="-mx-4 mb-6 overflow-x-auto px-4 lg:hidden">
         <div className="flex w-max gap-2">
-          {groups.flatMap((group) => group.sections).map((section) => (
-            <NavLink
-              key={section.id}
-              section={section}
-              active={active === section.id}
-              onSelect={select}
-              className={cn(
-                "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-2 text-[12px] font-semibold transition-colors",
-                active === section.id
-                  ? "border-transparent bg-[#2ae9c9] text-dash-dark"
-                  : "border-black/5 bg-white text-gray-700 hover:bg-gray-50",
-              )}
-            />
-          ))}
+          {groups.flatMap((group) =>
+            group.sections.map((section) => (
+              <NavItem key={section.id} section={section} sensitive={group.sensitive} active={active.id === section.id} onSelect={select} variant="chip" />
+            )),
+          )}
         </div>
       </nav>
 
       <div className="lg:grid lg:grid-cols-[13.5rem_minmax(0,1fr)] lg:gap-8">
-        {/* Large screens: grouped, sticky side nav */}
+        {/* Large screens: grouped side menu */}
         <aside className="hidden lg:block">
           <nav
             aria-label="Settings sections"
             className="exec-light-card-shadow sticky top-24 flex flex-col gap-5 rounded-2xl border border-black/5 bg-white p-3"
           >
             {groups.map((group) => (
-              <div key={group.id} className="flex flex-col gap-0.5">
-                <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-[0.14em] text-gray-400">{group.title}</p>
+              <div
+                key={group.id}
+                className={cn("flex flex-col gap-0.5", group.sensitive && "-mx-1 rounded-xl border border-amber-200 bg-amber-50/60 p-1 pt-2")}
+              >
+                <p
+                  className={cn(
+                    "flex items-center gap-1.5 px-3 pb-1 text-[10px] font-bold uppercase tracking-[0.14em]",
+                    group.sensitive ? "text-amber-700" : "text-gray-400",
+                  )}
+                >
+                  {group.sensitive ? <ShieldAlert size={12} /> : null}
+                  {group.title}
+                  {group.sensitive ? <span className="ml-auto rounded-full bg-amber-200/70 px-1.5 py-px text-[9px] tracking-wider">Sensitive</span> : null}
+                </p>
                 {group.sections.map((section) => (
-                  <NavLink
-                    key={section.id}
-                    section={section}
-                    active={active === section.id}
-                    onSelect={select}
-                    className={cn(
-                      "flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium transition-colors",
-                      active === section.id
-                        ? "bg-dash-dark text-white"
-                        : "text-gray-600 hover:bg-gray-50 hover:text-dash-dark",
-                    )}
-                  />
+                  <NavItem key={section.id} section={section} sensitive={group.sensitive} active={active.id === section.id} onSelect={select} variant="side" />
                 ))}
               </div>
             ))}
           </nav>
         </aside>
 
-        <div className="flex min-w-0 flex-col gap-10">
-          {groups.map((group) => (
-            <section key={group.id} aria-labelledby={`settings-group-${group.id}`} className="flex flex-col gap-4">
-              <div id={`settings-group-${group.id}`}>
-                <GroupHeading title={group.title} description={group.description} />
-              </div>
-              {group.sections.map(({ id, Panel }) => (
-                <div key={id} id={anchorId(id)} className="scroll-mt-24">
-                  <Panel />
-                </div>
-              ))}
-            </section>
-          ))}
-        </div>
+        <main className="flex min-w-0 flex-col gap-4" aria-labelledby="settings-screen-title">
+          <div className="flex flex-col gap-0.5 px-1">
+            <p className={cn("text-[11px] font-bold uppercase tracking-[0.14em]", activeGroup.sensitive ? "text-amber-700" : "opacity-60")}>
+              {activeGroup.title}
+            </p>
+            <h2 id="settings-screen-title" className="sr-only">
+              {active.label}
+            </h2>
+            <p className="text-[13px] opacity-70">{activeGroup.description}</p>
+          </div>
+          <UnsavedChangesContext.Provider value={guard.report}>
+            {/* Keyed so every screen starts fresh and loads only its own data. */}
+            <div key={active.id} id={`settings-${active.id}`}>
+              <Panel />
+            </div>
+          </UnsavedChangesContext.Provider>
+        </main>
       </div>
+
+      {pending ? (
+        <SettingsDialog
+          title="Leave without saving?"
+          tone="warning"
+          icon={<ShieldAlert size={18} />}
+          onClose={() => setPending(null)}
+          footer={
+            <>
+              <SettingsButton variant="secondary" onClick={() => setPending(null)}>
+                Stay and keep editing
+              </SettingsButton>
+              <SettingsButton onClick={() => go(pending)}>Leave and discard</SettingsButton>
+            </>
+          }
+        >
+          You have changes on this screen that haven&apos;t been saved. If you leave now they&apos;re discarded.
+        </SettingsDialog>
+      ) : null}
     </div>
+  );
+}
+
+/**
+ * Settings shows one screen at a time, chosen from the side menu; the open
+ * screen is in the address (`/settings?section=team`), so links and the back
+ * button work. Older addresses like /settings/crm open their screen directly.
+ */
+export default function WorkspaceSettings({ focusSection }: { focusSection?: WorkspaceSettingsFocus } = {}) {
+  return (
+    <Suspense fallback={null}>
+      <WorkspaceSettingsScreen focusSection={focusSection} />
+    </Suspense>
   );
 }

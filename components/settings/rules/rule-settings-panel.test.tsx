@@ -17,7 +17,9 @@ vi.mock("@/hooks/use-rule-settings", async (importOriginal) => ({
 }));
 
 vi.mock("@/components/settings/settings-section-card", () => ({
-  SettingsSectionCard: ({ children, title }: { children: React.ReactNode; title: string }) => <section aria-label={title}>{children}</section>,
+  SettingsSectionCard: ({ children, title }: { children: React.ReactNode; title: string }) => (
+    <section aria-label={title}>{children}</section>
+  ),
 }));
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
@@ -41,10 +43,31 @@ beforeEach(() => {
         recalc: [{ task: "hot_flags", label: "Re-flagging hot leads", state: "idle", at: null, message: null }],
         lastChange: null,
         fields: [
-          field({ key: "reporting.hot_leads.flag_score", type: "int", label: "Fit score that makes a lead hot", value: 80, unit: "points", min: 1, max: 100 }),
-          field({ key: "customers.intake.budget_routes.discovery_above", type: "money", label: "Discovery call above", value: 2500 }),
+          field({
+            key: "reporting.hot_leads.flag_score",
+            type: "int",
+            label: "Fit score that makes a lead hot",
+            value: 80,
+            unit: "points",
+            min: 1,
+            max: 100,
+          }),
+          field({
+            key: "customers.intake.budget_routes.discovery_above",
+            type: "money",
+            label: "Discovery call above",
+            value: 2500,
+          }),
           field({ key: "customers.intake.enabled", type: "bool", label: "Create CRM leads from the website", value: true }),
-          field({ key: "analytics.own_hosts", type: "list", label: "P23's own domains", value: ["p23africa.com"], itemPattern: "^[a-z0-9.\\-]+$", customised: true, default: ["p23africa.com", "localhost"] }),
+          field({
+            key: "analytics.own_hosts",
+            type: "list",
+            label: "P23's own domains",
+            value: ["p23africa.com"],
+            itemPattern: "^[a-z0-9.\\-]+$",
+            customised: true,
+            default: ["p23africa.com", "localhost"],
+          }),
           field({
             key: "reporting.hot_leads.temperatures",
             type: "number_map",
@@ -61,7 +84,43 @@ beforeEach(() => {
   };
 });
 
+function unlock() {
+  fireEvent.click(screen.getByRole("button", { name: /Unlock to edit/ }));
+  const dialog = screen.getByRole("dialog");
+  fireEvent.click(within(dialog).getByRole("checkbox"));
+  fireEvent.click(within(dialog).getByRole("button", { name: /^Unlock$/ }));
+}
+
 describe("RuleSettingsPanel", () => {
+  it("opens locked, and unlocking needs the warning acknowledged", () => {
+    render(<RuleSettingsPanel groupId="hot_leads" />);
+    expect(screen.getByTestId("rules-locked")).toBeTruthy();
+    expect((screen.getByLabelText("Fit score that makes a lead hot") as HTMLInputElement).disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: /Unlock to edit/ }));
+    const dialog = screen.getByRole("dialog");
+    expect(dialog.textContent).toContain("re-flagging hot leads");
+    const confirm = within(dialog).getByRole("button", { name: /^Unlock$/ }) as HTMLButtonElement;
+    expect(confirm.disabled).toBe(true);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Keep locked" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect((screen.getByLabelText("Fit score that makes a lead hot") as HTMLInputElement).disabled).toBe(true);
+
+    unlock();
+    expect((screen.getByLabelText("Fit score that makes a lead hot") as HTMLInputElement).disabled).toBe(false);
+  });
+
+  it("locking again discards edits", () => {
+    render(<RuleSettingsPanel groupId="hot_leads" />);
+    unlock();
+    fireEvent.change(screen.getByLabelText("Fit score that makes a lead hot"), { target: { value: "70" } });
+    fireEvent.click(screen.getByRole("button", { name: /Discard and lock/ }));
+    const input = screen.getByLabelText("Fit score that makes a lead hot") as HTMLInputElement;
+    expect(input.disabled).toBe(true);
+    expect(input.value).toBe("80");
+  });
+
   it("draws every field with its ⓘ hint, including the default", () => {
     render(<RuleSettingsPanel groupId="hot_leads" />);
     for (const f of data.groups[0].fields) {
@@ -79,6 +138,7 @@ describe("RuleSettingsPanel", () => {
 
   it("saves only the rules that changed, and marks them unsaved until then", () => {
     render(<RuleSettingsPanel groupId="hot_leads" />);
+    unlock();
     const saveButton = screen.getByRole("button", { name: "Save" }) as HTMLButtonElement;
     expect(saveButton.disabled).toBe(true);
 
@@ -86,7 +146,13 @@ describe("RuleSettingsPanel", () => {
     fireEvent.click(screen.getByRole("switch", { name: "Create CRM leads from the website" }));
     expect(screen.getAllByText("Unsaved")).toHaveLength(2);
 
-    fireEvent.click(screen.getByRole("button", { name: "Save 2 changes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Review 2 changes" }));
+    expect(save).not.toHaveBeenCalled();
+    const review = screen.getByTestId("rules-review");
+    expect(review.textContent).toContain("80 points");
+    expect(review.textContent).toContain("70 points");
+    expect(review.textContent).toContain("re-flagging hot leads");
+    fireEvent.click(screen.getByRole("button", { name: "Confirm and save" }));
     expect(save).toHaveBeenCalledWith(
       { group: "hot_leads", values: { "reporting.hot_leads.flag_score": 70, "customers.intake.enabled": false } },
       expect.anything(),
@@ -95,6 +161,7 @@ describe("RuleSettingsPanel", () => {
 
   it("adds list entries, refusing characters the rule doesn't allow", () => {
     render(<RuleSettingsPanel groupId="hot_leads" />);
+    unlock();
     const input = screen.getByLabelText("Add to P23's own domains");
     fireEvent.change(input, { target: { value: "bad domain!" } });
     fireEvent.keyDown(input, { key: "Enter" });
@@ -107,6 +174,7 @@ describe("RuleSettingsPanel", () => {
 
   it("restores defaults only after confirming", () => {
     render(<RuleSettingsPanel groupId="hot_leads" />);
+    unlock();
     fireEvent.click(screen.getByRole("button", { name: /Reset to defaults/ }));
     expect(reset).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Restore defaults" }));
@@ -117,6 +185,7 @@ describe("RuleSettingsPanel", () => {
     data.canEdit = false;
     render(<RuleSettingsPanel groupId="hot_leads" />);
     expect(screen.getByText(/Only admins can change these rules/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Unlock to edit/ })).toBeNull();
     expect((screen.getByLabelText("Fit score that makes a lead hot") as HTMLInputElement).disabled).toBe(true);
     expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
     expect(screen.queryByLabelText("Add to P23's own domains")).toBeNull();
