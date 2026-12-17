@@ -27,8 +27,8 @@ function errorMessage(error: unknown): string {
 
 export function MutedNote({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className="flex items-start gap-2 rounded-xl bg-gray-50 px-3 py-2.5 text-[12px] leading-relaxed text-gray-600">
-      <span className="mt-0.5 shrink-0 text-gray-400">{icon}</span>
+    <div className="flex items-start gap-2.5 rounded-2xl border border-[#09232d]/[0.08] bg-[#f4f7f8] px-3.5 py-2.5 text-[12px] leading-relaxed text-[#475569]">
+      <span className="mt-0.5 shrink-0 text-[#0d9488]">{icon}</span>
       <span>{children}</span>
     </div>
   );
@@ -114,9 +114,9 @@ export function WhatsAppConversationView({
         hasMore={moreAvailable}
         onLoadOlder={() => void loadOlder()}
         loadingOlder={loadingOlder}
-        className="min-h-[200px] flex-1"
+        className="min-h-0 flex-1"
       />
-      <div className="border-t border-gray-100 p-3">
+      <div className="shrink-0 border-t border-[#09232d]/[0.08] bg-white px-3 py-2.5 shadow-[0_-6px_18px_-12px_rgba(9,35,45,0.12)] sm:px-4">
         <ConversationFooter
           conversation={conversation}
           templates={templates}
@@ -166,7 +166,8 @@ function ConversationFooter({
           onSendFile={(file, caption) => onSend({ type: "media", file, caption: caption || undefined })}
         />
         {left !== null && (
-          <span className="pl-11 text-[10.5px] text-gray-400">
+          <span className="inline-flex items-center gap-1 pl-11 text-[10.5px] font-medium text-[#0d9488]">
+            <Clock3 size={10} />
             You can reply freely for {left === 1 ? "about an hour" : `${left} more hours`}.
           </span>
         )}
@@ -174,7 +175,7 @@ function ConversationFooter({
     );
   }
   return (
-    <div className="flex flex-col gap-2.5">
+    <div className="flex max-h-[42dvh] flex-col gap-2.5 overflow-y-auto">
       <MutedNote icon={<Clock3 size={14} />}>
         No reply from them in the last 24 hours, so WhatsApp only allows an approved template. Once they reply you
         can chat freely.
@@ -183,7 +184,9 @@ function ConversationFooter({
         templates={templates}
         leadFields={leadFields}
         sending={sending}
-        onSend={(templateId, variables) => void onSend({ type: "template", template_id: templateId, variables }).catch(() => {})}
+        onSend={(templateId, variables) =>
+          void onSend({ type: "template", template_id: templateId, variables }).catch(() => {})
+        }
       />
     </div>
   );
@@ -205,15 +208,17 @@ export function StartWhatsAppChat({
 
   if (!open) {
     return (
-      <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-gray-200 px-4 py-8 text-center">
-        <MessageCircle size={22} className="text-[#16A34A]" />
-        <p className="max-w-xs text-[12.5px] text-gray-600">
+      <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-[#09232d]/15 bg-[#f8fafb] px-4 py-8 text-center">
+        <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#e6fbf7] text-[#16A34A]">
+          <MessageCircle size={22} />
+        </span>
+        <p className="max-w-xs text-[12.5px] text-[#475569]">
           No WhatsApp chat with this lead yet. Start with an approved template; once they reply you can chat freely.
         </p>
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="rounded-full bg-[#16A34A] px-4 py-1.5 text-[12px] font-semibold text-white hover:bg-[#128C3E] cursor-pointer"
+          className="rounded-full bg-[#16A34A] px-4 py-2 text-[12px] font-bold text-white shadow-xs hover:bg-[#128C3E] transition-colors cursor-pointer"
         >
           Start WhatsApp chat
         </button>
@@ -222,7 +227,7 @@ export function StartWhatsAppChat({
   }
 
   return (
-    <div className="rounded-2xl border border-gray-200 p-3">
+    <div className="rounded-2xl border border-[#09232d]/10 bg-white p-3">
       <TemplatePicker
         templates={templates}
         leadFields={leadFields}
