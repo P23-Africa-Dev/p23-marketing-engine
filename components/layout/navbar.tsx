@@ -238,9 +238,6 @@ export function Navbar({ inMobileApp = false }: { inMobileApp?: boolean } = {}) 
               <Search size={13.5} className="opacity-75 shrink-0" />
               <span className="truncate">Search leads, companies...</span>
             </span>
-            <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded border border-white/15 bg-white/[0.07] text-white/80 shrink-0">
-              ⌘K
-            </kbd>
           </button>
 
           {/* Notification Bell + Dropdown */}
