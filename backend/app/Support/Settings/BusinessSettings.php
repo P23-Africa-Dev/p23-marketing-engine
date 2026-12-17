@@ -52,7 +52,11 @@ class BusinessSettings
     /** Re-apply when another process saved (cheap: one cache read). */
     public static function refresh(): void
     {
-        $version = (int) Cache::get(self::VERSION_KEY, 0);
+        try {
+            $version = (int) Cache::get(self::VERSION_KEY, 0);
+        } catch (Throwable) {
+            return; // no cache/database yet (composer scripts, CI build, fresh install): config defaults apply
+        }
         if (self::$appliedVersion === $version) {
             return;
         }
