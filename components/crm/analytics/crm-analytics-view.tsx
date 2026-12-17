@@ -50,6 +50,76 @@ const PRESETS: Array<{ id: PresetKey; label: string }> = [
   { id: "custom", label: "Custom" },
 ];
 
+const KPI_CARD_THEMES = [
+  {
+    style: {
+      background: "linear-gradient(135deg, #2ae9c9 0%, #6ef3b8 54%, #c4f88c 100%)",
+      boxShadow:
+        "0 18px 38px -10px rgba(9, 35, 45, 0.32), 0 6px 16px -4px rgba(13, 148, 136, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.45)",
+    },
+    border: "border-white/35",
+    label: "text-[#022228]/80",
+    value: "text-[#022228]",
+    up: "bg-[#022228] text-[#2ae9c9]",
+    down: "bg-[#022228] text-rose-300",
+  },
+  {
+    style: {
+      background: "linear-gradient(145deg, #072027 0%, #09232d 58%, #103846 100%)",
+      boxShadow: "0 14px 32px -10px rgba(9, 35, 45, 0.3), 0 4px 12px -2px rgba(9, 35, 45, 0.15)",
+    },
+    border: "border-[#477893]/35",
+    label: "text-white/70",
+    value: "text-white",
+    up: "bg-emerald-500/20 text-emerald-300",
+    down: "bg-rose-500/20 text-rose-300",
+  },
+  {
+    style: {
+      background: "linear-gradient(135deg, #f3e8ff 0%, #e4d4ff 55%, #d4bfff 100%)",
+      boxShadow: "0 12px 28px -8px rgba(124, 58, 237, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.72)",
+    },
+    border: "border-[#7c3aed]/22",
+    label: "text-[#493773]",
+    value: "text-[#241b38]",
+    up: "bg-[#241b38] text-[#e1f4b5]",
+    down: "bg-rose-600/15 text-rose-700",
+  },
+  {
+    style: {
+      background: "linear-gradient(135deg, #fef8e1 0%, #fde79e 55%, #fcd56b 100%)",
+      boxShadow: "0 12px 28px -8px rgba(217, 119, 6, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.72)",
+    },
+    border: "border-[#d97706]/25",
+    label: "text-[#854d0e]",
+    value: "text-[#462603]",
+    up: "bg-[#462603] text-[#fde68a]",
+    down: "bg-rose-600/15 text-rose-800",
+  },
+  {
+    style: {
+      background: "linear-gradient(135deg, #eef7ff 0%, #d5ebfe 55%, #b8defd 100%)",
+      boxShadow: "0 12px 28px -8px rgba(2, 132, 199, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.72)",
+    },
+    border: "border-[#0284c7]/22",
+    label: "text-[#0369a1]",
+    value: "text-[#0b3352]",
+    up: "bg-[#0b3352] text-[#bae6fd]",
+    down: "bg-rose-600/15 text-rose-700",
+  },
+  {
+    style: {
+      background: "linear-gradient(135deg, #fdf2f8 0%, #fad4ea 55%, #f5b6dd 100%)",
+      boxShadow: "0 12px 28px -8px rgba(192, 38, 211, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.72)",
+    },
+    border: "border-[#c026d3]/22",
+    label: "text-[#86195a]",
+    value: "text-[#501032]",
+    up: "bg-[#501032] text-[#fbcfe8]",
+    down: "bg-rose-700/15 text-rose-800",
+  },
+] as const;
+
 const subscribeNoop = () => () => {};
 
 export function CrmAnalyticsView() {
@@ -218,27 +288,32 @@ export function CrmAnalyticsView() {
             {/* Row 1 — 6 Core KPI Cards */}
             <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3.5">
               {(data?.kpis ?? Array.from({ length: 6 })).map((kpi, idx) => {
+                const theme = KPI_CARD_THEMES[idx % KPI_CARD_THEMES.length];
+
                 if (isLoading || !kpi) {
                   return (
                     <div
                       key={idx}
-                      className="se-stat-card p-4 h-28 animate-pulse"
+                      style={theme.style}
+                      className={`rounded-[20px] border p-4 h-28 animate-pulse ${theme.border}`}
                     />
                   );
                 }
                 const isUp = kpi.delta_pct >= 0;
                 return (
-                  <div key={kpi.key} className="se-stat-card p-4 flex flex-col justify-between">
-                    <span className="text-[11px] font-medium opacity-75">{kpi.label}</span>
+                  <div
+                    key={kpi.key}
+                    style={theme.style}
+                    className={`rounded-[20px] border p-4 flex flex-col justify-between ${theme.border}`}
+                  >
+                    <span className={`text-[11px] font-semibold ${theme.label}`}>{kpi.label}</span>
                     <div className="mt-2 flex items-end justify-between gap-2">
-                      <span className="text-[28px] font-bold leading-none">
+                      <span className={`text-[28px] font-bold leading-none tabular-nums ${theme.value}`}>
                         {kpi.count.toLocaleString()}
                       </span>
                       <span
                         className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                          isUp
-                            ? "bg-emerald-500/20 text-emerald-300"
-                            : "bg-red-500/20 text-red-300"
+                          isUp ? theme.up : theme.down
                         }`}
                       >
                         {isUp ? <ArrowUpRight size={11} /> : <ArrowDownRight size={11} />}
