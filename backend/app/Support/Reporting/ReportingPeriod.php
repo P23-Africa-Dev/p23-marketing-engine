@@ -53,6 +53,23 @@ final class ReportingPeriod
         return new self($key, $start, $cutoff, $start->subDays($days), $cutoff->subDays($days));
     }
 
+    /**
+     * Everything since the first record ($first), for the analytics page's
+     * "All time". It has no previous window (start = end), so no change is shown.
+     */
+    public static function allTime(CarbonImmutable $first, ?CarbonImmutable $cutoff = null): self
+    {
+        $cutoff = ($cutoff ?? CarbonImmutable::now('UTC'))->setTimezone('UTC');
+        $start = $first->setTimezone('UTC')->startOfDay();
+
+        return new self('all', $start, $cutoff, $start, $start);
+    }
+
+    public function hasPrevious(): bool
+    {
+        return $this->previousStart->lt($this->previousEnd);
+    }
+
     public static function isValid(?string $key): bool
     {
         return $key !== null && in_array(strtolower(trim($key)), self::RANGES, true);
@@ -152,6 +169,7 @@ final class ReportingPeriod
             '30d' => 'Last 30 days',
             '90d' => 'Last 90 days',
             '1y' => 'Last 12 months',
+            'all' => 'All time',
         };
 
         return $name.' ('.$this->bucketLabel($this->start, $this->end->startOfDay()).')';

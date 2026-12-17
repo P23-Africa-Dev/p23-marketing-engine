@@ -3,7 +3,7 @@
 import { createContext, useContext } from "react";
 
 /**
- * Plain-English definitions of the Executive dashboard figures, shown in the
+ * Plain-English definitions of the Executive dashboard and Analytics figures, shown in the
  * info hints. The backend owns the wording
  * (backend/app/Support/Reporting/MetricDefinitions.php) and sends it with the
  * dashboard as data.definitions, so a hint always describes the formula that
@@ -31,7 +31,35 @@ export type MetricKey =
   | "forecast.projection"
   | "forecast.growth"
   | "forecast.coverage"
-  | "forecast.months";
+  | "forecast.months"
+  // /analytics (backend/app/Support/Reporting/AnalyticsMetricDefinitions.php)
+  | "website.hero"
+  | "website.pipeline"
+  | "website.cvr"
+  | "website.engaged"
+  | "website.landingPages"
+  | "website.sources"
+  | "website.funnel"
+  | "website.ctas"
+  | "website.table"
+  | "social.hero"
+  | "social.pipeline"
+  | "social.engagementRate"
+  | "social.engagedVisits"
+  | "social.platforms"
+  | "social.mix"
+  | "social.funnel"
+  | "social.campaigns"
+  | "social.table"
+  | "platform.hero"
+  | "platform.engagement"
+  | "platform.followers"
+  | "platform.leads"
+  | "platform.chart"
+  | "platform.mix"
+  | "platform.funnel"
+  | "platform.posts"
+  | "platform.table";
 
 export type MetricDefinitions = Partial<Record<MetricKey, MetricDefinition>>;
 
