@@ -527,24 +527,143 @@ export function ImportLeadsWizard({
 
     const stepIndex = STEP_LABELS.findIndex((s) => s.key === step);
 
+    const modalFooter = (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/70 px-6 py-3.5">
+            {step === "upload" && (
+                <>
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        className="px-4 py-2 rounded-lg border border-gray-200 bg-white text-[12px] font-semibold text-gray-600 hover:bg-gray-50 cursor-pointer"
+                    >
+                        Cancel
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => setStep("map")}
+                        disabled={rawRows.length === 0 || tooManyRows}
+                        className="px-4 py-2 rounded-lg bg-[#022228] text-white text-[12px] font-semibold disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                    >
+                        Continue
+                    </button>
+                </>
+            )}
+
+            {step === "map" && (
+                <>
+                    <button
+                        type="button"
+                        onClick={() => setStep("upload")}
+                        className="px-4 py-2 rounded-lg border border-gray-200 bg-white text-[12px] font-semibold text-gray-600 hover:bg-gray-50 cursor-pointer"
+                    >
+                        Back
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => setStep("options")}
+                        disabled={!nameMapped}
+                        className="px-4 py-2 rounded-lg bg-[#022228] text-white text-[12px] font-semibold disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                    >
+                        Continue
+                    </button>
+                </>
+            )}
+
+            {step === "options" && (
+                <>
+                    <button
+                        type="button"
+                        onClick={() => setStep("map")}
+                        className="px-4 py-2 rounded-lg border border-gray-200 bg-white text-[12px] font-semibold text-gray-600 hover:bg-gray-50 cursor-pointer"
+                    >
+                        Back
+                    </button>
+                    <button
+                        type="button"
+                        onClick={runPreview}
+                        disabled={previewMutation.isPending || !pipelineId}
+                        className="px-4 py-2 rounded-lg bg-[#022228] text-white text-[12px] font-semibold disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                    >
+                        {progress ? `Validating… ${Math.min(progress.done + IMPORT_BATCH_SIZE, progress.total).toLocaleString()} / ${progress.total.toLocaleString()}` : previewMutation.isPending ? "Validating…" : "Validate & Preview"}
+                    </button>
+                </>
+            )}
+
+            {step === "preview" && preview && (
+                <>
+                    <button
+                        type="button"
+                        onClick={() => setStep("options")}
+                        className="px-4 py-2 rounded-lg border border-gray-200 bg-white text-[12px] font-semibold text-gray-600 hover:bg-gray-50 cursor-pointer"
+                    >
+                        Back
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => submitImport(mappedRows)}
+                        disabled={importMutation.isPending}
+                        className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#022228] text-white text-[12px] font-semibold disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                    >
+                        <Upload size={13} />
+                        {progress ? `${progress.label}… ${Math.min(progress.done + IMPORT_BATCH_SIZE, progress.total).toLocaleString()} / ${progress.total.toLocaleString()}` : importMutation.isPending ? "Importing…" : `Import ${preview.total_rows - preview.error_rows.length} lead(s)`}
+                    </button>
+                </>
+            )}
+
+            {step === "results" && result && (
+                <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+                    {failedRows.length > 0 && (
+                        <button
+                            type="button"
+                            onClick={() => submitImport(failedRows.map((row) => row.data), failedRows.map((row) => row.row_index))}
+                            disabled={importMutation.isPending}
+                            className="px-4 py-2 rounded-lg bg-[#022228] text-white text-[12px] font-semibold disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                        >
+                            {importMutation.isPending ? "Retrying…" : "Retry failed rows"}
+                        </button>
+                    )}
+                    <button
+                        type="button"
+                        onClick={() => onViewAllLeads?.()}
+                        className="px-4 py-2 rounded-lg border border-gray-200 bg-white text-gray-600 text-[12px] font-semibold hover:bg-gray-50 cursor-pointer"
+                    >
+                        View all leads
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => onViewImportedPipeline?.(Number(pipelineId))}
+                        className="px-4 py-2 rounded-lg bg-[#022228] text-white text-[12px] font-semibold cursor-pointer"
+                    >
+                        View imported pipeline
+                    </button>
+                </div>
+            )}
+        </div>
+    );
+
     return (
         <>
-        <ModalShell title="Import Leads" onClose={onClose}>
-            <div className="space-y-4">
-                {/* Step indicator */}
-                <div className="flex items-center gap-1">
+        <ModalShell
+            title="Import Leads"
+            onClose={onClose}
+            subHeader={
+                <div className="flex items-center gap-1 min-w-max">
                     {STEP_LABELS.map((s, idx) => (
                         <div key={s.key} className="flex items-center gap-1 flex-1 min-w-0">
-                            <div className={`flex items-center gap-1.5 px-2 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap ${idx === stepIndex ? "bg-dash-dark text-white" : idx < stepIndex ? "text-emerald-600" : "text-gray-400"}`}>
+                            <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap ${idx === stepIndex ? "bg-[#022228] text-white" : idx < stepIndex ? "text-emerald-600" : "text-gray-400"}`}>
                                 <span className={`w-4 h-4 rounded-full flex items-center justify-center text-[10px] ${idx === stepIndex ? "bg-white/20" : idx < stepIndex ? "bg-emerald-100" : "bg-gray-100"}`}>
                                     {idx < stepIndex ? "✓" : idx + 1}
                                 </span>
                                 {s.label}
                             </div>
-                            {idx < STEP_LABELS.length - 1 && <div className="flex-1 h-px bg-gray-200" />}
+                            {idx < STEP_LABELS.length - 1 && <div className="flex-1 min-w-3 h-px bg-gray-200" />}
                         </div>
                     ))}
                 </div>
+            }
+            footer={modalFooter}
+        >
+            <div className="space-y-4">
 
                 {step === "upload" && (
                     <>
@@ -636,16 +755,6 @@ export function ImportLeadsWizard({
                                 : "New Lead / newly_lead"}
                             . Blank status defaults to your pipeline&apos;s default label.
                         </div>
-
-                        <div className="flex justify-end">
-                            <button
-                                onClick={() => setStep("map")}
-                                disabled={rawRows.length === 0 || tooManyRows}
-                                className="px-4 py-2 rounded-lg bg-dash-dark text-white text-[12px] font-semibold disabled:opacity-40"
-                            >
-                                Continue
-                            </button>
-                        </div>
                     </>
                 )}
 
@@ -733,17 +842,6 @@ export function ImportLeadsWizard({
                                 <span className="font-semibold">Company name</span> before continuing.
                             </div>
                         )}
-
-                        <div className="flex items-center justify-between">
-                            <button onClick={() => setStep("upload")} className="px-4 py-2 rounded-lg border border-gray-200 text-[12px] font-semibold text-gray-600">Back</button>
-                            <button
-                                onClick={() => setStep("options")}
-                                disabled={!nameMapped}
-                                className="px-4 py-2 rounded-lg bg-dash-dark text-white text-[12px] font-semibold disabled:opacity-40"
-                            >
-                                Continue
-                            </button>
-                        </div>
                     </>
                 )}
 
@@ -786,17 +884,6 @@ export function ImportLeadsWizard({
                                     </label>
                                 ))}
                             </div>
-                        </div>
-
-                        <div className="flex items-center justify-between">
-                            <button onClick={() => setStep("map")} className="px-4 py-2 rounded-lg border border-gray-200 text-[12px] font-semibold text-gray-600">Back</button>
-                            <button
-                                onClick={runPreview}
-                                disabled={previewMutation.isPending || !pipelineId}
-                                className="px-4 py-2 rounded-lg bg-dash-dark text-white text-[12px] font-semibold disabled:opacity-40"
-                            >
-                                {progress ? `Validating… ${Math.min(progress.done + IMPORT_BATCH_SIZE, progress.total).toLocaleString()} / ${progress.total.toLocaleString()}` : previewMutation.isPending ? "Validating…" : "Validate & Preview"}
-                            </button>
                         </div>
                     </>
                 )}
@@ -869,18 +956,6 @@ export function ImportLeadsWizard({
                                 </table>
                             </div>
                         </div>
-
-                        <div className="flex items-center justify-between">
-                            <button onClick={() => setStep("options")} className="px-4 py-2 rounded-lg border border-gray-200 text-[12px] font-semibold text-gray-600">Back</button>
-                            <button
-                                onClick={() => submitImport(mappedRows)}
-                                disabled={importMutation.isPending}
-                                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-dash-dark text-white text-[12px] font-semibold disabled:opacity-40"
-                            >
-                                <Upload size={13} />
-                                {progress ? `${progress.label}… ${Math.min(progress.done + IMPORT_BATCH_SIZE, progress.total).toLocaleString()} / ${progress.total.toLocaleString()}` : importMutation.isPending ? "Importing…" : `Import ${preview.total_rows - preview.error_rows.length} lead(s)`}
-                            </button>
-                        </div>
                     </>
                 )}
 
@@ -933,30 +1008,6 @@ export function ImportLeadsWizard({
                                 </div>
                             </>
                         )}
-
-                        <div className="flex items-center justify-end gap-2">
-                            {failedRows.length > 0 && (
-                                <button
-                                    onClick={() => submitImport(failedRows.map((row) => row.data), failedRows.map((row) => row.row_index))}
-                                    disabled={importMutation.isPending}
-                                    className="px-4 py-2 rounded-lg bg-dash-dark text-white text-[12px] font-semibold disabled:opacity-40"
-                                >
-                                    {importMutation.isPending ? "Retrying…" : "Retry failed rows"}
-                                </button>
-                            )}
-                            <button
-                                onClick={() => onViewAllLeads?.()}
-                                className="px-4 py-2 rounded-lg border border-gray-200 text-gray-600 text-[12px] font-semibold"
-                            >
-                                View all leads
-                            </button>
-                            <button
-                                onClick={() => onViewImportedPipeline?.(Number(pipelineId))}
-                                className="px-4 py-2 rounded-lg bg-dash-dark text-white text-[12px] font-semibold"
-                            >
-                                View imported pipeline
-                            </button>
-                        </div>
                     </>
                 )}
             </div>

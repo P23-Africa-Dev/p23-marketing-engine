@@ -1,7 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   X,
   ChevronUp,
@@ -44,6 +45,7 @@ export function ModalShell({
   title,
   subtitle,
   badge,
+  subHeader,
   onClose,
   children,
   className = "",
@@ -52,22 +54,44 @@ export function ModalShell({
   title: string;
   subtitle?: ReactNode;
   badge?: ReactNode;
+  subHeader?: ReactNode;
   className?: string;
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
 }) {
-  return (
-    <div className="fixed inset-0 z-60 flex items-center justify-center p-4 text-slate-900">
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [onClose]);
+
+  if (typeof document === "undefined") return null;
+
+  return createPortal(
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+      className="fixed inset-0 z-[9980] flex items-center justify-center p-4 sm:p-6 text-slate-900"
+    >
       <button
-        className="absolute inset-0 bg-black/40 backdrop-blur-[2px] transition-opacity"
+        type="button"
+        className="absolute inset-0 bg-black/50 backdrop-blur-[3px] transition-opacity"
         onClick={onClose}
         aria-label="Close modal"
       />
       <div
-        className={`relative w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden bg-white rounded-[26px] shadow-[0_25px_60px_-15px_rgba(0,0,0,0.2),0_10px_20px_-10px_rgba(0,0,0,0.06)] border border-slate-200/80 ${className}`}
+        className={`relative z-10 w-full max-w-xl max-h-[calc(100dvh-2rem)] sm:max-h-[88dvh] flex flex-col overflow-hidden bg-white rounded-[26px] shadow-[0_25px_60px_-15px_rgba(0,0,0,0.28),0_10px_20px_-10px_rgba(0,0,0,0.1)] border border-slate-200/80 ${className}`}
       >
-        <div className="sticky top-0 bg-white z-10 border-b border-slate-100 px-6 pt-6 pb-4 flex items-start justify-between gap-3 shrink-0">
+        <div className="bg-white border-b border-slate-100 px-6 pt-5 pb-4 flex items-start justify-between gap-3 shrink-0">
           <div className="space-y-1.5 min-w-0">
             {badge && <div>{badge}</div>}
             <h3 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight leading-snug">
@@ -88,10 +112,16 @@ export function ModalShell({
             <X size={15} />
           </button>
         </div>
-        <div className="flex-1 overflow-y-auto p-6 min-h-0 [scrollbar-width:thin]">{children}</div>
+        {subHeader && (
+          <div className="shrink-0 border-b border-slate-100 bg-slate-50/50 px-6 py-3 overflow-x-auto">
+            {subHeader}
+          </div>
+        )}
+        <div className="flex-1 overflow-y-auto overscroll-contain p-6 min-h-0 [scrollbar-width:thin]">{children}</div>
         {footer && <div className="shrink-0">{footer}</div>}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

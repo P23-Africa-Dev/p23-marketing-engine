@@ -1,5 +1,6 @@
 "use client";
 
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { Trash2 } from "lucide-react";
 
@@ -25,7 +26,9 @@ export default function ConfirmDeleteModal({
   closeOnConfirm = true,
   confirmDisabled = false,
 }: ConfirmDeleteModalProps) {
-  return (
+  if (typeof document === "undefined") return null;
+
+  return createPortal(
     <AnimatePresence>
       {isOpen && (
         <div data-pwa-modal="confirm" className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
@@ -75,6 +78,7 @@ export default function ConfirmDeleteModal({
           </motion.div>
         </div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }

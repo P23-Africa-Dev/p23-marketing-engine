@@ -79,7 +79,30 @@ export function ExportLeadsDialog({
     ];
 
     return (
-        <ModalShell title="Export Leads" onClose={onClose}>
+        <ModalShell
+            title="Export Leads"
+            onClose={onClose}
+            footer={
+                <div className="flex items-center justify-end gap-2 border-t border-slate-100 bg-slate-50/70 px-6 py-3.5">
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        className="px-4 py-2 rounded-lg border border-gray-200 bg-white text-[12px] font-semibold text-gray-600 hover:bg-gray-50 cursor-pointer"
+                    >
+                        Cancel
+                    </button>
+                    <button
+                        type="button"
+                        onClick={runExport}
+                        disabled={exportMutation.isPending}
+                        className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#022228] text-white text-[12px] font-semibold disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                    >
+                        <Download size={13} />
+                        {exportMutation.isPending ? "Exporting…" : "Export"}
+                    </button>
+                </div>
+            }
+        >
             <div className="space-y-4">
                 <div>
                     <label className="block text-[12px] font-semibold text-gray-500 mb-2">What to export</label>
@@ -115,24 +138,14 @@ export function ExportLeadsDialog({
                         ] as Array<{ value: ExportFormat; label: string }>).map((option) => (
                             <button
                                 key={option.value}
+                                type="button"
                                 onClick={() => setFormat(option.value)}
-                                className={`px-4 py-2 rounded-lg text-[12px] font-semibold border transition-colors ${format === option.value ? "bg-dash-dark text-white border-dash-dark" : "bg-white text-gray-600 border-gray-200 hover:border-gray-300"}`}
+                                className={`px-4 py-2 rounded-lg text-[12px] font-semibold border transition-colors cursor-pointer ${format === option.value ? "bg-[#022228] text-white border-[#022228]" : "bg-white text-gray-600 border-gray-200 hover:border-gray-300"}`}
                             >
                                 {option.label}
                             </button>
                         ))}
                     </div>
-                </div>
-
-                <div className="flex justify-end">
-                    <button
-                        onClick={runExport}
-                        disabled={exportMutation.isPending}
-                        className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-dash-dark text-white text-[12px] font-semibold disabled:opacity-40"
-                    >
-                        <Download size={13} />
-                        {exportMutation.isPending ? "Exporting…" : "Export"}
-                    </button>
                 </div>
             </div>
         </ModalShell>
