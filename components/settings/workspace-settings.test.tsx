@@ -70,18 +70,36 @@ describe("WorkspaceSettings", () => {
     expect(push).toHaveBeenCalledWith("/settings?section=password", { scroll: false });
   });
 
-  it("marks business rules as sensitive, and hides them from members", () => {
+  it("folds the business rules away until opened, and hides them from members", () => {
     const { unmount } = render(<WorkspaceSettings />);
+    const toggle = within(sideNav()).getByRole("button", { name: /Business rules/ });
     expect(within(sideNav()).getByText("Sensitive")).toBeTruthy();
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(within(sideNav()).queryByText("Hot leads & scoring")).toBeNull();
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
     expect(within(sideNav()).getByText("Hot leads & scoring")).toBeTruthy();
+    fireEvent.click(toggle);
+    expect(within(sideNav()).queryByText("Hot leads & scoring")).toBeNull();
     unmount();
 
     isMember = true;
     params = new URLSearchParams("section=rules-hot-leads");
     render(<WorkspaceSettings />);
-    expect(within(sideNav()).queryByText("Hot leads & scoring")).toBeNull();
+    expect(within(sideNav()).queryByRole("button", { name: /Business rules/ })).toBeNull();
     expect(screen.queryByText("Rules hot_leads screen")).toBeNull();
     expect(screen.getByText("Profile screen")).toBeTruthy();
+  });
+
+  it("opens the business rules group when one of its screens is open", () => {
+    params = new URLSearchParams("section=rules-intake");
+    render(<WorkspaceSettings />);
+    expect(
+      within(sideNav())
+        .getByRole("button", { name: /Business rules/ })
+        .getAttribute("aria-expanded"),
+    ).toBe("true");
+    expect(within(sideNav()).getByText("Lead intake & routing").closest("a")?.getAttribute("aria-current")).toBe("page");
   });
 
   it("asks before leaving a screen with unsaved changes", () => {

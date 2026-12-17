@@ -4,6 +4,7 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type Compo
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   Building2,
+  ChevronDown,
   Flame,
   Globe,
   HeartPulse,
@@ -137,7 +138,7 @@ function NavItem({
       }}
       className={cn(
         variant === "side"
-          ? "flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium transition-colors"
+          ? "flex items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2 text-[13px] font-medium transition-colors"
           : "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-2 text-[12px] font-semibold transition-colors",
         variant === "side" &&
           (active
@@ -158,7 +159,7 @@ function NavItem({
       )}
     >
       <Icon size={15} className="shrink-0" />
-      {section.label}
+      <span className={cn(variant === "side" && "truncate")}>{section.label}</span>
     </a>
   );
 }
@@ -187,6 +188,71 @@ function useUnsavedGuard() {
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
   }, [count]);
   return { report, hasUnsaved: count > 0, clear: () => (dirty.current.clear(), setCount(0)) };
+}
+
+/** Height of the app's top bar, so the settings page can fill the rest of the window. */
+function useHeaderHeight() {
+  const [height, setHeight] = useState(72);
+  useEffect(() => {
+    const header = document.querySelector<HTMLElement>(".dashboard-shell > header");
+    if (!header) return;
+    const measure = () => setHeight(Math.ceil(header.getBoundingClientRect().height));
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(header);
+    return () => observer.disconnect();
+  }, []);
+  return height;
+}
+
+/** The business rules, folded away FAQ-style until someone opens them. */
+function SensitiveGroup({
+  group,
+  open,
+  onToggle,
+  activeId,
+  onSelect,
+}: {
+  group: GroupDef;
+  open: boolean;
+  onToggle: () => void;
+  activeId: SectionId;
+  onSelect: (id: SectionId) => void;
+}) {
+  const inside = group.sections.some((section) => section.id === activeId);
+  const listId = `settings-group-${group.id}`;
+  return (
+    <div className="-mx-1 flex flex-col rounded-xl border border-amber-200 bg-amber-50/60 p-1">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={listId}
+        onClick={onToggle}
+        className={cn(
+          "flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-amber-100/70",
+          inside && !open && "bg-amber-100",
+        )}
+      >
+        <ShieldAlert size={15} className="shrink-0 self-start text-amber-700" />
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="flex items-center gap-1.5">
+            <span className="whitespace-nowrap text-[10px] font-bold uppercase tracking-[0.14em] text-amber-800">{group.title}</span>
+            <span className="rounded-full bg-amber-200/70 px-1.5 py-px text-[9px] font-bold uppercase tracking-wider text-amber-800">Sensitive</span>
+          </span>
+          <span className="text-[11px] leading-snug text-amber-900/70">{open ? "Each screen opens locked" : `${group.sections.length} screens · open to view`}</span>
+        </span>
+        <ChevronDown size={15} className={cn("shrink-0 text-amber-700 transition-transform", open && "rotate-180")} />
+      </button>
+      {open ? (
+        <div id={listId} className="mt-1 flex flex-col gap-0.5">
+          {group.sections.map((section) => (
+            <NavItem key={section.id} section={section} sensitive active={activeId === section.id} onSelect={onSelect} variant="side" />
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
 }
 
 function WorkspaceSettingsScreen({ focusSection }: { focusSection?: WorkspaceSettingsFocus }) {
@@ -220,7 +286,6 @@ function WorkspaceSettingsScreen({ focusSection }: { focusSection?: WorkspaceSet
       guard.clear();
       setPending(null);
       router.push(`/settings?${SECTION_PARAM}=${id}`, { scroll: false });
-      window.scrollTo({ top: 0 });
     },
     [guard, router],
   );
@@ -230,16 +295,30 @@ function WorkspaceSettingsScreen({ focusSection }: { focusSection?: WorkspaceSet
     else go(id);
   };
 
-  // Keep the selected chip in view on small screens.
+  // The sensitive group starts folded away; it opens when one of its screens is open.
+  const [sensitiveOpen, setSensitiveOpen] = useState(Boolean(activeGroup.sensitive));
+  const [openedFor, setOpenedFor] = useState(active.id);
+  if (openedFor !== active.id) {
+    setOpenedFor(active.id);
+    if (activeGroup.sensitive) setSensitiveOpen(true);
+  }
+
+  // Each screen starts at its top, and the selected chip stays in view on small screens.
+  const content = useRef<HTMLElement>(null);
   useEffect(() => {
+    content.current?.scrollTo?.({ top: 0 });
     document.querySelector(`[data-chip-row] [data-section="${active.id}"]`)?.scrollIntoView?.({ block: "nearest", inline: "center" });
   }, [active.id]);
 
+  const top = useHeaderHeight();
   const Panel = active.Panel;
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
-      <header className="mb-6 px-1">
+    <div
+      className="mx-auto flex w-full max-w-[1440px] flex-col px-4 py-6 sm:px-6 lg:h-[calc(100dvh-var(--settings-top))] lg:px-8 lg:pb-6"
+      style={{ ["--settings-top" as string]: `${top}px` }}
+    >
+      <header className="mb-5 shrink-0 px-1">
         <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
         <p className="mt-1 text-sm opacity-70">Manage your account, your workspace, and the channels it uses.</p>
       </header>
@@ -247,45 +326,63 @@ function WorkspaceSettingsScreen({ focusSection }: { focusSection?: WorkspaceSet
       {/* Small screens: one scrollable row of sections */}
       <nav aria-label="Settings sections" data-chip-row className="-mx-4 mb-6 overflow-x-auto px-4 lg:hidden">
         <div className="flex w-max gap-2">
-          {groups.flatMap((group) =>
-            group.sections.map((section) => (
+          {groups.flatMap((group) => {
+            const chips = group.sections.map((section) => (
               <NavItem key={section.id} section={section} sensitive={group.sensitive} active={active.id === section.id} onSelect={select} variant="chip" />
-            )),
-          )}
+            ));
+            if (!group.sensitive) return chips;
+            return [
+              <button
+                key={`${group.id}-toggle`}
+                type="button"
+                aria-expanded={sensitiveOpen}
+                onClick={() => setSensitiveOpen((open) => !open)}
+                className="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border border-amber-300 bg-amber-100 px-3.5 py-2 text-[12px] font-semibold text-amber-900"
+              >
+                <ShieldAlert size={14} /> {group.title}
+                <ChevronDown size={14} className={cn("transition-transform", sensitiveOpen && "rotate-180")} />
+              </button>,
+              ...(sensitiveOpen ? chips : []),
+            ];
+          })}
         </div>
       </nav>
 
-      <div className="lg:grid lg:grid-cols-[13.5rem_minmax(0,1fr)] lg:gap-8">
-        {/* Large screens: grouped side menu */}
-        <aside className="hidden lg:block">
+      <div className="lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[17.5rem_minmax(0,1fr)] lg:gap-8">
+        {/* Large screens: grouped side menu, scrolling on its own */}
+        <aside className="hidden min-h-0 lg:block">
           <nav
             aria-label="Settings sections"
-            className="exec-light-card-shadow sticky top-24 flex flex-col gap-5 rounded-2xl border border-black/5 bg-white p-3"
+            className="exec-light-card-shadow settings-scroll flex h-full flex-col gap-5 overflow-y-auto overscroll-contain rounded-2xl border border-black/5 bg-white p-3"
           >
-            {groups.map((group) => (
-              <div
-                key={group.id}
-                className={cn("flex flex-col gap-0.5", group.sensitive && "-mx-1 rounded-xl border border-amber-200 bg-amber-50/60 p-1 pt-2")}
-              >
-                <p
-                  className={cn(
-                    "flex items-center gap-1.5 px-3 pb-1 text-[10px] font-bold uppercase tracking-[0.14em]",
-                    group.sensitive ? "text-amber-700" : "text-gray-400",
-                  )}
-                >
-                  {group.sensitive ? <ShieldAlert size={12} /> : null}
-                  {group.title}
-                  {group.sensitive ? <span className="ml-auto rounded-full bg-amber-200/70 px-1.5 py-px text-[9px] tracking-wider">Sensitive</span> : null}
-                </p>
-                {group.sections.map((section) => (
-                  <NavItem key={section.id} section={section} sensitive={group.sensitive} active={active.id === section.id} onSelect={select} variant="side" />
-                ))}
-              </div>
-            ))}
+            {groups.map((group) =>
+              group.sensitive ? (
+                <SensitiveGroup
+                  key={group.id}
+                  group={group}
+                  open={sensitiveOpen}
+                  onToggle={() => setSensitiveOpen((open) => !open)}
+                  activeId={active.id}
+                  onSelect={select}
+                />
+              ) : (
+                <div key={group.id} className="flex flex-col gap-0.5">
+                  <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-[0.14em] text-gray-400">{group.title}</p>
+                  {group.sections.map((section) => (
+                    <NavItem key={section.id} section={section} active={active.id === section.id} onSelect={select} variant="side" />
+                  ))}
+                </div>
+              ),
+            )}
           </nav>
         </aside>
 
-        <main className="flex min-w-0 flex-col gap-4" aria-labelledby="settings-screen-title">
+        {/* The open screen, scrolling on its own */}
+        <main
+          ref={content}
+          className="settings-scroll flex min-w-0 flex-col gap-4 lg:h-full lg:overflow-y-auto lg:overscroll-contain lg:px-1 lg:pb-2"
+          aria-labelledby="settings-screen-title"
+        >
           <div className="flex flex-col gap-0.5 px-1">
             <p className={cn("text-[11px] font-bold uppercase tracking-[0.14em]", activeGroup.sensitive ? "text-amber-700" : "opacity-60")}>
               {activeGroup.title}

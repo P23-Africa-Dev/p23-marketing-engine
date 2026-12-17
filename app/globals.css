@@ -373,3 +373,10 @@ html {
   animation: salesGaugeSpin 900ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
 }
 
+
+/* Settings: slim scrollbars for the side menu and the open screen. */
+@utility settings-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(0 0 0 / 0.18) transparent;
+  scrollbar-gutter: stable;
+}
