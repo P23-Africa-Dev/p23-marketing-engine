@@ -136,4 +136,40 @@ describe("AnalyticsView (Website & Social Media Telemetry Hub)", () => {
     expect(socialTable.textContent).toContain("West Africa Market Entry Carousel");
     expect(socialTable.textContent).not.toContain("Lagos Founder Summit Reel Series");
   });
+
+  it("only shows the social platform sub-nav banner when Social media is active and switches to strictly trackable platform telemetry", () => {
+    render(<AnalyticsView />);
+
+    // Hidden on Website by default
+    expect(screen.queryByTestId("analytics-social-subnav")).toBeNull();
+
+    // Revealed when switching to Social media
+    fireEvent.click(screen.getByTestId("toggle-social-channel"));
+    expect(screen.getByTestId("analytics-social-subnav")).toBeDefined();
+
+    const overviewTab = screen.getByTestId("analytics-subnav-overview");
+    expect(overviewTab.getAttribute("aria-selected")).toBe("true");
+
+    // Switch to LinkedIn
+    fireEvent.click(screen.getByTestId("analytics-subnav-linkedin"));
+    expect(screen.getByTestId("platform-analytics-linkedin")).toBeDefined();
+    expect(screen.getByText("LinkedIn Organization Analytics")).toBeDefined();
+    expect(screen.getByTestId("platform-hero-kpi").textContent).toContain("124,800");
+    expect(screen.getByTestId("platform-telemetry-table").textContent).toContain(
+      "LinkedIn Post Performance Log"
+    );
+
+    // Switch to YouTube
+    fireEvent.click(screen.getByTestId("analytics-subnav-youtube"));
+    expect(screen.getByTestId("platform-analytics-youtube")).toBeDefined();
+    expect(screen.getByText("YouTube Watch Time & Audience Analytics")).toBeDefined();
+    expect(screen.getByTestId("platform-hero-kpi").textContent).toContain("2,480 hrs");
+
+    // Switching back to Website hides the social sub-nav banner
+    fireEvent.click(screen.getByTestId("toggle-website-channel"));
+    expect(screen.queryByTestId("analytics-social-subnav")).toBeNull();
+    expect(
+      screen.getByText("Website Traffic & Conversion Analytics")
+    ).toBeDefined();
+  });
 });

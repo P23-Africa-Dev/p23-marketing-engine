@@ -925,7 +925,7 @@ export function IcpBuilderModal({
               </div>
               <p className="text-[11px] text-white/70">
                 {currentMode === "list"
-                  ? "Select, manage or switch targeting models for Sales Engine"
+                  ? "Select, manage or switch targeting models for Smart Leads"
                   : "Define target criteria & qualification rules for prospect discovery"}
               </p>
             </div>
@@ -963,13 +963,13 @@ export function IcpBuilderModal({
             <div className="flex-1 overflow-y-auto px-6 py-4 space-y-3.5">
               {isConnecting && !connectionError && (
                 <p className="py-8 text-center text-[12px] text-gray-400">
-                  {isAuthLoading ? "Connecting to Sales Engine…" : "Loading ICP builds…"}
+                  {isAuthLoading ? "Connecting to P23 Africa OS…" : "Loading ICP builds…"}
                 </p>
               )}
               {connectionError && (
                 <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-center">
                   <p className="text-[12px] font-semibold text-red-700">
-                    Couldn&apos;t connect to Sales Engine
+                    Couldn&apos;t connect to P23 Africa OS
                   </p>
                   <p className="mt-1 text-[11px] text-red-500">
                     {getApiErrorMessage(connectionError, "Please try again.")}
@@ -1085,7 +1085,7 @@ export function IcpBuilderModal({
                           onClick={() => handleActivateProfile(prof)}
                           className="font-semibold text-[#09232D] hover:underline cursor-pointer flex items-center gap-1"
                         >
-                          Activate in Sales Engine <ArrowRight size={12} />
+                          Activate in Smart Leads <ArrowRight size={12} />
                         </button>
                       ) : (
                         <span className="font-semibold text-emerald-700 flex items-center gap-1">

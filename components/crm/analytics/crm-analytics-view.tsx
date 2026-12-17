@@ -437,7 +437,7 @@ export function CrmAnalyticsView() {
                       </p>
                       <p className="text-[10px] text-amber-700/70">7+ days untouched</p>
                     </div>
-                    <div className="col-span-2 rounded-2xl border border-[#2ae9c9]/40 bg-[#022228] p-3.5 text-white">
+                    <div className="exec-dark-card-shadow col-span-2 rounded-2xl border border-[#2ae9c9]/40 bg-[#022228] p-3.5 text-white">
                       <span className="text-[11px] font-semibold text-[#2ae9c9] flex items-center gap-1">
                         <RotateCcw size={12} /> Lost Leads Recovered
                       </span>

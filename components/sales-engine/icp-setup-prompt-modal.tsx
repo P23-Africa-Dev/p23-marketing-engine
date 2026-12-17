@@ -54,7 +54,7 @@ export function IcpSetupPromptModal({
                       id="icp-setup-title"
                       className="text-[18px] font-semibold leading-snug tracking-tight"
                     >
-                      Create an ICP Build to unlock Sales Engine
+                      Create an ICP Build to unlock Smart Leads
                     </h2>
                   </div>
                 </div>
@@ -72,7 +72,7 @@ export function IcpSetupPromptModal({
 
             <div className="space-y-4 px-6 py-5">
               <p className="text-[13px] leading-relaxed text-slate-600">
-                Sales Engine uses your Ideal Customer Profile (ICP) to find the right prospects,
+                Smart Leads uses your Ideal Customer Profile (ICP) to find the right prospects,
                 score fit, and power Smart Leads. Without an ICP Build, discovery and outreach
                 won&apos;t know who to target.
               </p>

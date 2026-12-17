@@ -567,7 +567,7 @@ export function CrmKanbanPage({
 
     if (!companyId) {
         return (
-            <div className="bg-white rounded-3xl p-8 text-center text-gray-500 border border-gray-100">
+            <div className="exec-light-card-shadow bg-white rounded-3xl p-8 text-center text-gray-500 border border-gray-100">
                 No active company context was found for this account.
             </div>
         );

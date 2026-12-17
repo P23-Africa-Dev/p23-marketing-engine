@@ -8,7 +8,7 @@ export function SiteFooter() {
       <div className="se-wrap se-footer-inner">
         <p className="flex items-center gap-2.5">
           <SalesEngineMark className="h-5 w-5" />
-          <span>Sales<i>Engine</i>. A P23 Africa product.</span>
+          <span>P23 Africa <i>OS</i>. Marketing &amp; Growth Intelligence.</span>
         </p>
         <nav aria-label="Legal">
           <Link href="/login">Sign in</Link>

@@ -106,7 +106,7 @@ export function WhatsAppInbox() {
 
   return (
     <div className="mx-auto max-w-350 px-4 py-6 md:px-6 lg:px-8">
-      <div className="grid h-[calc(100vh-190px)] min-h-[520px] overflow-hidden rounded-2xl border border-gray-200 bg-white md:grid-cols-[340px_1fr]">
+      <div className="exec-light-card-shadow grid h-[calc(100vh-190px)] min-h-[520px] overflow-hidden rounded-2xl border border-gray-200 bg-white md:grid-cols-[340px_1fr]">
         {/* List */}
         <aside className={`flex min-h-0 flex-col border-r border-gray-100 ${selectedId ? "hidden md:flex" : "flex"}`}>
           <div className="space-y-3 border-b border-gray-100 p-4">

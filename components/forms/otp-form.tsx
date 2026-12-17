@@ -55,9 +55,9 @@ export default function OtpForm() {
       }
       try {
         const account = await fetchSalesEngineAccount(token);
-        router.push(account.onboarding_completed ? "/sales-engine" : "/complete-onboarding");
+        router.push(account.onboarding_completed ? "/dashboard" : "/complete-onboarding");
       } catch {
-        router.push("/sales-engine");
+        router.push("/dashboard");
       }
     },
   });
