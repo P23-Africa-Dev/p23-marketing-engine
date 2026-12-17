@@ -24,7 +24,8 @@ const CRM_NAV_ITEMS = [
 ];
 
 export function CrmSubNav() {
-  const pathname = usePathname();
+  const rawPathname = usePathname();
+  const pathname = rawPathname.replace(/^\/m(?=\/|$)/, "") || "/";
   const queryClient = useQueryClient();
   const { data: automation } = useCrmAutomationDashboard();
   const { data: whatsapp } = useWhatsAppStatus({ poll: true });

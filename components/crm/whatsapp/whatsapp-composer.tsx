@@ -20,6 +20,8 @@ export function WhatsAppComposer({
   const [file, setFile] = useState<File | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
+  const canSend = !sending && (Boolean(text.trim()) || Boolean(file));
+
   async function submit() {
     if (sending) return;
     try {
@@ -40,10 +42,15 @@ export function WhatsAppComposer({
   return (
     <div className="flex flex-col gap-1.5">
       {file && (
-        <div className="inline-flex max-w-full items-center gap-2 self-start rounded-lg bg-gray-100 px-2.5 py-1 text-[12px] text-gray-700">
+        <div className="inline-flex max-w-full items-center gap-2 self-start rounded-full border border-[#2ae9c9]/45 bg-[#e6fbf7] px-3 py-1 text-[12px] font-medium text-[#0b6b5c]">
           <Paperclip size={12} />
           <span className="truncate max-w-[220px]">{file.name}</span>
-          <button type="button" aria-label="Remove attachment" onClick={() => setFile(null)} className="cursor-pointer text-gray-500 hover:text-gray-800">
+          <button
+            type="button"
+            aria-label="Remove attachment"
+            onClick={() => setFile(null)}
+            className="cursor-pointer rounded-full p-0.5 text-[#0b6b5c] hover:bg-black/10"
+          >
             <X size={12} />
           </button>
         </div>
@@ -53,7 +60,7 @@ export function WhatsAppComposer({
           type="button"
           aria-label="Attach a file"
           onClick={() => fileRef.current?.click()}
-          className="mb-1 rounded-full p-2 text-gray-500 hover:bg-gray-100 hover:text-[#022228] cursor-pointer"
+          className="mb-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#09232d]/12 bg-[#f4f7f8] text-[#475569] hover:border-[#0d9488]/40 hover:bg-[#e6fbf7] hover:text-[#0b6b5c] active:scale-95 transition-all cursor-pointer"
         >
           <Paperclip size={16} />
         </button>
@@ -80,14 +87,18 @@ export function WhatsAppComposer({
           maxLength={4096}
           placeholder={file ? "Add a caption (optional)" : "Type a message"}
           aria-label="WhatsApp message"
-          className="max-h-32 min-h-[38px] flex-1 resize-none rounded-2xl border border-gray-200 px-3.5 py-2 text-[13px] focus:border-[#16A34A] focus:outline-none"
+          className="max-h-28 min-h-[40px] flex-1 resize-none rounded-2xl border border-[#09232d]/12 bg-[#f4f7f8] px-4 py-2.5 text-[13px] text-[#09232d] placeholder:text-[#64748b] transition-all focus:border-[#0d9488] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2ae9c9]/30"
         />
         <button
           type="button"
           aria-label="Send"
           onClick={() => void submit()}
-          disabled={sending || (!text.trim() && !file)}
-          className="mb-0.5 rounded-full bg-[#16A34A] p-2.5 text-white hover:bg-[#128C3E] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+          disabled={!canSend}
+          className={`mb-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-all active:scale-95 cursor-pointer disabled:cursor-not-allowed disabled:opacity-45 ${
+            canSend
+              ? "bg-[#16a34a] text-white shadow-[0_6px_14px_-4px_rgba(22,163,74,0.55)] hover:bg-[#128C3E]"
+              : "bg-slate-200 text-slate-500"
+          }`}
         >
           {sending ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
         </button>

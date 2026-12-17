@@ -204,7 +204,7 @@ export function BottomNav() {
               y="0"
               width={dockWidth}
               height={DOCK_HEIGHT}
-              viewBox="0 44 440 96"
+              viewBox="0 16 440 96"
               preserveAspectRatio="none"
             >
               <path

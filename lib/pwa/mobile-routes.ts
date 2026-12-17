@@ -14,7 +14,7 @@ const MOBILE_ROUTE_PATTERNS: RegExp[] = [
   /^\/crm\/leads\/[^/]+\/?$/,
   /^\/more\/?$/,
   // Web pages rendered inside the mobile shell (app/m/* re-exports)
-  /^\/crm(\/(automation|analytics))?\/?$/,
+  /^\/crm(\/(automation|analytics|whatsapp))?\/?$/,
   /^\/social-listening\/?$/,
   /^\/smart-leads\/?$/,
   /^\/customers\/?$/,

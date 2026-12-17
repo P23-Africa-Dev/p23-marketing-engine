@@ -170,38 +170,71 @@ export function AutomationDashboard() {
             {
               label: "Overdue Reminders",
               value: data?.counts.overdue_reminders ?? 0,
-              accent: "text-red-300",
               icon: CalendarClock,
+              style: {
+                background: "linear-gradient(135deg, #2ae9c9 0%, #6ef3b8 54%, #c4f88c 100%)",
+                boxShadow:
+                  "0 18px 38px -10px rgba(9, 35, 45, 0.32), 0 6px 16px -4px rgba(13, 148, 136, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.45)",
+              },
+              borderClass: "border-white/35",
+              labelClass: "text-[#022228]/80",
+              valueClass: "text-[#022228]",
+              iconWrapClass: "bg-[#022228]/12 text-[#022228]",
             },
             {
               label: "Hot Leads",
               value: data?.counts.hot_leads ?? 0,
-              accent: "text-orange-300",
               icon: Flame,
+              style: {
+                background: "linear-gradient(145deg, #072027 0%, #09232d 58%, #103846 100%)",
+                boxShadow: "0 14px 32px -10px rgba(9, 35, 45, 0.3), 0 4px 12px -2px rgba(9, 35, 45, 0.15)",
+              },
+              borderClass: "border-[#477893]/35",
+              labelClass: "text-white/70",
+              valueClass: "text-white",
+              iconWrapClass: "bg-white/10 text-[#2ae9c9]",
             },
             {
               label: "Inactive (7+ Days)",
               value: data?.counts.inactive_leads ?? 0,
-              accent: "text-amber-300",
               icon: Clock,
+              style: {
+                background: "linear-gradient(135deg, #f3e8ff 0%, #e4d4ff 55%, #d4bfff 100%)",
+                boxShadow: "0 12px 28px -8px rgba(124, 58, 237, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.72)",
+              },
+              borderClass: "border-[#7c3aed]/22",
+              labelClass: "text-[#493773]",
+              valueClass: "text-[#241b38]",
+              iconWrapClass: "bg-[#493773]/12 text-[#493773]",
             },
             {
               label: "Recovery Eligible",
               value: data?.counts.eligible_recovery ?? 0,
-              accent: "text-[#2ae9c9]",
               icon: RotateCcw,
+              style: {
+                background: "linear-gradient(135deg, #fef8e1 0%, #fde79e 55%, #fcd56b 100%)",
+                boxShadow: "0 12px 28px -8px rgba(217, 119, 6, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.72)",
+              },
+              borderClass: "border-[#d97706]/25",
+              labelClass: "text-[#854d0e]",
+              valueClass: "text-[#462603]",
+              iconWrapClass: "bg-[#b45309]/14 text-[#92400e]",
             },
           ].map((stat) => {
             const Icon = stat.icon;
             return (
-              <div key={stat.label} className="se-stat-card p-5 flex items-center justify-between">
+              <div
+                key={stat.label}
+                style={stat.style}
+                className={`rounded-[20px] border p-5 flex items-center justify-between ${stat.borderClass}`}
+              >
                 <div>
-                  <p className="text-[12px] opacity-75">{stat.label}</p>
-                  <p className="mt-1 text-[28px] font-bold leading-none">
+                  <p className={`text-[12px] font-semibold ${stat.labelClass}`}>{stat.label}</p>
+                  <p className={`mt-1 text-[28px] font-bold leading-none tabular-nums ${stat.valueClass}`}>
                     {isLoading ? "—" : stat.value}
                   </p>
                 </div>
-                <div className={`flex h-11 w-11 items-center justify-center rounded-full bg-white/10 ${stat.accent}`}>
+                <div className={`flex h-11 w-11 items-center justify-center rounded-full shrink-0 ${stat.iconWrapClass}`}>
                   <Icon size={20} />
                 </div>
               </div>
