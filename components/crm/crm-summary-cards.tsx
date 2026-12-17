@@ -17,6 +17,7 @@ import {
 } from "@/lib/crm-analytics";
 import type { ApiRoleBasePath, CrmDailyTrendPoint, CrmLeadsTrendParams } from "@/lib/api/crm";
 import { useCrmLeadsTrend } from "@/hooks/use-crm";
+import { InfoHint } from "@/components/dashboard/executive/widgets/info-hint";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import {
@@ -29,7 +30,11 @@ import {
   YAxis,
 } from "recharts";
 
+type HintDefinitions = Record<string, { what: string; how: string; note: string }>;
+
 type TotalLeadsCardProps = {
+  /** ⓘ hint texts from the leads analytics. */
+  definitions?: HintDefinitions;
   totalLeads?: number;
   weekGrowthPercent?: number;
   weekGrowthDirection?: WeekGrowthDirection;
@@ -41,6 +46,7 @@ export function TotalLeadsCard({
   weekGrowthPercent = 0,
   weekGrowthDirection = "flat",
   isLoading = false,
+  definitions,
 }: TotalLeadsCardProps) {
   const ringPercent = getRingProgressPercent(weekGrowthPercent);
   const growthLabel = formatWeekGrowthLabel(weekGrowthPercent, weekGrowthDirection);
@@ -48,7 +54,10 @@ export function TotalLeadsCard({
   return (
     <div className="se-stat-card bg-white rounded-[20px] p-6 shadow-[0px_4px_4px_0px_#0000004D,0px_8px_12px_6px_#00000026] border border-gray-100 flex flex-col justify-between min-w-0 sm:min-w-85">
       <div className="flex justify-between items-start">
-        <h3 className="text-[#34373C] text-sm font-medium">Total Leads in Pipeline</h3>
+        <h3 className="flex items-center gap-1.5 text-[#34373C] text-sm font-medium">
+          Total Leads in Pipeline
+          <InfoHint id="crm.totalLeads" label="About Total Leads in Pipeline" definition={definitions?.["crm.totalLeads"]} />
+        </h3>
       </div>
 
       <div className="flex items-center gap-6 mt-4 justify-between">
@@ -59,8 +68,9 @@ export function TotalLeadsCard({
             </span>
             <span className="text-[#34373C] text-[15px] font-semibold mb-1">Leads</span>
           </div>
-          <p className="text-[#34373C] text-[14px] mt-1.5">
+          <p className="flex items-center gap-1.5 text-[#34373C] text-[14px] mt-1.5">
             {isLoading ? "Loading trend…" : growthLabel}
+            <InfoHint id="crm.weekGrowth" label="About this week's change" definition={definitions?.["crm.weekGrowth"]} />
           </p>
         </div>
 
@@ -101,6 +111,8 @@ type LeadsChartProps = {
   monthLabel?: string;
   highlightDay?: string | null;
   isLoading?: boolean;
+  /** ⓘ hint texts from the leads analytics. */
+  definitions?: HintDefinitions;
 };
 
 const EMPTY_TREND: CrmDailyTrendPoint[] = [
@@ -124,6 +136,7 @@ export function LeadsChart({
   monthLabel = "",
   highlightDay,
   isLoading = false,
+  definitions,
 }: LeadsChartProps) {
   const isClient = useSyncExternalStore(
     () => () => {},
@@ -239,6 +252,7 @@ export function LeadsChart({
               />
             )}
           </label>
+          <InfoHint id="crm.trend" label="About the new leads chart" definition={definitions?.["crm.trend"]} className="text-white" />
 
           {trend && !trend.is_current ? (
             <button

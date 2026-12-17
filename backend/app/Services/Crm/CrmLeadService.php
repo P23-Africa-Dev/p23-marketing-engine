@@ -22,6 +22,7 @@ use App\Support\CompanyLogo;
 use App\Support\CustomerEngines;
 use App\Support\LeadCustomFieldValues;
 use App\Support\OrgContext;
+use App\Support\Reporting\CrmMetricDefinitions;
 use App\Support\Roles;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Arr;
@@ -1861,6 +1862,8 @@ class CrmLeadService
             'month_new_leads' => $between($query(), $now->copy()->startOfMonth(), $now)->count(),
             'month_label' => $now->format('F'),
             'highlight_day' => $highlight,
+            // Texts for the Pipeline page's ⓘ hints (they quote the current settings).
+            'definitions' => CrmMetricDefinitions::all(),
         ];
     }
 
@@ -2069,7 +2072,8 @@ class CrmLeadService
             'interests' => $meta['interests'] ?? [],
             'last_activity_at' => $lead->last_activity_at?->toIso8601String(),
             'stage_entered_at' => $lead->stage_entered_at?->toIso8601String(),
-            'is_hot' => $lead->is_hot,
+            // Same rule as the "hot" filter: flagged, or a fit score at the Settings threshold.
+            'is_hot' => (bool) $lead->is_hot || ($lead->score !== null && $lead->score >= self::hotScore()),
             'hot_trigger_reason' => $lead->hot_trigger_reason,
             'is_inactive' => ! $closed && $lead->last_activity_at !== null
                 && $lead->last_activity_at->lt(now()->subDays($inactiveDays)),

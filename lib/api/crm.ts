@@ -522,6 +522,8 @@ export type CrmLeadsAnalytics = {
     month_new_leads: number;
     month_label: string;
     highlight_day: string | null;
+    /** ⓘ hint texts (backend CrmMetricDefinitions), keyed e.g. "crm.totalLeads". */
+    definitions?: Record<string, { what: string; how: string; note: string }>;
 };
 
 export type CrmLeadsAnalyticsParams = Pick<ListLeadsParams, "pipeline_id" | "status"> & CrmLeadFilterParams;

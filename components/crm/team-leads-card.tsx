@@ -4,6 +4,7 @@ import { ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { resolveAvatarSrc } from "@/lib/avatar";
 import type { CrmLeadsAnalytics } from "@/lib/api/crm";
+import { InfoHint } from "@/components/dashboard/executive/widgets/info-hint";
 
 export function TeamLeadsCard({ analytics }: { analytics?: CrmLeadsAnalytics }) {
   const [failedAvatar, setFailedAvatar] = useState<string>();
@@ -56,7 +57,10 @@ export function TeamLeadsCard({ analytics }: { analytics?: CrmLeadsAnalytics }) 
           </span>
           <span className="text-[#9CA3AF] text-[13px] font-medium">Leads</span>
         </div>
-        <p className="text-[#6B7280] text-[12px]">Added by your team</p>
+        <p className="flex items-center gap-1.5 text-[#6B7280] text-[12px]">
+          Added by your team
+          <InfoHint id="crm.team" label="About leads added by your team" definition={analytics?.definitions?.["crm.team"]} />
+        </p>
         {creatorName ? (
           <p className="text-[#6B7280] text-[11px]">
             Top: <span className="font-bold text-[#0B1215]">{creatorName}</span>
