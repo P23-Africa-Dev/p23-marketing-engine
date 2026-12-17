@@ -1,8 +1,9 @@
 "use client";
 
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useRef, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
-import { AlertCircle, Loader2 } from "lucide-react";
+import { AlertCircle, Loader2, X } from "lucide-react";
 import { fetchSalesEngineAccount, getAccountToken, SalesEngineAuthError } from "@/lib/api/sales-engine-native-auth";
 import { cn } from "@/lib/utils/sample";
 import { InfoHint } from "@/components/dashboard/executive/widgets/info-hint";
@@ -41,7 +42,17 @@ export const inputClass =
 export type SettingInfo = { what: string; how?: string };
 
 /** The faint ⓘ used across Settings: what a setting is for and what changing it does. */
-export function SettingHint({ id, label, info, className }: { id: string; label: string; info: SettingInfo; className?: string }) {
+export function SettingHint({
+  id,
+  label,
+  info,
+  className,
+}: {
+  id: string;
+  label: string;
+  info: SettingInfo;
+  className?: string;
+}) {
   return <InfoHint id={id} label={`About ${label}`} definition={info} className={cn("text-gray-500", className)} />;
 }
 
@@ -117,11 +128,7 @@ export function RoleBadge({ role }: { role: string }) {
       : role === "admin"
         ? "bg-dash-dark/10 text-dash-dark"
         : "bg-gray-100 text-gray-600";
-  return (
-    <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest", tone)}>
-      {role}
-    </span>
-  );
+  return <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest", tone)}>{role}</span>;
 }
 
 export function PanelError({ error, what, onRetry }: { error: unknown; what: string; onRetry?: () => void }) {
@@ -146,5 +153,96 @@ export function PanelLoading() {
     <div className="flex justify-center py-8">
       <Loader2 className="animate-spin text-gray-400" size={22} />
     </div>
+  );
+}
+
+/**
+ * Lets a settings screen tell the page it has unsaved edits, so switching
+ * screens or closing the tab asks first. Outside the page it does nothing.
+ */
+export const UnsavedChangesContext = createContext<(key: string, dirty: boolean) => void>(() => {});
+
+export function useReportUnsaved(key: string, dirty: boolean) {
+  const report = useContext(UnsavedChangesContext);
+  useEffect(() => {
+    report(key, dirty);
+    return () => report(key, false);
+  }, [key, dirty, report]);
+}
+
+/** A small modal for confirmations on the settings page. Escape or the backdrop closes it. */
+export function SettingsDialog({
+  title,
+  tone = "default",
+  icon,
+  onClose,
+  children,
+  footer,
+}: {
+  title: string;
+  tone?: "default" | "warning";
+  icon?: ReactNode;
+  onClose: () => void;
+  children: ReactNode;
+  footer: ReactNode;
+}) {
+  const titleId = useId();
+  const panel = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    const previous = document.activeElement as HTMLElement | null;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.addEventListener("keydown", onKey);
+    panel.current?.focus();
+    return () => {
+      document.body.style.overflow = overflow;
+      document.removeEventListener("keydown", onKey);
+      previous?.focus?.();
+    };
+  }, [onClose]);
+
+  if (typeof document === "undefined") return null;
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4"
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <div
+        ref={panel}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        className="flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl bg-white text-dash-dark shadow-2xl outline-none"
+      >
+        <div
+          className={cn(
+            "flex items-start gap-3 border-b px-5 py-4",
+            tone === "warning" ? "border-amber-100 bg-amber-50" : "border-black/5",
+          )}
+        >
+          {icon ? (
+            <span className={cn("mt-0.5 shrink-0", tone === "warning" ? "text-amber-600" : "text-dash-dark")}>{icon}</span>
+          ) : null}
+          <h2 id={titleId} className="flex-1 text-[15px] font-semibold">
+            {title}
+          </h2>
+          <button
+            type="button"
+            aria-label="Close"
+            className="cursor-pointer rounded-lg p-1 text-gray-400 hover:bg-black/5 hover:text-gray-700"
+            onClick={onClose}
+          >
+            <X size={16} />
+          </button>
+        </div>
+        <div className="overflow-y-auto px-5 py-4 text-[13px] text-gray-700">{children}</div>
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-black/5 px-5 py-3">{footer}</div>
+      </div>
+    </div>,
+    document.body,
   );
 }

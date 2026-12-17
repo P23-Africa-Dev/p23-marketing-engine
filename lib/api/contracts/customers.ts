@@ -171,6 +171,8 @@ export interface CustomersOverview {
   status_counts: Record<CustomerStatusSlug, number>;
   engine_counts: { all: number } & Record<CustomerEngineSlug, number>;
   engines: Array<{ slug: CustomerEngineSlug; label: string; color: string }>;
+  /** ⓘ hint texts (backend CustomerMetricDefinitions), keyed e.g. "customers.total". */
+  definitions?: Record<string, { what: string; how: string; note: string }>;
 }
 
 export interface ApiTimelineItem {

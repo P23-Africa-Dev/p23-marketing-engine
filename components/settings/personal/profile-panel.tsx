@@ -16,6 +16,7 @@ import {
   SettingsButton,
   tokenOrThrow,
   useSalesEngineAccount,
+  useReportUnsaved,
 } from "@/components/settings/settings-ui";
 import { updateSalesEngineProfile } from "@/lib/api/sales-engine-native-auth";
 import { resolveAvatarSrc } from "@/lib/avatar";
@@ -43,6 +44,7 @@ export function ProfilePanel() {
   });
 
   const dirty = name !== null && name.trim() !== (user?.name ?? "") && name.trim() !== "";
+  useReportUnsaved("profile", dirty);
 
   return (
     <SettingsSectionCard title="Profile" description="How you appear to your team and on CRM activity" scope="personal">

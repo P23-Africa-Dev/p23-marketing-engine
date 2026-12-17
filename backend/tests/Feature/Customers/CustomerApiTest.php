@@ -83,6 +83,25 @@ class CustomerApiTest extends CustomersTestCase
         $this->assertEquals(8700, $response->json('data.customer.lifetime_value_gbp'));
     }
 
+    public function test_overview_sends_a_hint_for_every_figure_quoting_the_current_rules(): void
+    {
+        $this->as($this->user());
+        config(['customers.health.at_risk_below' => 72]);
+
+        $definitions = $this->getJson('/api/v1/customers/overview')->assertOk()->json('data.definitions');
+
+        foreach ([
+            'customers.total', 'customers.engines', 'customers.active', 'customers.avgLtv', 'customers.churn',
+            'customers.atRisk', 'customers.renewalDue', 'customers.col.ltv', 'customers.col.health', 'customers.col.status',
+            'customers.col.lastActivity', 'customers.accountLtv', 'customers.dealsWon', 'customers.openOpps', 'customers.health',
+            'customers.activeEngines', 'customers.timeline', 'customers.contacts',
+        ] as $key) {
+            $this->assertNotEmpty($definitions[$key]['what'] ?? null, $key);
+            $this->assertNotEmpty($definitions[$key]['how'] ?? null, $key);
+        }
+        $this->assertStringContainsString('below 72', $definitions['customers.atRisk']['how']);
+    }
+
     public function test_overview_kpis(): void
     {
         $this->as($this->user());

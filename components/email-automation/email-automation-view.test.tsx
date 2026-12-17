@@ -267,7 +267,7 @@ describe("Epic: Email Marketing Automation Module & AI Integration (Tickets 1–
       ).toBe("13,770");
     });
 
-    it("exposes 'View Email Automation' entry point in Customers", () => {
+    it("exposes the Email Automation entry point in Customers", () => {
       render(
         <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
           <CustomersView />
@@ -277,7 +277,7 @@ describe("Epic: Email Marketing Automation Module & AI Integration (Tickets 1–
       const entryBtn = screen.getByTestId(
         "customers-view-email-automation-btn"
       );
-      expect(entryBtn.textContent).toContain("View Email Automation");
+      expect(entryBtn.textContent?.trim()).toBe("Email Automation");
       expect(entryBtn.getAttribute("href")).toBe(
         "/email-automation?source=customers"
       );

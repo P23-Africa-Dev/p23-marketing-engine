@@ -59,6 +59,7 @@ import { CrmDuplicatesButton } from "@/components/crm/crm-duplicates-button";
 import { CrmImportExportButton } from "@/components/crm/crm-import-export-button";
 import { CRMPageSkeleton, TeamCardSkeleton } from "@/components/crm/crm-page-skeleton";
 import { LeadsChart, TotalLeadsCard } from "@/components/crm/crm-summary-cards";
+import { InfoHint } from "@/components/dashboard/executive/widgets/info-hint";
 import ConfirmDeleteModal from "@/components/ui/confirm-delete-modal";
 import { ErrorState } from "@/components/ui/error-state";
 import { SearchableSelect } from "@/components/ui/searchable-select";
@@ -118,7 +119,8 @@ function mapLeadToCard(lead: LeadApiItem): BoardCardItem {
     ownerName,
     ownerInitials: getInitials(lead.assignee?.name),
     daysInStage: getDaysInStage(lead),
-    isHot: Boolean(lead.is_hot || (lead.score ?? 0) >= 80),
+    // The backend flags hot leads (fit score threshold from Settings, or a hot trigger).
+    isHot: Boolean(lead.is_hot),
     hotReason: lead.hot_trigger_reason,
     isInactive: Boolean(lead.is_inactive),
     valueDisplay: formatLeadBudgetDisplay(lead),
@@ -253,7 +255,7 @@ function PipelineLeadCard({
         {item.isInactive && (
           <span
             className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800"
-            title="Inactive 7+ days"
+            title="No recent activity (threshold set in CRM → Automation)"
           >
             <Clock size={11} />
             Inactive
@@ -302,7 +304,10 @@ function PipelineColumn({
   onEditLead,
   onDeleteLead,
   onMoveStage,
+  stageHint,
 }: {
+  /** ⓘ text explaining the stage figures and card badges. */
+  stageHint?: { what: string; how: string; note: string };
   column: BoardColumn;
   activeTabId: string;
   isLoadingMore: boolean;
@@ -335,11 +340,9 @@ function PipelineColumn({
             {column.total.toLocaleString()}
           </span>
         </div>
-        <span
-          className="text-white/95 text-[11px] font-semibold shrink-0"
-          title="Budgets of every lead in this stage, in pounds (other currencies converted)"
-        >
+        <span className="inline-flex items-center gap-1 text-white/95 text-[11px] font-semibold shrink-0">
           £{Math.round(column.valueGbp).toLocaleString()}
+          <InfoHint id={`crm.stage.${column.id}`} label={`About the ${column.label} stage`} definition={stageHint} className="text-white" />
         </span>
       </div>
 
@@ -670,12 +673,14 @@ export default function CrmPipelinePage() {
             weekGrowthPercent={analytics?.week_growth_percent ?? 0}
             weekGrowthDirection={analytics?.week_growth_direction ?? "flat"}
             isLoading={analyticsLoading && !analytics}
+            definitions={analytics?.definitions}
           />
           <LeadsChart companyId={companyId ?? 1} apiBasePath="/admin" filters={filterParams}
             dailyTrend={analytics?.daily_trend}
             monthNewLeads={analytics?.month_new_leads ?? 0}
             monthLabel={analytics?.month_label}
             isLoading={analyticsLoading && !analytics}
+            definitions={analytics?.definitions}
           />
           {analyticsLoading ? <TeamCardSkeleton /> : <TeamLeadsCard analytics={analytics} />}
         </div>
@@ -730,6 +735,7 @@ export default function CrmPipelinePage() {
                   {columns.map((column) => (
                     <PipelineColumn
                       key={column.id}
+                      stageHint={analytics?.definitions?.["crm.stage"]}
                       column={column}
                       activeTabId={activeTabId}
                       isLoadingMore={loadingStage === column.id}

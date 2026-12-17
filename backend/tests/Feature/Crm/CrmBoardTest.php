@@ -123,6 +123,25 @@ class CrmBoardTest extends TestCase
         }
     }
 
+    public function test_analytics_send_hints_and_hot_follows_the_settings_threshold(): void
+    {
+        config(['reporting.hot_leads.flag_score' => 70]);
+        $lead = $this->lead(['score' => 75]);
+        $lead->forceFill(['is_hot' => false])->save();
+
+        Sanctum::actingAs($this->admin);
+        $definitions = $this->getJson('/api/v1/crm/leads/analytics')->assertOk()->json('data.definitions');
+        foreach (['crm.totalLeads', 'crm.weekGrowth', 'crm.trend', 'crm.team', 'crm.stage'] as $key) {
+            $this->assertNotEmpty($definitions[$key]['how'] ?? null, $key);
+        }
+        $this->assertStringContainsString('fit score of 70 or more', $definitions['crm.stage']['note']);
+        $this->assertStringContainsString('more than 7 days', $definitions['crm.stage']['note']);
+
+        $this->getJson('/api/v1/crm/leads/'.$lead->id)->assertOk()->assertJsonPath('data.lead.is_hot', true);
+        config(['reporting.hot_leads.flag_score' => 90]);
+        $this->getJson('/api/v1/crm/leads/'.$lead->id)->assertOk()->assertJsonPath('data.lead.is_hot', false);
+    }
+
     public function test_stats_use_the_real_arrival_date_not_the_import_date(): void
     {
         // Imported today, but the website record is from last year.

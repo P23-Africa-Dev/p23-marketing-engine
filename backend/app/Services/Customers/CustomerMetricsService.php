@@ -8,6 +8,7 @@ use App\Models\Customers\Customer;
 use App\Models\Customers\CustomerMetricsDaily;
 use App\Models\User;
 use App\Support\CustomerEngines;
+use App\Support\Reporting\CustomerMetricDefinitions;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 
@@ -89,6 +90,8 @@ class CustomerMetricsService
             'engines' => collect(CustomerEngines::all())->map(fn ($e, $slug) => [
                 'slug' => $slug, 'label' => $e['label'], 'color' => $e['color'],
             ])->values()->all(),
+            // Texts for the page's ⓘ hints (they quote the current business rules).
+            'definitions' => CustomerMetricDefinitions::all($periodDays, $isScoped),
         ];
     }
 

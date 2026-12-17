@@ -18,6 +18,7 @@ import {
   tokenOrThrow,
   useCanManageWorkspace,
   useSalesEngineAccount,
+  useReportUnsaved,
 } from "@/components/settings/settings-ui";
 import { updateCurrentOrganization, type SalesEngineAuthOrganization } from "@/lib/api/sales-engine-native-auth";
 import { setSalesEngineSession } from "@/lib/sales-engine/session";
@@ -31,6 +32,7 @@ export function OrganizationPanel() {
   const [orgName, setOrgName] = useState<string | null>(null);
   const currentName = orgName ?? current?.name ?? "";
   const dirty = orgName !== null && orgName.trim().length >= 2 && orgName.trim() !== (current?.name ?? "");
+  useReportUnsaved("organisation", dirty);
 
   const save = useMutation({
     mutationFn: () => updateCurrentOrganization(tokenOrThrow(), { name: currentName.trim() || current?.name }),
@@ -71,7 +73,10 @@ export function OrganizationPanel() {
               <Field
                 label="Organisation name"
                 htmlFor="settings-org-name"
-                info={{ what: "Your workspace's name.", how: "Shown to your team, in invitations and in email signatures that use it. Changing it doesn't affect data." }}
+                info={{
+                  what: "Your workspace's name.",
+                  how: "Shown to your team, in invitations and in email signatures that use it. Changing it doesn't affect data.",
+                }}
                 hint={canManage ? undefined : "Only owners and admins can rename the organisation."}
               >
                 <input
