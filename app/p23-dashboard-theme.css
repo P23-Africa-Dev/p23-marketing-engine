@@ -246,15 +246,41 @@
 }
 
 /* ==========================================================================
-   Executive Dashboard — Split Dark-Hero / Light-Canvas Wireframe Layout
+   Executive Dashboard, Analytics & Customers — Split-Canvas Theme & Elevation
    ========================================================================== */
 .se-workspace.exec-dashboard-canvas {
   background: #f8f8f8 !important;
   color: #09232d;
-  --exec-dark-card-shadow: 0 14px 32px -10px rgba(9, 35, 45, 0.28),
-    0 4px 12px -2px rgba(9, 35, 45, 0.14);
-  --exec-light-card-shadow: 0 16px 38px -10px rgba(9, 35, 45, 0.14),
-    0 4px 12px -2px rgba(9, 35, 45, 0.06);
+  --exec-dark-card-shadow:
+    0 14px 30px -6px rgba(4, 16, 20, 0.42),
+    0 6px 14px -3px rgba(4, 16, 20, 0.28),
+    0 0 18px 1px rgba(71, 120, 147, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  --exec-light-card-shadow:
+    0 16px 34px -6px rgba(9, 35, 45, 0.22),
+    0 6px 14px -2px rgba(4, 16, 20, 0.14),
+    0 2px 5px rgba(4, 16, 20, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --exec-hero-card-shadow:
+    0 20px 42px -8px rgba(4, 16, 20, 0.46),
+    0 8px 18px -4px rgba(2, 18, 22, 0.34),
+    0 0 20px 1px rgba(42, 233, 201, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+/* Explicit box-shadow rules (Tailwind v4 treats shadow-[var(--...)] as a shadow color) */
+.exec-dashboard-canvas [class*="shadow-[var(--exec-dark-card-shadow)]"],
+.exec-dark-card-shadow {
+  box-shadow: var(--exec-dark-card-shadow) !important;
+}
+
+.exec-dashboard-canvas [class*="shadow-[var(--exec-light-card-shadow)]"],
+.exec-light-card-shadow {
+  box-shadow: var(--exec-light-card-shadow) !important;
+}
+
+.exec-hero-card-shadow {
+  box-shadow: var(--exec-hero-card-shadow) !important;
 }
 
 .se-workspace.exec-dashboard-canvas::before {
