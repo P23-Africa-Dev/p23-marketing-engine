@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
+import { InfoHint } from "@/components/dashboard/executive/widgets/info-hint";
 import {
   AlertTriangle,
   ArrowUpRight,
@@ -525,6 +526,10 @@ export function CustomersView() {
   }
 
   const overview = overviewQuery.data;
+  // The faint ⓘ beside a figure: what it is and how it is counted (texts from the backend).
+  const hint = (key: string, label: string, className = "") => (
+    <InfoHint id={key} label={`About ${label}`} definition={overview?.definitions?.[key]} className={className} />
+  );
   const engineCount = (key: "All" | CustomerEngine): number => {
     const counts = facets?.engines;
     if (!counts) return 0;
@@ -623,8 +628,9 @@ export function CustomersView() {
       <div className="rounded-[18px] bg-[#09232d] p-4.5 text-white space-y-3.5 shadow-[var(--exec-dark-card-shadow)]">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <span className="text-[11.5px] font-medium text-white/65">
+            <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-white/65">
               Account Lifetime Value
+              {hint("customers.accountLtv", "Account Lifetime Value")}
             </span>
             <div
               className="text-[28px] font-bold tracking-tight leading-tight mt-0.5 tabular-nums text-white"
@@ -684,8 +690,8 @@ export function CustomersView() {
       {/* 3 Mini Stat Boxes: DEALS WON, OPEN OPPS, HEALTH */}
       <div className="grid grid-cols-3 gap-2.5">
         <div className="rounded-xl bg-[#f4f7f8] border border-[#09232d]/[0.07] p-3">
-          <span className="block text-[10px] font-bold uppercase tracking-wider text-[#64748b]">
-            Deals Won
+          <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#64748b]">
+            Deals Won {hint("customers.dealsWon", "Deals Won")}
           </span>
           <span className="block text-xl font-bold text-[#09232d] mt-1 tabular-nums">
             {selectedCustomer.dealsWon}
@@ -693,8 +699,8 @@ export function CustomersView() {
         </div>
 
         <div className="rounded-xl bg-[#f4f7f8] border border-[#09232d]/[0.07] p-3">
-          <span className="block text-[10px] font-bold uppercase tracking-wider text-[#64748b]">
-            Open Opps
+          <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#64748b]">
+            Open Opps {hint("customers.openOpps", "Open Opps")}
           </span>
           <span className="block text-xl font-bold text-[#09232d] mt-1 tabular-nums">
             {selectedCustomer.openOpps}
@@ -717,8 +723,8 @@ export function CustomersView() {
               : undefined
           }
         >
-          <span className="block text-[10px] font-bold uppercase tracking-wider text-[#64748b]">
-            Health
+          <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#64748b]">
+            Health {hint("customers.health", "Health")}
           </span>
           <span
             className={`block text-xl font-bold mt-1 tabular-nums ${
@@ -736,8 +742,8 @@ export function CustomersView() {
 
       {/* Active Business Engines + Renewal Action */}
       <div>
-        <h3 className="text-[10.5px] font-bold uppercase tracking-[0.1em] text-[#64748b] mb-2">
-          Active Engines
+        <h3 className="flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-[0.1em] text-[#64748b] mb-2">
+          Active Engines {hint("customers.activeEngines", "Active Engines")}
         </h3>
         <div className="flex flex-wrap items-center gap-2">
           {selectedCustomer.engines.map((eng) => (
@@ -783,8 +789,8 @@ export function CustomersView() {
 
       {/* Recent Timeline */}
       <div>
-        <h3 className="text-[10.5px] font-bold uppercase tracking-[0.1em] text-[#64748b] mb-3">
-          Recent Timeline
+        <h3 className="flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-[0.1em] text-[#64748b] mb-3">
+          Recent Timeline {hint("customers.timeline", "Recent Timeline")}
         </h3>
         <div className="space-y-3">
           {selectedCustomer.timeline.length === 0 && (
@@ -821,8 +827,8 @@ export function CustomersView() {
 
       {/* Key Contacts */}
       <div>
-        <h3 className="text-[10.5px] font-bold uppercase tracking-[0.1em] text-[#64748b] mb-2.5">
-          Key Contacts
+        <h3 className="flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-[0.1em] text-[#64748b] mb-2.5">
+          Key Contacts {hint("customers.contacts", "Key Contacts")}
         </h3>
         <div className="space-y-2">
           {selectedCustomer.contacts.length === 0 && (
@@ -959,6 +965,7 @@ export function CustomersView() {
                 <AlertTriangle className="w-3 h-3 text-[#fb7185]" />
                 <span>{atRiskCount} At risk</span>
               </button>
+              {hint("customers.atRisk", "At risk", "-ml-1 text-white")}
               <button
                 type="button"
                 onClick={() => {
@@ -977,6 +984,7 @@ export function CustomersView() {
               >
                 <span>{renewalDueCount} Renewal due</span>
               </button>
+              {hint("customers.renewalDue", "Renewal due", "-ml-1 text-white")}
             </div>
           </div>
 
@@ -996,8 +1004,9 @@ export function CustomersView() {
             />
             <div className="relative z-10">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[13px] font-semibold tracking-tight text-[#022228]/80">
+                <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold tracking-tight text-[#022228]/80">
                   Total Customers
+                  {hint("customers.total", "Total Customers")}
                 </span>
                 <span className="inline-flex items-center gap-1 rounded-full bg-[#022228]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#022228] tabular-nums">
                   <ArrowUpRight className="w-3 h-3" />
@@ -1009,8 +1018,9 @@ export function CustomersView() {
                 <strong className="text-[34px] sm:text-[38px] font-bold tracking-tight leading-none tabular-nums">
                   {metrics.totalCustomers.formatted}
                 </strong>
-                <span className="text-[13px] font-bold text-[#022228]/70 tabular-nums">
+                <span className="inline-flex items-center gap-1.5 text-[13px] font-bold text-[#022228]/70 tabular-nums">
                   across {enginesInUse} of 3 engines
+                  {hint("customers.engines", "customers per engine")}
                 </span>
               </div>
               <p className="mt-1.5 text-[12px] font-medium text-[#022228]/75">
@@ -1073,6 +1083,7 @@ export function CustomersView() {
                 <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-white/65">
                   <TrendingUp className="w-3.5 h-3.5 text-[#2ae9c9]" />
                   Active Accounts
+                  {hint("customers.active", "Active Accounts")}
                 </span>
                 <div className="mt-1 flex items-baseline gap-2">
                   <strong className="text-[26px] font-bold text-white leading-none tabular-nums">
@@ -1097,6 +1108,7 @@ export function CustomersView() {
                   <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-white/65">
                     <Zap className="w-3 h-3 text-[#b8f78e]" />
                     Avg. LTV
+                    {hint("customers.avgLtv", "Avg. LTV")}
                   </span>
                   <span className="text-[10px] font-bold text-[#2ae9c9] tabular-nums">
                     {ltvDelta.arrow} {ltvDelta.text}
@@ -1115,8 +1127,9 @@ export function CustomersView() {
                 className="rounded-[18px] border border-[#294f5d]/40 bg-[#09232d] px-4 py-3.5 flex flex-col justify-between shadow-[var(--exec-dark-card-shadow)]"
               >
                 <div className="flex items-center justify-between gap-1">
-                  <span className="text-[11px] font-medium text-white/65">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-white/65">
                     Churn Rate
+                    {hint("customers.churn", "Churn Rate")}
                   </span>
                   <span
                     className="text-[10px] font-bold text-[#b8f78e] tabular-nums"
@@ -1343,11 +1356,19 @@ export function CustomersView() {
                     <th className="py-3 px-2.5">CUSTOMER</th>
                     <th className="py-3 px-2.5">ENGINE</th>
                     <th className="py-3 px-2.5">COUNTRY</th>
-                    <th className="py-3 px-2.5 text-right">LIFETIME VALUE</th>
-                    <th className="py-3 px-2.5">HEALTH</th>
-                    <th className="py-3 px-2.5">STATUS</th>
+                    <th className="py-3 px-2.5 text-right">
+                      <span className="inline-flex items-center gap-1 whitespace-nowrap">LIFETIME VALUE {hint("customers.col.ltv", "Lifetime value")}</span>
+                    </th>
+                    <th className="py-3 px-2.5">
+                      <span className="inline-flex items-center gap-1">HEALTH {hint("customers.col.health", "Health")}</span>
+                    </th>
+                    <th className="py-3 px-2.5">
+                      <span className="inline-flex items-center gap-1">STATUS {hint("customers.col.status", "Status")}</span>
+                    </th>
                     <th className="py-3 px-2.5">OWNER</th>
-                    <th className="py-3 pl-2.5 pr-3 text-right">LAST ACTIVITY</th>
+                    <th className="py-3 pl-2.5 pr-3 text-right">
+                      <span className="inline-flex items-center gap-1 whitespace-nowrap">LAST ACTIVITY {hint("customers.col.lastActivity", "Last activity")}</span>
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#09232d]/[0.06]">

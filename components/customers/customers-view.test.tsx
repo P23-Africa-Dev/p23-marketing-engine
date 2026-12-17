@@ -68,6 +68,14 @@ const MOCK_API_CUSTOMERS = [
   },
 ];
 
+// Every ⓘ on the page (texts come from backend CustomerMetricDefinitions).
+const HINT_KEYS = vi.hoisted(() => [
+  "customers.total", "customers.engines", "customers.active", "customers.avgLtv", "customers.churn",
+  "customers.atRisk", "customers.renewalDue", "customers.col.ltv", "customers.col.health", "customers.col.status",
+  "customers.col.lastActivity", "customers.accountLtv", "customers.dealsWon", "customers.openOpps", "customers.health",
+  "customers.activeEngines", "customers.timeline", "customers.contacts",
+]);
+
 vi.mock("@/hooks/use-customers", () => ({
   useCustomers: (filters: { status?: string }) => {
     const items = filters.status
@@ -108,6 +116,9 @@ vi.mock("@/hooks/use-customers", () => ({
   },
   useCustomersOverview: () => ({
     data: {
+      definitions: Object.fromEntries(
+        HINT_KEYS.map((k) => [k, { what: `What ${k} is.`, how: `How ${k} is counted.`, note: "" }]),
+      ),
       total_customers: { value: 2, new_this_period: 1, delta_percent: 9.6 },
       active_accounts: { value: 1, share_percent: 50, delta_percent: 6.1 },
       avg_lifetime_value: { value_gbp: 39900, delta_percent: 4.3 },
@@ -222,5 +233,14 @@ describe("CustomersView (Split-Canvas Master-Detail Account Hub)", () => {
       name: "Sahara Cloud Ltd",
       engine: "b2b_market_entry",
     });
+  });
+  it("puts an ⓘ hint on every figure, explaining it on hover", () => {
+    render(<CustomersView />);
+    for (const key of HINT_KEYS) {
+      const icon = screen.getByTestId(`info-hint-${key}`);
+      fireEvent.mouseEnter(icon);
+      expect(screen.getByTestId(`info-hint-tip-${key}`).textContent).toContain(`How ${key} is counted.`);
+      fireEvent.mouseLeave(icon);
+    }
   });
 });
