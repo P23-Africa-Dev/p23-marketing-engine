@@ -18,6 +18,8 @@ import {
   Briefcase,
   Calendar,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Download,
   Globe,
   GraduationCap,
@@ -42,6 +44,7 @@ import {
   useRefreshAnalytics,
 } from "@/hooks/use-channel-analytics";
 import { InfoHint } from "@/components/dashboard/executive/widgets/info-hint";
+import { getPaginationPages } from "@/components/ui/prospect-pagination";
 import { MetricDefinitionsContext, type MetricKey } from "@/lib/dashboard/metric-definitions";
 import { AnalyticsStatus, DeltaPill } from "./analytics-bits";
 import { SocialPlatformView } from "./social-platform-view";
@@ -58,6 +61,8 @@ const SUBNAV_SECTIONS: Array<{ key: AnalyticsSection; label: string }> = [
   { key: "tiktok", label: "TikTok" },
   { key: "facebook", label: "Facebook" },
 ];
+
+const REPORT_TABLE_PAGE_SIZES = [10, 25, 50] as const;
 
 const FUNNEL_THEMES = [
   {
@@ -216,6 +221,8 @@ export function AnalyticsView() {
     "primary"
   );
   const [groupFilter, setGroupFilter] = useState<string>("All Engines");
+  const [tablePage, setTablePage] = useState(1);
+  const [tablePageSize, setTablePageSize] = useState<number>(10);
   const [hoveredDonutId, setHoveredDonutId] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
@@ -242,6 +249,7 @@ export function AnalyticsView() {
     setBarMetricMode("primary");
     setHoveredDonutId(null);
     setGroupFilter(next === "website" ? "All Engines" : "All Platforms");
+    setTablePage(1);
   }
 
   const filteredRows = useMemo(() => {
@@ -251,6 +259,16 @@ export function AnalyticsView() {
       (row) => groupFilter === allLabel || row.group === groupFilter
     );
   }, [snapshot, groupFilter]);
+
+  const totalTablePages = Math.max(1, Math.ceil(filteredRows.length / tablePageSize));
+  const safeTablePage = Math.min(tablePage, totalTablePages);
+  const paginatedRows = useMemo(() => {
+    const start = (safeTablePage - 1) * tablePageSize;
+    return filteredRows.slice(start, start + tablePageSize);
+  }, [filteredRows, safeTablePage, tablePageSize]);
+  const tableRangeStart = filteredRows.length === 0 ? 0 : (safeTablePage - 1) * tablePageSize + 1;
+  const tableRangeEnd = Math.min(safeTablePage * tablePageSize, filteredRows.length);
+  const tablePageNumbers = getPaginationPages(safeTablePage, totalTablePages);
 
   function showToast(msg: string) {
     setToastMessage(msg);
@@ -440,9 +458,10 @@ export function AnalyticsView() {
                 aria-label="Date range selector"
                 className="bg-transparent text-white outline-none cursor-pointer pr-1"
                 value={dateRange}
-                onChange={(e) =>
-                  setDateRange(e.target.value as AnalyticsDateRange)
-                }
+                onChange={(e) => {
+                  setDateRange(e.target.value as AnalyticsDateRange);
+                  setTablePage(1);
+                }}
               >
                 <option value="7d" className="bg-[#09232d] text-white">
                   Last 7 Days
@@ -1071,7 +1090,10 @@ export function AnalyticsView() {
               <select
                 aria-label={snapshot.reportTable.filterLabel}
                 value={groupFilter}
-                onChange={(e) => setGroupFilter(e.target.value)}
+                onChange={(e) => {
+                  setGroupFilter(e.target.value);
+                  setTablePage(1);
+                }}
                 className="rounded-full border border-[#09232d]/15 bg-[#f8fafb] px-4 py-2 text-[12px] font-semibold text-[#09232d] outline-none cursor-pointer hover:border-[#0d9488]/50 focus:border-[#0d9488] transition-colors"
               >
                 {snapshot.reportTable.filterOptions.map((opt) => (
@@ -1105,7 +1127,7 @@ export function AnalyticsView() {
                     </td>
                   </tr>
                 )}
-                {filteredRows.map((row) => (
+                {paginatedRows.map((row) => (
                   <tr
                     key={row.id}
                     onClick={() => router.push(snapshot.hero.secondaryCtaHref)}
@@ -1148,6 +1170,96 @@ export function AnalyticsView() {
               </tbody>
             </table>
           </div>
+
+          {filteredRows.length > 0 && (
+            <div
+              className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 mt-2 border-t border-[#09232d]/[0.08] text-xs text-[#64748b]"
+              data-testid="channel-analytics-table-pagination"
+            >
+              <div className="flex items-center gap-3">
+                <span className="tabular-nums">
+                  Showing{" "}
+                  <strong className="font-semibold text-[#09232d]">
+                    {tableRangeStart.toLocaleString("en-US")}–{tableRangeEnd.toLocaleString("en-US")}
+                  </strong>{" "}
+                  of{" "}
+                  <strong className="font-semibold text-[#09232d]">
+                    {filteredRows.length.toLocaleString("en-US")}
+                  </strong>
+                </span>
+
+                <select
+                  aria-label="Rows per page"
+                  value={tablePageSize}
+                  onChange={(e) => {
+                    setTablePageSize(Number(e.target.value));
+                    setTablePage(1);
+                  }}
+                  className="rounded-full border border-[#09232d]/15 bg-[#f8fafb] px-3 py-1 text-[11px] font-semibold text-[#09232d] outline-none cursor-pointer hover:border-[#0d9488]/50 focus:border-[#0d9488] transition-colors"
+                >
+                  {REPORT_TABLE_PAGE_SIZES.map((size) => (
+                    <option key={size} value={size}>
+                      {size} / page
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {totalTablePages > 1 && (
+                <nav
+                  aria-label="Report table pagination"
+                  className="flex items-center gap-1"
+                >
+                  <button
+                    type="button"
+                    aria-label="Previous page"
+                    disabled={safeTablePage <= 1}
+                    onClick={() => setTablePage((p) => Math.max(1, p - 1))}
+                    className="w-7 h-7 rounded-full flex items-center justify-center text-[#64748b] hover:bg-[#f4f7f8] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed transition-colors"
+                  >
+                    <ChevronLeft className="w-3.5 h-3.5" />
+                  </button>
+
+                  {tablePageNumbers.map((pageNum, index) =>
+                    typeof pageNum === "number" ? (
+                      <button
+                        key={pageNum}
+                        type="button"
+                        aria-label={`Page ${pageNum}`}
+                        aria-current={safeTablePage === pageNum ? "page" : undefined}
+                        onClick={() => setTablePage(pageNum)}
+                        className={`min-w-7 h-7 px-2 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+                          safeTablePage === pageNum
+                            ? "bg-[#09232d] text-white"
+                            : "text-[#475569] hover:bg-[#f4f7f8]"
+                        }`}
+                      >
+                        {pageNum}
+                      </button>
+                    ) : (
+                      <span
+                        key={`ellipsis-${index}`}
+                        aria-hidden="true"
+                        className="px-1 text-[#94a3b8]"
+                      >
+                        …
+                      </span>
+                    )
+                  )}
+
+                  <button
+                    type="button"
+                    aria-label="Next page"
+                    disabled={safeTablePage >= totalTablePages}
+                    onClick={() => setTablePage((p) => Math.min(totalTablePages, p + 1))}
+                    className="w-7 h-7 rounded-full flex items-center justify-center text-[#64748b] hover:bg-[#f4f7f8] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed transition-colors"
+                  >
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                </nav>
+              )}
+            </div>
+          )}
         </div>
           </>
         )}

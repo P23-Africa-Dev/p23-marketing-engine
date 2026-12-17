@@ -176,15 +176,23 @@ function platformData(platform: SocialPlatformSlug, range: AnalyticsDateRange): 
 
 const state = vi.hoisted(() => ({
   fail: false,
+  websiteRows: null as ChannelAnalyticsSnapshot["reportTable"]["rows"] | null,
   refresh: vi.fn(),
   download: vi.fn(),
 }));
 
 vi.mock("@/hooks/use-channel-analytics", () => ({
-  useChannelAnalytics: (channel: AnalyticsChannel, range: AnalyticsDateRange) =>
-    state.fail
-      ? { data: undefined, isError: true, error: new Error("Couldn't reach the server."), refetch: vi.fn() }
-      : { data: channel === "website" ? website(range) : social(range), isError: false, error: null, refetch: vi.fn() },
+  useChannelAnalytics: (channel: AnalyticsChannel, range: AnalyticsDateRange) => {
+    if (state.fail) {
+      return { data: undefined, isError: true, error: new Error("Couldn't reach the server."), refetch: vi.fn() };
+    }
+    const base = channel === "website" ? website(range) : social(range);
+    const data =
+      channel === "website" && state.websiteRows
+        ? { ...base, reportTable: { ...base.reportTable, rows: state.websiteRows } }
+        : base;
+    return { data, isError: false, error: null, refetch: vi.fn() };
+  },
   useSocialPlatformAnalytics: (platform: SocialPlatformSlug, range: AnalyticsDateRange) => ({
     data: platformData(platform, range),
     isError: false,
@@ -199,6 +207,7 @@ describe("AnalyticsView (measured website & social data)", () => {
   beforeEach(() => {
     mockPush.mockClear();
     state.fail = false;
+    state.websiteRows = null;
     state.refresh.mockReset().mockResolvedValue(website("30d"));
     state.download.mockReset().mockImplementation(async (channel: string, range: string, platform?: string) =>
       `p23-${platform ?? (channel === "website" ? "website" : "social-media")}-analytics-${range}-2026-12-16.csv`,
@@ -319,5 +328,49 @@ describe("AnalyticsView (measured website & social data)", () => {
     render(<AnalyticsView />);
     expect(screen.getByTestId("analytics-error").textContent).toContain("Couldn't reach the server.");
     expect(screen.queryByTestId("kpi-channel-hero")).toBeNull();
+  });
+
+  it("paginates the report table, changes page size, and resets page when filtering", () => {
+    state.websiteRows = Array.from({ length: 13 }, (_, i) => ({
+      id: `wr-page-${i + 1}`,
+      name: `Landing Page ${i + 1}`,
+      group: i % 2 === 0 ? "General" : "Membership",
+      tag: "Direct & Brand",
+      volume: 100 - i,
+      metricA: "30s",
+      metricB: "50%",
+      clicks: 0,
+      ratePct: 0.5,
+      leads: 1,
+      revenueGbp: 0,
+      revenueFormatted: "£0",
+    }));
+
+    render(<AnalyticsView />);
+
+    const table = () => screen.getByTestId("channel-analytics-report-table").textContent ?? "";
+    expect(table()).toContain("Landing Page 1");
+    expect(table()).toContain("Landing Page 10");
+    expect(table()).not.toContain("Landing Page 11");
+    expect(screen.getByTestId("channel-analytics-table-pagination").textContent).toContain("Showing 1–10 of 13");
+
+    fireEvent.click(screen.getByLabelText("Next page"));
+    expect(table()).not.toContain("Landing Page 10");
+    expect(table()).toContain("Landing Page 11");
+    expect(table()).toContain("Landing Page 13");
+    expect(screen.getByTestId("channel-analytics-table-pagination").textContent).toContain("Showing 11–13 of 13");
+
+    // Filtering resets to page 1 (7 General rows: 1, 3, 5, 7, 9, 11, 13)
+    fireEvent.change(screen.getByLabelText("Filter website reports by engine"), { target: { value: "General" } });
+    expect(table()).toContain("Landing Page 1");
+    expect(table()).toContain("Landing Page 13");
+    expect(screen.getByTestId("channel-analytics-table-pagination").textContent).toContain("Showing 1–7 of 7");
+    expect(screen.queryByLabelText("Report table pagination")).toBeNull();
+
+    // Reset filter and increase page size to 25
+    fireEvent.change(screen.getByLabelText("Filter website reports by engine"), { target: { value: "All Engines" } });
+    fireEvent.change(screen.getByLabelText("Rows per page"), { target: { value: "25" } });
+    expect(table()).toContain("Landing Page 13");
+    expect(screen.getByTestId("channel-analytics-table-pagination").textContent).toContain("Showing 1–13 of 13");
   });
 });
