@@ -784,50 +784,43 @@ export function ImportLeadsWizard({
                                             <td className="px-3 py-2 font-semibold text-gray-600">{header || `Column ${idx + 1}`}</td>
                                             <td className="px-3 py-2 text-gray-400 truncate max-w-40">{rawRows[0]?.[idx] || "—"}</td>
                                             <td className="px-3 py-2">
-                                                <select
+                                                <SearchableSelect
                                                     value={mapping[idx] ?? ""}
-                                                    onChange={(e) => {
-                                                        if (e.target.value === "__create__") {
+                                                    onChange={(next) => {
+                                                        if (next === "__create__") {
                                                             setCreateColumn(idx);
                                                             return;
                                                         }
-                                                        setMapping((prev) => ({ ...prev, [idx]: e.target.value as MappingValue }));
+                                                        setMapping((prev) => ({ ...prev, [idx]: next as MappingValue }));
                                                     }}
-                                                    className="w-full border border-gray-200 rounded-lg px-2 py-1.5 text-[12px] bg-white"
-                                                >
-                                                    <option value="">Don&apos;t import</option>
-                                                    {FIELD_OPTIONS.map((option) => (
-                                                        <option
-                                                            key={option.value}
-                                                            value={option.value}
-                                                            disabled={Object.entries(mapping).some(([mappedIdx, mappedField]) => mappedField === option.value && Number(mappedIdx) !== idx)}
-                                                        >
-                                                            {option.label}
-                                                        </option>
-                                                    ))}
-                                                    {[
-                                                        { label: "Company fields", fields: importableFields.company },
-                                                        { label: "Lead-only fields", fields: importableFields.leadOnly },
-                                                    ]
-                                                        .filter((group) => group.fields.length > 0)
-                                                        .map((group) => (
-                                                            <optgroup key={group.label} label={group.label}>
-                                                                {group.fields.map((field) => {
+                                                    options={[
+                                                        { value: "", label: "Don't import" },
+                                                        ...FIELD_OPTIONS.map((option) => ({
+                                                            value: option.value,
+                                                            label: option.label,
+                                                            disabled: Object.entries(mapping).some(([mappedIdx, mappedField]) => mappedField === option.value && Number(mappedIdx) !== idx),
+                                                        })),
+                                                        ...[
+                                                            { label: "Company fields", fields: importableFields.company },
+                                                            { label: "Lead-only fields", fields: importableFields.leadOnly },
+                                                        ]
+                                                            .filter((group) => group.fields.length > 0)
+                                                            .flatMap((group) => [
+                                                                { value: `__group__:${group.label}`, label: group.label, disabled: true },
+                                                                ...group.fields.map((field) => {
                                                                     const value = customFieldMappingKey(field.key);
-                                                                    return (
-                                                                        <option
-                                                                            key={field.key}
-                                                                            value={value}
-                                                                            disabled={Object.entries(mapping).some(([mappedIdx, mappedField]) => mappedField === value && Number(mappedIdx) !== idx)}
-                                                                        >
-                                                                            {field.label}{sessionFieldIds.includes(field.id) ? " (new)" : ""}
-                                                                        </option>
-                                                                    );
-                                                                })}
-                                                            </optgroup>
-                                                        ))}
-                                                    <option value="__create__">Create new field…</option>
-                                                </select>
+                                                                    return {
+                                                                        value,
+                                                                        label: `${field.label}${sessionFieldIds.includes(field.id) ? " (new)" : ""}`,
+                                                                        disabled: Object.entries(mapping).some(([mappedIdx, mappedField]) => mappedField === value && Number(mappedIdx) !== idx),
+                                                                    };
+                                                                }),
+                                                            ]),
+                                                        { value: "__create__", label: "Create new field…" },
+                                                    ]}
+                                                    aria-label={`Import mapping for ${header || `Column ${idx + 1}`}`}
+                                                    className="w-full border border-gray-200 rounded-lg px-2 py-1.5 text-[12px] bg-white"
+                                                />
                                             </td>
                                         </tr>
                                     ))}

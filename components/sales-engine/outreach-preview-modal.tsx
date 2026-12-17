@@ -25,6 +25,7 @@ import { useOutreachSenderSettings } from "@/hooks/use-sales-engine-outreach-sen
 import { normalizeOutreachSubjectBody, SalesEngineApiError } from "@/lib/api/sales-engine";
 import { recordEmailDispatchAndTrackingEvent } from "@/lib/api/contracts/email-automation";
 import PhoneNumberInput from "@/components/ui/phone-number-input";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 
 export type OutreachPreviewModalProps = {
   open: boolean;
@@ -659,22 +660,18 @@ export function OutreachPreviewModal({
                           </span>
                           <div className="min-w-0 flex-1 space-y-1">
                             {confirmedInboxes.length > 0 && !usingPlatform ? (
-                              <select
-                                value={selectedInboxId ?? ""}
-                                onChange={(e) =>
-                                  setSelectedInboxId(
-                                    e.target.value ? Number(e.target.value) : null
-                                  )
+                              <SearchableSelect
+                                value={selectedInboxId != null ? String(selectedInboxId) : ""}
+                                onChange={(next) =>
+                                  setSelectedInboxId(next ? Number(next) : null)
                                 }
+                                options={confirmedInboxes.map((inbox) => ({
+                                  value: String(inbox.id),
+                                  label: `${inbox.email}${inbox.is_default ? " (default)" : ""}`,
+                                }))}
+                                variant="default"
                                 className="h-8 w-full max-w-[280px] rounded-[8px] border border-slate-200 bg-white px-2 text-xs font-medium text-slate-800"
-                              >
-                                {confirmedInboxes.map((inbox) => (
-                                  <option key={inbox.id} value={inbox.id}>
-                                    {inbox.email}
-                                    {inbox.is_default ? " (default)" : ""}
-                                  </option>
-                                ))}
-                              </select>
+                              />
                             ) : (
                               <span className="truncate text-xs font-medium text-slate-800">
                                 {fromAddress}

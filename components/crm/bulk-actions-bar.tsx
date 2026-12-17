@@ -7,6 +7,7 @@ import type { CrmLabel } from "@/lib/api/crm";
 import type { CrmAssignee } from "@/lib/api/crm";
 import { useCrmPermissions } from "@/hooks/use-crm-permissions";
 import { useBulkUpdateLeads } from "@/hooks/use-crm-timeline";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 
 type BulkActionsBarProps = {
   selectedIds: string[];
@@ -68,48 +69,38 @@ export function BulkActionsBar({
       {/* Bulk Stage Update */}
       <div className="flex items-center gap-1.5">
         <ArrowRightLeft size={13} className="text-white/70" />
-        <select
+        <SearchableSelect
           aria-label="Bulk update stage"
+          variant="enterprise"
           value={stageVal}
           disabled={bulkUpdate.isPending}
-          onChange={(e) => {
-            const val = e.target.value;
+          placeholder="Move Stage…"
+          onChange={(val) => {
             setStageVal(val);
             if (val) void applyStage(val);
           }}
-          className="rounded-full bg-[#123942] border border-[#294f5d] px-3 py-1 text-[11px] font-semibold text-white outline-none cursor-pointer"
-        >
-          <option value="">Move Stage…</option>
-          {labels.map((s) => (
-            <option key={s.id} value={s.slug}>
-              {s.name}
-            </option>
-          ))}
-        </select>
+          options={labels.map((s) => ({ value: s.slug, label: s.name }))}
+          className="rounded-full bg-[#123942] border border-[#294f5d] px-3 py-1 text-[11px] font-semibold text-white outline-none cursor-pointer [&>span]:text-white"
+        />
       </div>
 
       {/* Bulk Assign Owner (RBAC-gated) */}
       {canReassignLeads && (
         <div className="flex items-center gap-1.5">
           <UserCheck size={13} className="text-white/70" />
-          <select
+          <SearchableSelect
             aria-label="Bulk assign owner"
+            variant="enterprise"
             value={ownerVal}
             disabled={bulkUpdate.isPending}
-            onChange={(e) => {
-              const val = e.target.value;
+            placeholder="Assign Owner…"
+            onChange={(val) => {
               setOwnerVal(val);
               if (val) void applyOwner(val);
             }}
-            className="rounded-full bg-[#123942] border border-[#294f5d] px-3 py-1 text-[11px] font-semibold text-white outline-none cursor-pointer"
-          >
-            <option value="">Assign Owner…</option>
-            {assignees.map((a) => (
-              <option key={a.id} value={String(a.id)}>
-                {a.name}
-              </option>
-            ))}
-          </select>
+            options={assignees.map((a) => ({ value: String(a.id), label: a.name }))}
+            className="rounded-full bg-[#123942] border border-[#294f5d] px-3 py-1 text-[11px] font-semibold text-white outline-none cursor-pointer [&>span]:text-white"
+          />
         </div>
       )}
 

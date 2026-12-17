@@ -6,6 +6,7 @@ import { AlertCircle, ServerCrash } from "lucide-react";
 import type { CrmLabel, FailedImportRow } from "@/lib/api/crm";
 import { FALLBACK_SUPPORTED_CURRENCIES } from "@/lib/constants/currencies";
 import { IndustryCombobox } from "@/components/crm/industry-combobox";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import {
     IMPORT_PRIORITIES,
     IMPORT_ROW_FIELDS,
@@ -93,31 +94,49 @@ export function ImportFailedRowEditor({
                     if (field.kind === "status") {
                         const match = matchImportStatus(labels, value);
                         control = (
-                            <select {...common} value={match?.slug ?? value} onChange={(e) => onChange(field.key, e.target.value)}>
-                                <option value="">Default stage</option>
-                                {!match && value && <option value={value}>{value} (not a stage)</option>}
-                                {labels.map((l) => <option key={l.slug} value={l.slug}>{l.name}</option>)}
-                            </select>
+                            <SearchableSelect
+                                id={id}
+                                className={common.className}
+                                value={match?.slug ?? value}
+                                onChange={(next) => onChange(field.key, next)}
+                                options={[
+                                    { value: "", label: "Default stage" },
+                                    ...(!match && value ? [{ value, label: `${value} (not a stage)` }] : []),
+                                    ...labels.map((l) => ({ value: l.slug, label: l.name })),
+                                ]}
+                            />
                         );
                     } else if (field.kind === "priority") {
                         const normalized = value.toLowerCase();
                         const known = (IMPORT_PRIORITIES as readonly string[]).includes(normalized);
                         control = (
-                            <select {...common} value={known ? normalized : value} onChange={(e) => onChange(field.key, e.target.value)}>
-                                <option value="">Medium (default)</option>
-                                {!known && value && <option value={value}>{value} (not valid)</option>}
-                                {IMPORT_PRIORITIES.map((p) => <option key={p} value={p}>{p[0].toUpperCase() + p.slice(1)}</option>)}
-                            </select>
+                            <SearchableSelect
+                                id={id}
+                                className={common.className}
+                                value={known ? normalized : value}
+                                onChange={(next) => onChange(field.key, next)}
+                                options={[
+                                    { value: "", label: "Medium (default)" },
+                                    ...(!known && value ? [{ value, label: `${value} (not valid)` }] : []),
+                                    ...IMPORT_PRIORITIES.map((p) => ({ value: p, label: p[0].toUpperCase() + p.slice(1) })),
+                                ]}
+                            />
                         );
                     } else if (field.kind === "currency") {
                         const upper = value.toUpperCase();
                         const known = FALLBACK_SUPPORTED_CURRENCIES.some((c) => c.code === upper);
                         control = (
-                            <select {...common} value={upper} onChange={(e) => onChange(field.key, e.target.value)}>
-                                <option value="">No currency</option>
-                                {!known && value && <option value={upper}>{value}</option>}
-                                {FALLBACK_SUPPORTED_CURRENCIES.map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}
-                            </select>
+                            <SearchableSelect
+                                id={id}
+                                className={common.className}
+                                value={upper}
+                                onChange={(next) => onChange(field.key, next)}
+                                options={[
+                                    { value: "", label: "No currency" },
+                                    ...(!known && value ? [{ value: upper, label: value }] : []),
+                                    ...FALLBACK_SUPPORTED_CURRENCIES.map((c) => ({ value: c.code, label: c.label })),
+                                ]}
+                            />
                         );
                     } else if (field.kind === "industry") {
                         control = (

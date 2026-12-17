@@ -8,6 +8,7 @@ import type { DashboardTimeRange, RealtimeActivityItem } from "@/lib/api/contrac
 import { MetricDefinitionsContext } from "@/lib/dashboard/metric-definitions";
 import { ActivityRow, CategoryPill } from "./widgets/recent-activity-strip";
 import { InfoHint } from "./widgets/info-hint";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 
 const RANGE_OPTIONS: { value: DashboardTimeRange; label: string }[] = [
   { value: "7d", label: "Last 7 days" },
@@ -56,21 +57,17 @@ export function ActivityFeedView() {
           </div>
           <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.1] px-3.5 py-1.5 text-[12px] font-medium text-white">
             <Calendar size={13.5} className="text-[#2ae9c9]" />
-            <select
+            <SearchableSelect
               aria-label="Activity timeframe"
               value={range}
-              onChange={(e) => {
-                setRange(e.target.value as DashboardTimeRange);
+              onChange={(next) => {
+                setRange(next as DashboardTimeRange);
                 setPage(1);
               }}
+              options={RANGE_OPTIONS}
+              variant="enterprise"
               className="bg-transparent text-white outline-none cursor-pointer pr-1"
-            >
-              {RANGE_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value} className="bg-[#09232d] text-white">
-                  {o.label}
-                </option>
-              ))}
-            </select>
+            />
           </div>
         </div>
 

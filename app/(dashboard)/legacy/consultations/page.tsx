@@ -42,6 +42,7 @@ import {
 } from "@/components/legacy/legacy-form";
 import { ConfirmActionModal } from "@/components/legacy/confirm-action-modal";
 import { SlideOverDrawer } from "@/components/ui/slide-over-drawer";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import {
@@ -803,13 +804,12 @@ function ScheduleModal({ c, onClose }: { c: ConsultationDetail; onClose: () => v
             <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className={inputClass} />
           </Field>
           <Field label="Timezone" required error={errors.timezone} className="sm:col-span-2">
-            <select value={tz} onChange={(e) => setTz(e.target.value)} className={inputClass}>
-              {timezones.map((z) => (
-                <option key={z} value={z}>
-                  {z}
-                </option>
-              ))}
-            </select>
+            <SearchableSelect
+              value={tz}
+              onChange={setTz}
+              options={timezones.map((z) => ({ value: z, label: z }))}
+              className={inputClass}
+            />
           </Field>
         </div>
       </div>

@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { X, AlertTriangle, Calendar, Clock, Ban, Loader2 } from "lucide-react";
 import type { Member, SuspendPayload, SuspendType } from "@/lib/api/contracts/member";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 
 type Props = {
   member: Member | null;
@@ -133,17 +134,19 @@ export function SuspendMemberModal({ member, isOpen, onClose, onSuspend }: Props
                 <label className="block text-xs font-semibold uppercase tracking-wider text-white/70 mb-1.5">
                   Duration (Days)
                 </label>
-                <select
-                  value={durationDays}
-                  onChange={(e) => setDurationDays(Number(e.target.value))}
+                <SearchableSelect
+                  variant="enterprise"
+                  value={String(durationDays)}
+                  onChange={(val) => setDurationDays(Number(val))}
+                  options={[
+                    { value: "7", label: "7 Days" },
+                    { value: "14", label: "14 Days" },
+                    { value: "30", label: "30 Days" },
+                    { value: "60", label: "60 Days" },
+                    { value: "90", label: "90 Days" },
+                  ]}
                   className="w-full bg-[#022228]/60 border border-white/10 rounded-xl py-2.5 px-3 text-white text-sm focus:outline-none focus:border-[#2ae9c9] cursor-pointer"
-                >
-                  <option value={7} className="bg-[#0d2d3a]">7 Days</option>
-                  <option value={14} className="bg-[#0d2d3a]">14 Days</option>
-                  <option value={30} className="bg-[#0d2d3a]">30 Days</option>
-                  <option value={60} className="bg-[#0d2d3a]">60 Days</option>
-                  <option value={90} className="bg-[#0d2d3a]">90 Days</option>
-                </select>
+                />
               </div>
             )}
 

@@ -56,6 +56,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { resolveAvatarSrc } from "@/lib/avatar";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 
 type MessageAction = "liked" | "disliked" | null;
 
@@ -3444,19 +3445,18 @@ export function AIChat({ open, onClose }: AIChatProps) {
                                       return (
                                         <div key={`${msg.id}-edit-${field.key}`} className="grid gap-1">
                                           <label className="text-[11px] text-[#8CB9B3]">{field.label}</label>
-                                          <select
+                                          <SearchableSelect
                                             value={value}
-                                            onChange={(e) => updateActionDraft(msg.id, field.key, e.target.value)}
+                                            onChange={(next) => updateActionDraft(msg.id, field.key, next)}
+                                            options={[
+                                              { value: "", label: `Select ${field.label}` },
+                                              ...(hasCurrent ? [{ value, label: toTitleCase(value) }] : []),
+                                              ...options,
+                                            ]}
+                                            placeholder={`Select ${field.label}`}
+                                            variant="enterprise"
                                             className={baseClassName}
-                                          >
-                                            <option value="">Select {field.label}</option>
-                                            {hasCurrent && <option value={value}>{toTitleCase(value)}</option>}
-                                            {options.map((option) => (
-                                              <option key={`${msg.id}-opt-${field.key}-${option.value}`} value={option.value}>
-                                                {option.label}
-                                              </option>
-                                            ))}
-                                          </select>
+                                          />
                                         </div>
                                       );
                                     }

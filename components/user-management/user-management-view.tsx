@@ -28,6 +28,7 @@ import { InviteUserModal } from "./invite-user-modal";
 import { SuspendMemberModal } from "./suspend-member-modal";
 import { ChangeRoleModal } from "./change-role-modal";
 import { resolveAvatarSrc } from "@/lib/avatar";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 
 export function UserManagementView() {
   const {
@@ -197,26 +198,30 @@ export function UserManagementView() {
             </div>
 
             <div className="um-filters">
-              <select
+              <SearchableSelect
+                variant="enterprise"
                 value={roleFilter}
-                onChange={(e) => setRoleFilter(e.target.value)}
+                onChange={(val) => setRoleFilter(val)}
+                options={[
+                  { value: "all", label: "All Roles" },
+                  { value: "owner", label: "Owner" },
+                  { value: "admin", label: "Admin" },
+                  { value: "member", label: "Member" },
+                ]}
                 className="um-select"
-              >
-                <option value="all">All Roles</option>
-                <option value="owner">Owner</option>
-                <option value="admin">Admin</option>
-                <option value="member">Member</option>
-              </select>
+              />
 
-              <select
+              <SearchableSelect
+                variant="enterprise"
                 value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
+                onChange={(val) => setStatusFilter(val)}
+                options={[
+                  { value: "all", label: "All Statuses" },
+                  { value: "active", label: "Active" },
+                  { value: "suspended", label: "Suspended" },
+                ]}
                 className="um-select"
-              >
-                <option value="all">All Statuses</option>
-                <option value="active">Active</option>
-                <option value="suspended">Suspended</option>
-              </select>
+              />
             </div>
           </div>
 

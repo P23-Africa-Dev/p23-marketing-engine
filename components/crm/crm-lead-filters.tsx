@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { Flame, Users } from "lucide-react";
+import { Flame } from "lucide-react";
 import type { CrmAssignee, CrmLeadFilterParams } from "@/lib/api/crm";
 import { CRM_SOURCE_FILTERS } from "@/lib/crm/stages";
 import type { CrmUrlFilters } from "@/hooks/use-crm-url-filters";
@@ -126,7 +126,6 @@ export function CrmLeadFilters({
         onChange={(val) => onChange({ ownerId: val })}
         options={teamOptions}
         searchPlaceholder="Search team members..."
-        leftIcon={<Users size={13} className="text-gray-400" />}
         className={selectClass}
       />}
       <SearchableSelect

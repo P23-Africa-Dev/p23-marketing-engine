@@ -38,6 +38,7 @@ import {
 } from "@/lib/api/sales-engine";
 import { OutreachPreviewModal } from "./outreach-preview-modal";
 import { OutreachSettingsModal } from "./outreach-settings-modal";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 
 type OutreachPreviewState = {
   activityId: number | null;
@@ -420,35 +421,39 @@ export function SalesEngineOutreachView() {
               </button>
             ))}
 
-            <select
+            <SearchableSelect
               value={statusFilter}
-              onChange={(e) => {
-                setStatusFilter(e.target.value);
+              onChange={(next) => {
+                setStatusFilter(next);
                 setCurrentPage(1);
               }}
-              className="oa-select"
+              options={[
+                { value: "all", label: "All Statuses" },
+                { value: "queued", label: "Queued" },
+                { value: "sent", label: "Sent" },
+                { value: "delivered", label: "Delivered" },
+                { value: "opened", label: "Opened" },
+                { value: "clicked", label: "Clicked" },
+                { value: "bounced", label: "Bounced" },
+              ]}
+              variant="enterprise"
+              className="h-[34px] rounded-[14px] border border-[#294f5d] bg-[#022228] px-3 text-[12px] text-white cursor-pointer shadow-[var(--outreach-shadow)] hover:bg-[#123942] focus-visible:outline-2 focus-visible:outline-[var(--se-purple)] focus-visible:outline-offset-[3px]"
               aria-label="Filter by delivery status"
-            >
-              <option value="all">All Statuses</option>
-              <option value="queued">Queued</option>
-              <option value="sent">Sent</option>
-              <option value="delivered">Delivered</option>
-              <option value="opened">Opened</option>
-              <option value="clicked">Clicked</option>
-              <option value="bounced">Bounced</option>
-            </select>
+            />
 
-            <select
+            <SearchableSelect
               value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-              className="oa-select"
+              onChange={(next) => setSortBy(next as typeof sortBy)}
+              options={[
+                { value: "newest", label: "Newest First" },
+                { value: "oldest", label: "Oldest First" },
+                { value: "name_asc", label: "Prospect A → Z" },
+                { value: "name_desc", label: "Prospect Z → A" },
+              ]}
+              variant="enterprise"
+              className="h-[34px] rounded-[14px] border border-[#294f5d] bg-[#022228] px-3 text-[12px] text-white cursor-pointer shadow-[var(--outreach-shadow)] hover:bg-[#123942] focus-visible:outline-2 focus-visible:outline-[var(--se-purple)] focus-visible:outline-offset-[3px]"
               aria-label="Sort outreach"
-            >
-              <option value="newest">Newest First</option>
-              <option value="oldest">Oldest First</option>
-              <option value="name_asc">Prospect A → Z</option>
-              <option value="name_desc">Prospect Z → A</option>
-            </select>
+            />
 
             <div className="oa-view-switch" role="group" aria-label="Layout">
               <button
@@ -750,17 +755,20 @@ export function SalesEngineOutreachView() {
 
               <label className="oa-per-page">
                 <span>Per page:</span>
-                <select
-                  value={itemsPerPage}
-                  onChange={(e) => {
-                    setItemsPerPage(Number(e.target.value));
+                <SearchableSelect
+                  value={String(itemsPerPage)}
+                  onChange={(next) => {
+                    setItemsPerPage(Number(next));
                     setCurrentPage(1);
                   }}
-                >
-                  <option value={10}>10</option>
-                  <option value={20}>20</option>
-                  <option value={50}>50</option>
-                </select>
+                  options={[
+                    { value: "10", label: "10" },
+                    { value: "20", label: "20" },
+                    { value: "50", label: "50" },
+                  ]}
+                  variant="default"
+                  className="h-[28px] rounded-[10px] border border-[#d5d5d5] bg-[#f8f8f8] px-2 text-[12px] text-[#070b16]"
+                />
               </label>
             </div>
 

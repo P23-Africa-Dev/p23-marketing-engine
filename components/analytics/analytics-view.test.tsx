@@ -203,6 +203,11 @@ vi.mock("@/hooks/use-channel-analytics", () => ({
   downloadAnalyticsReport: state.download,
 }));
 
+function pickOption(label: string, optionLabel: string) {
+  fireEvent.click(screen.getByLabelText(label));
+  fireEvent.click(screen.getByRole("option", { name: optionLabel }));
+}
+
 describe("AnalyticsView (measured website & social data)", () => {
   beforeEach(() => {
     mockPush.mockClear();
@@ -245,7 +250,7 @@ describe("AnalyticsView (measured website & social data)", () => {
 
   it("shows — instead of a change for All time", () => {
     render(<AnalyticsView />);
-    fireEvent.change(screen.getByLabelText("Date range selector"), { target: { value: "all" } });
+    pickOption("Date range selector", "All Time");
     const pill = screen.getByTestId("kpi-channel-hero").querySelector("[title='No earlier period to compare']");
     expect(pill?.textContent).toBe("—");
   });
@@ -283,17 +288,17 @@ describe("AnalyticsView (measured website & social data)", () => {
   it("filters the report table by engine (Website) and platform (Social media)", () => {
     render(<AnalyticsView />);
 
-    fireEvent.change(screen.getByLabelText("Filter website reports by engine"), { target: { value: "Membership" } });
+    pickOption("Filter website reports by engine", "Membership");
     expect(screen.getByTestId("channel-analytics-report-table").textContent).toContain("—");
     let table = screen.getByTestId("channel-analytics-report-table").textContent ?? "";
     expect(table).toContain("NOEL Page");
     expect(table).not.toContain("Market Entry Page");
 
-    fireEvent.change(screen.getByLabelText("Filter website reports by engine"), { target: { value: "General" } });
+    pickOption("Filter website reports by engine", "General");
     expect(screen.getByTestId("channel-analytics-report-table").textContent).toContain("No visits in this period for General.");
 
     fireEvent.click(screen.getByTestId("toggle-social-channel"));
-    fireEvent.change(screen.getByLabelText("Filter social reports by platform"), { target: { value: "LinkedIn" } });
+    pickOption("Filter social reports by platform", "LinkedIn");
     table = screen.getByTestId("channel-analytics-report-table").textContent ?? "";
     expect(table).toContain("dec-launch");
     expect(table).not.toContain("ig");
@@ -361,15 +366,15 @@ describe("AnalyticsView (measured website & social data)", () => {
     expect(screen.getByTestId("channel-analytics-table-pagination").textContent).toContain("Showing 11–13 of 13");
 
     // Filtering resets to page 1 (7 General rows: 1, 3, 5, 7, 9, 11, 13)
-    fireEvent.change(screen.getByLabelText("Filter website reports by engine"), { target: { value: "General" } });
+    pickOption("Filter website reports by engine", "General");
     expect(table()).toContain("Landing Page 1");
     expect(table()).toContain("Landing Page 13");
     expect(screen.getByTestId("channel-analytics-table-pagination").textContent).toContain("Showing 1–7 of 7");
     expect(screen.queryByLabelText("Report table pagination")).toBeNull();
 
     // Reset filter and increase page size to 25
-    fireEvent.change(screen.getByLabelText("Filter website reports by engine"), { target: { value: "All Engines" } });
-    fireEvent.change(screen.getByLabelText("Rows per page"), { target: { value: "25" } });
+    pickOption("Filter website reports by engine", "All Engines");
+    pickOption("Rows per page", "25 / page");
     expect(table()).toContain("Landing Page 13");
     expect(screen.getByTestId("channel-analytics-table-pagination").textContent).toContain("Showing 1–13 of 13");
   });

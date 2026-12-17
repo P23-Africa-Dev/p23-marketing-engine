@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ArrowUp, Plus, X } from "lucide-react";
 import { inputClass } from "@/components/settings/settings-ui";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import type { RuleField } from "@/hooks/use-rule-settings";
 import { cn } from "@/lib/utils/sample";
 
@@ -116,13 +117,14 @@ export function ToggleEditor({ value, onChange, disabled, id, field }: EditorPro
 
 export function SelectEditor({ field, value, onChange, disabled, id }: EditorProps<string>) {
   return (
-    <select id={id} className={cn(inputClass, "max-w-xs")} value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
-      {field.options?.map((o) => (
-        <option key={o.value} value={o.value}>
-          {o.label}
-        </option>
-      ))}
-    </select>
+    <SearchableSelect
+      id={id}
+      className={cn(inputClass, "max-w-xs")}
+      value={value}
+      disabled={disabled}
+      onChange={onChange}
+      options={field.options ?? []}
+    />
   );
 }
 
@@ -401,10 +403,17 @@ export function EnginesEditor({ field, value, onChange, disabled, id }: EditorPr
             <input aria-label={`Name of ${k}`} className={cn(inputClass, "h-8 font-semibold")} value={e.label} maxLength={40} disabled={disabled} onChange={(ev) => set(k, { label: ev.target.value })} />
           </div>
           <div className="flex items-center gap-2">
-            <select aria-label={`Billing for ${e.label}`} className={cn(inputClass, "h-8")} value={e.billing_type} disabled={disabled} onChange={(ev) => set(k, { billing_type: ev.target.value, term_months: ev.target.value === "term" ? (e.term_months ?? 12) : null })}>
-              <option value="one_off">One-off</option>
-              <option value="term">Term</option>
-            </select>
+            <SearchableSelect
+              aria-label={`Billing for ${e.label}`}
+              className={cn(inputClass, "h-8")}
+              value={e.billing_type}
+              disabled={disabled}
+              onChange={(val) => set(k, { billing_type: val, term_months: val === "term" ? (e.term_months ?? 12) : null })}
+              options={[
+                { value: "one_off", label: "One-off" },
+                { value: "term", label: "Term" },
+              ]}
+            />
             {e.billing_type === "term" && (
               <label className="flex shrink-0 items-center gap-1.5 text-[12px] text-gray-600">
                 <input type="number" aria-label={`Term months for ${e.label}`} className={cn(inputClass, "h-8 w-16")} min={1} max={60} value={e.term_months ?? ""} disabled={disabled} onChange={(ev) => set(k, { term_months: ev.target.value === "" ? null : Number(ev.target.value) })} />

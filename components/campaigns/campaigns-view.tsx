@@ -18,6 +18,7 @@ import {
   X,
 } from "lucide-react";
 import { EmailAutomationView } from "@/components/email-automation/email-automation-view";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import {
   computeDynamicEmailPerformance,
   getEmailAutomationStore,
@@ -1244,37 +1245,37 @@ export function CampaignsView() {
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Business Engine
                   </label>
-                  <select
+                  <SearchableSelect
                     value={newEngine}
-                    onChange={(e) =>
-                      setNewEngine(e.target.value as CampaignEngine)
-                    }
+                    onChange={(val) => setNewEngine(val as CampaignEngine)}
+                    options={[
+                      { value: "B2B Market Entry", label: "B2B Market Entry" },
+                      { value: "Membership", label: "Membership" },
+                      { value: "Paid Programmes", label: "Paid Programmes" },
+                    ]}
                     className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-[#070b16] bg-white"
-                  >
-                    <option value="B2B Market Entry">B2B Market Entry</option>
-                    <option value="Membership">Membership</option>
-                    <option value="Paid Programmes">Paid Programmes</option>
-                  </select>
+                  />
                 </div>
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
                     Primary Channel
                   </label>
-                  <select
+                  <SearchableSelect
                     value={newChannel}
-                    onChange={(e) => setNewChannel(e.target.value)}
+                    onChange={(val) => setNewChannel(val)}
+                    options={[
+                      { value: "Events", label: "Events" },
+                      { value: "LinkedIn", label: "LinkedIn" },
+                      { value: "Email", label: "Email" },
+                      { value: "WhatsApp", label: "WhatsApp" },
+                      { value: "Google Ads", label: "Google Ads" },
+                      { value: "Referrals", label: "Referrals" },
+                      { value: "Webinar", label: "Webinar" },
+                      { value: "Meta Ads", label: "Meta Ads" },
+                    ]}
                     className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-[#070b16] bg-white"
-                  >
-                    <option value="Events">Events</option>
-                    <option value="LinkedIn">LinkedIn</option>
-                    <option value="Email">Email</option>
-                    <option value="WhatsApp">WhatsApp</option>
-                    <option value="Google Ads">Google Ads</option>
-                    <option value="Referrals">Referrals</option>
-                    <option value="Webinar">Webinar</option>
-                    <option value="Meta Ads">Meta Ads</option>
-                  </select>
+                  />
                 </div>
               </div>
 

@@ -32,14 +32,15 @@ describe("ImportFailedRowEditor", () => {
         const onChange = vi.fn();
         render(<ImportFailedRowEditor row={failed()} labels={labels} onChange={onChange} />);
 
-        const status = screen.getByLabelText("Status (stage)") as HTMLSelectElement;
-        expect(status.tagName).toBe("SELECT");
-        expect(status.value).toBe("new_lead"); // "New Lead" was matched to its stage
-        fireEvent.change(status, { target: { value: "contacted" } });
+        const status = screen.getByLabelText("Status (stage)");
+        expect(status.getAttribute("role")).toBe("combobox");
+        expect(status.textContent).toContain("New Lead"); // "New Lead" was matched to its stage
+        fireEvent.click(status);
+        fireEvent.click(screen.getByRole("option", { name: "Contacted" }));
         expect(onChange).toHaveBeenCalledWith("status", "contacted");
 
-        expect((screen.getByLabelText("Priority") as HTMLSelectElement).tagName).toBe("SELECT");
-        expect((screen.getByLabelText("Currency") as HTMLSelectElement).value).toBe("USD");
+        expect(screen.getByLabelText("Priority").getAttribute("role")).toBe("combobox");
+        expect(screen.getByLabelText("Currency").textContent).toContain("USD");
     });
 
     it("says plainly when the failure was on our side", () => {

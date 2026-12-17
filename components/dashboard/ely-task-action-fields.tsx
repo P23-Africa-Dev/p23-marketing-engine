@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo } from "react";
-import { CheckCheck, MapPin, Navigation } from "lucide-react";
+import { CheckCheck, MapPin, Navigation, X } from "lucide-react";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 
 function PlaceAutocompleteField({
   value,
@@ -290,32 +291,24 @@ export function ElyTaskActionFields({
       <div className="grid grid-cols-2 gap-2">
         <div className="grid gap-1">
           <label className="text-[11px] text-[#8CB9B3]">Type</label>
-          <select
+          <SearchableSelect
             value={currentDraft.type}
-            onChange={(e) => updateDraft({ type: e.target.value })}
+            onChange={(next) => updateDraft({ type: next })}
+            options={[...TASK_TYPE_OPTIONS]}
+            variant="enterprise"
             className={INPUT_CLASS}
-          >
-            {TASK_TYPE_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
+          />
         </div>
         <div className="grid gap-1">
           <label className="text-[11px] text-[#8CB9B3]">Priority</label>
-          <select
+          <SearchableSelect
             value={currentDraft.priority}
-            onChange={(e) => updateDraft({ priority: e.target.value })}
+            onChange={(next) => updateDraft({ priority: next })}
+            options={[{ value: "", label: "Select priority" }, ...PRIORITY_OPTIONS]}
+            placeholder="Select priority"
+            variant="enterprise"
             className={INPUT_CLASS}
-          >
-            <option value="">Select priority</option>
-            {PRIORITY_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
+          />
         </div>
       </div>
 
@@ -339,27 +332,67 @@ export function ElyTaskActionFields({
         />
       </div>
 
-      {!isAgent && (
-        <div className="grid gap-1">
-          <label className="text-[11px] text-[#8CB9B3]">Assignees</label>
-          <select
-            multiple={true}
-            value={currentDraft.assignee.split(",").map((t) => t.trim()).filter(Boolean)}
-            onChange={(e) => {
-              const selectedValues = Array.from(e.target.selectedOptions, (option) => option.value);
-              updateDraft({ assignee: selectedValues.join(", ") });
-            }}
-            className={`${INPUT_CLASS} h-24`}
-          >
-            {assigneeOptions.map((option) => (
-              <option key={option.id} value={option.email}>
-                {option.name}
-              </option>
-            ))}
-          </select>
-          <p className="text-[9px] text-[#8CB9B3]/50">Hold Cmd/Ctrl to select multiple agents.</p>
-        </div>
-      )}
+      {!isAgent && (() => {
+        const selectedAssignees = currentDraft.assignee
+          .split(",")
+          .map((t) => t.trim())
+          .filter(Boolean);
+        const availableAssignees = assigneeOptions
+          .filter((option) => !selectedAssignees.includes(option.email))
+          .map((option) => ({ value: option.email, label: option.name }));
+
+        return (
+          <div className="grid gap-1">
+            <label className="text-[11px] text-[#8CB9B3]">Assignees</label>
+            {selectedAssignees.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {selectedAssignees.map((email) => {
+                  const matched = assigneeOptions.find((option) => option.email === email);
+                  const label = matched?.name ?? email;
+                  return (
+                    <span
+                      key={email}
+                      className="inline-flex items-center gap-1 rounded-full border border-[#4F8C83] bg-[#1E3E3A] px-2 py-0.5 text-[11px] text-[#C9E5E0]"
+                    >
+                      <span className="max-w-[160px] truncate">{label}</span>
+                      <button
+                        type="button"
+                        aria-label={`Remove ${label}`}
+                        onClick={() =>
+                          updateDraft({
+                            assignee: selectedAssignees.filter((item) => item !== email).join(", "),
+                          })
+                        }
+                        className="text-[#8CB9B3] hover:text-white cursor-pointer"
+                      >
+                        <X size={11} />
+                      </button>
+                    </span>
+                  );
+                })}
+              </div>
+            )}
+            <SearchableSelect
+              value=""
+              onChange={(next) => {
+                if (!next || selectedAssignees.includes(next)) return;
+                updateDraft({ assignee: [...selectedAssignees, next].join(", ") });
+              }}
+              options={availableAssignees}
+              disabled={loadingAssignees}
+              placeholder={
+                loadingAssignees
+                  ? "Loading agents…"
+                  : selectedAssignees.length > 0
+                    ? "Add another agent"
+                    : "Select assignees"
+              }
+              variant="enterprise"
+              className={INPUT_CLASS}
+            />
+          </div>
+        );
+      })()}
 
       <div className="grid gap-1">
         <label className="text-[11px] text-[#8CB9B3] inline-flex items-center gap-1">
@@ -434,15 +467,17 @@ export function ElyTaskActionFields({
         </div>
         <div className="grid gap-1">
           <label className="text-[11px] text-[#8CB9B3]">Visit Verification</label>
-          <select
+          <SearchableSelect
             value={currentDraft.visit_verification_required ? "true" : "false"}
             disabled={!hasCoords}
-            onChange={(e) => updateDraft({ visit_verification_required: e.target.value === "true" })}
+            onChange={(next) => updateDraft({ visit_verification_required: next === "true" })}
+            options={[
+              { value: "false", label: "Off" },
+              { value: "true", label: "Required" },
+            ]}
+            variant="enterprise"
             className={INPUT_CLASS}
-          >
-            <option value="false">Off</option>
-            <option value="true">Required</option>
-          </select>
+          />
         </div>
       </div>
     </div>

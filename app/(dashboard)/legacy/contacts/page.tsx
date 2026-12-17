@@ -34,6 +34,7 @@ import { SlideOverDrawer } from "@/components/ui/slide-over-drawer";
 import { ConfirmActionModal } from "@/components/legacy/confirm-action-modal";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import {
   useBulkDeleteLegacyContacts,
   useDeleteLegacyContact,
@@ -214,29 +215,27 @@ export default function LegacyContactsPage() {
               className={`${inputClass} pl-10`}
             />
           </div>
-          <select
+          <SearchableSelect
             aria-label="Status"
             value={filters.status ?? ""}
-            onChange={(e) => update({ status: (e.target.value || undefined) as ContactFilters["status"] })}
+            onChange={(value) => update({ status: (value || undefined) as ContactFilters["status"] })}
+            options={[
+              { value: "", label: "All statuses" },
+              { value: "submitted", label: "Submitted" },
+              { value: "draft", label: "Drafts" },
+            ]}
             className={inputClass}
-          >
-            <option value="">All statuses</option>
-            <option value="submitted">Submitted</option>
-            <option value="draft">Drafts</option>
-          </select>
-          <select
+          />
+          <SearchableSelect
             aria-label="Service"
             value={filters.service ?? ""}
-            onChange={(e) => update({ service: e.target.value || undefined })}
+            onChange={(value) => update({ service: value || undefined })}
+            options={[
+              { value: "", label: "All services" },
+              ...(stats.data?.services ?? []).map((s) => ({ value: s, label: s })),
+            ]}
             className={inputClass}
-          >
-            <option value="">All services</option>
-            {(stats.data?.services ?? []).map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
+          />
           <input
             type="date"
             aria-label="From date"

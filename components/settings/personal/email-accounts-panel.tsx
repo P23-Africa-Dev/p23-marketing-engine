@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { SettingsSectionCard } from "@/components/settings/settings-section-card";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { useSettingsAccess } from "@/hooks/use-settings-access";
 import {
   EMAIL_ACCOUNTS_KEYS,
@@ -609,14 +610,15 @@ function ImapSmtpForm({
         <div className="grid grid-cols-2 gap-2">
           <div className="space-y-1.5">
             <label className="block text-[10px] font-semibold text-gray-400">Encryption</label>
-            <select
+            <SearchableSelect
               value={smtpEncryption}
-              onChange={(e) => setSmtpEncryption(e.target.value)}
+              onChange={(val) => setSmtpEncryption(val)}
+              options={[
+                { value: "tls", label: "TLS" },
+                { value: "ssl", label: "SSL" },
+              ]}
               className="w-full h-10 rounded-xl border border-gray-200 bg-white px-3 text-[12px] text-dash-dark outline-none focus:border-dash-dark"
-            >
-              <option value="tls">TLS</option>
-              <option value="ssl">SSL</option>
-            </select>
+            />
           </div>
           <div className="space-y-1.5">
             <label className="block text-[10px] font-semibold text-gray-400">Username</label>
@@ -662,14 +664,15 @@ function ImapSmtpForm({
         <div className="grid grid-cols-2 gap-2">
           <div className="space-y-1.5">
             <label className="block text-[10px] font-semibold text-gray-400">Encryption</label>
-            <select
+            <SearchableSelect
               value={imapEncryption}
-              onChange={(e) => setImapEncryption(e.target.value)}
+              onChange={(val) => setImapEncryption(val)}
+              options={[
+                { value: "ssl", label: "SSL" },
+                { value: "tls", label: "TLS" },
+              ]}
               className="w-full h-10 rounded-xl border border-gray-200 bg-white px-3 text-[12px] text-dash-dark outline-none focus:border-dash-dark"
-            >
-              <option value="ssl">SSL</option>
-              <option value="tls">TLS</option>
-            </select>
+            />
           </div>
           <div className="space-y-1.5">
             <label className="block text-[10px] font-semibold text-gray-400">Username</label>

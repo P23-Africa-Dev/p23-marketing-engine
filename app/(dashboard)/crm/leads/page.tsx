@@ -45,6 +45,7 @@ import { LeadPagination } from "@/components/crm/lead-pagination";
 import ConfirmDeleteModal from "@/components/ui/confirm-delete-modal";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 
 
 const subscribeNoop = () => () => {};
@@ -363,28 +364,23 @@ export default function AllLeadsPage() {
                       </span>
 
                       <div onClick={(e) => e.stopPropagation()}>
-                        <select
-                          aria-label={`Stage for ${lead.name}`}
-                          value={lead.status ?? ""}
-                          onChange={(e) =>
-                            void handleStageChange(
-                              idStr,
-                              e.target.value,
-                            )
-                          }
-                          className="rounded-full px-3 py-1 text-[11px] font-semibold text-white outline-none cursor-pointer"
+                        <div
+                          className="inline-flex max-w-full rounded-full"
                           style={{ backgroundColor: stageMeta.color }}
                         >
-                          {labels.map((s) => (
-                            <option
-                              key={s.id}
-                              value={s.slug}
-                              className="bg-white text-[#070b16]"
-                            >
-                              {s.name}
-                            </option>
-                          ))}
-                        </select>
+                          <SearchableSelect
+                            aria-label={`Stage for ${lead.name}`}
+                            value={lead.status ?? ""}
+                            onChange={(next) =>
+                              void handleStageChange(idStr, next)
+                            }
+                            options={labels.map((s) => ({
+                              value: s.slug,
+                              label: s.name,
+                            }))}
+                            className="max-w-full rounded-full bg-transparent px-3 py-1 text-[11px] font-semibold text-white outline-none cursor-pointer [&_svg]:text-white/80"
+                          />
+                        </div>
                       </div>
 
                       <span className="text-[13px] font-semibold">

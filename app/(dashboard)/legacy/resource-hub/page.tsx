@@ -30,6 +30,7 @@ import {
 import { ConfirmActionModal } from "@/components/legacy/confirm-action-modal";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import {
   useDeleteLegacyBlog,
   useDeleteLegacyCategory,
@@ -140,21 +141,18 @@ function Resources({
             placeholder="Search title…"
             label="Search resources"
           />
-          <select
+          <SearchableSelect
             aria-label="Category"
-            value={filters.category_id ?? ""}
-            onChange={(e) =>
-              setFilters((f) => ({ ...f, category_id: e.target.value ? Number(e.target.value) : "", page: 1 }))
+            value={String(filters.category_id ?? "")}
+            onChange={(value) =>
+              setFilters((f) => ({ ...f, category_id: value ? Number(value) : "", page: 1 }))
             }
+            options={[
+              { value: "", label: "All categories" },
+              ...(categories.data ?? []).map((c) => ({ value: String(c.id), label: c.name ?? "" })),
+            ]}
             className={`${inputClass} sm:w-48`}
-          >
-            <option value="">All categories</option>
-            {(categories.data ?? []).map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
+          />
           <button type="button" onClick={() => setEditing("new")} className={primaryButtonClass}>
             <Plus size={14} /> New resource
           </button>
@@ -394,18 +392,15 @@ function BlogForm({
               />
             </Field>
             <Field label="Category" error={errors.category_id}>
-              <select
-                value={v.category_id}
-                onChange={(e) => set("category_id", e.target.value ? Number(e.target.value) : "")}
+              <SearchableSelect
+                value={String(v.category_id ?? "")}
+                onChange={(value) => set("category_id", value ? Number(value) : "")}
+                options={[
+                  { value: "", label: "No category" },
+                  ...categories.map((c) => ({ value: String(c.id), label: c.name ?? "" })),
+                ]}
                 className={inputClass}
-              >
-                <option value="">No category</option>
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
+              />
             </Field>
             <Field label="Publish date" hint="Leave as is, or backdate the resource." error={errors.created_at}>
               <input

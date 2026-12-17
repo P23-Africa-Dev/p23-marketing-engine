@@ -5,6 +5,7 @@ import { useState } from "react";
 import { AlertTriangle, ChevronDown, Loader2, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { SettingsSectionCard } from "@/components/settings/settings-section-card";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import {
   useUpdateWhatsAppSettings,
   useWhatsAppSettings,
@@ -215,20 +216,21 @@ export function WhatsAppSettingsPanel() {
 
             {settings.templates.length > 0 && (
               <div className="mt-3 flex flex-wrap items-center gap-2">
-                <select
+                <SearchableSelect
                   aria-label="Welcome template"
-                  value={settings.greeting_template_id ?? ""}
+                  value={settings.greeting_template_id != null ? String(settings.greeting_template_id) : ""}
                   disabled={!canEdit || busy}
-                  onChange={(e) => save({ greeting_template_id: e.target.value ? Number(e.target.value) : null })}
+                  placeholder="Choose a template…"
+                  onChange={(val) => save({ greeting_template_id: val ? Number(val) : null })}
+                  options={[
+                    { value: "", label: "Choose a template…" },
+                    ...settings.templates.map((t) => ({
+                      value: String(t.id),
+                      label: `${humanTemplateName(t.name)} (${t.language})${t.status !== "APPROVED" ? ` · ${t.status.toLowerCase()}` : ""}`,
+                    })),
+                  ]}
                   className="min-w-0 flex-1 rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-[13px] disabled:opacity-60"
-                >
-                  <option value="">Choose a template…</option>
-                  {settings.templates.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {humanTemplateName(t.name)} ({t.language}){t.status !== "APPROVED" ? ` · ${t.status.toLowerCase()}` : ""}
-                    </option>
-                  ))}
-                </select>
+                />
                 {selectedStatus && (
                   <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${selectedStatus.className}`}>
                     {selectedStatus.label}
@@ -274,11 +276,11 @@ export function WhatsAppSettingsPanel() {
                 {Array.from({ length: selected.variable_count }, (_, i) => i + 1).map((n) => (
                   <label key={n} className="flex items-center gap-2">
                     <span className="w-10 shrink-0 font-mono text-[11px] text-gray-400">{`{{${n}}}`}</span>
-                    <select
+                    <SearchableSelect
                       aria-label={`Value for {{${n}}}`}
                       value={mappedField(settings.greeting_variable_map, n)}
                       disabled={!canEdit || busy}
-                      onChange={(e) =>
+                      onChange={(val) =>
                         save({
                           greeting_variable_map: {
                             ...Object.fromEntries(
@@ -287,18 +289,16 @@ export function WhatsAppSettingsPanel() {
                                 mappedField(settings.greeting_variable_map, j + 1),
                               ]),
                             ),
-                            [String(n)]: e.target.value,
+                            [String(n)]: val,
                           },
                         })
                       }
+                      options={settings.variable_fields.map((f) => ({
+                        value: f.key,
+                        label: f.label,
+                      }))}
                       className="min-w-0 flex-1 rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-[13px] disabled:opacity-60"
-                    >
-                      {settings.variable_fields.map((f) => (
-                        <option key={f.key} value={f.key}>
-                          {f.label}
-                        </option>
-                      ))}
-                    </select>
+                    />
                   </label>
                 ))}
               </div>

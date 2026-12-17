@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { Loader2, Send } from "lucide-react";
 import { renderTemplate, type WhatsAppTemplate } from "@/lib/api/whatsapp";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 
 /** Default values for a template's variables, from the lead. */
 export function prefillVariables(count: number, leadFields: Record<string, string> | undefined): string[] {
@@ -52,17 +53,16 @@ export function TemplatePicker({
     >
       <label className="flex flex-col gap-1">
         <span className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">Template</span>
-        <select
-          value={template.id}
-          onChange={(e) => setTemplateId(Number(e.target.value))}
-          className="rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-[13px] text-[#0B1215] focus:border-[#16A34A] focus:outline-none"
-        >
-          {usable.map((t) => (
-            <option key={t.id} value={t.id}>
-              {humanTemplateName(t.name)} ({t.language})
-            </option>
-          ))}
-        </select>
+        <SearchableSelect
+          value={String(template.id)}
+          onChange={(next) => setTemplateId(Number(next))}
+          options={usable.map((t) => ({
+            value: String(t.id),
+            label: `${humanTemplateName(t.name)} (${t.language})`,
+          }))}
+          aria-label="Template"
+          className="w-full rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-[13px] text-[#0B1215] focus:border-[#16A34A] focus:outline-none"
+        />
       </label>
 
       {current.map((value, i) => (

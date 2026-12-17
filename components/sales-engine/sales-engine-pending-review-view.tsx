@@ -10,7 +10,6 @@ import {
   Building2,
   Check,
   CheckCircle2,
-  ChevronDown,
   Clock,
   Copy,
   ExternalLink,
@@ -45,6 +44,7 @@ import {
   leadEntityBadge,
 } from "@/lib/enriched-lead-card";
 import { submitLeadFeedbackBulk, type ChatLead } from "@/lib/api/sales-engine";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 
 type FitFilter = "all" | "high" | "medium" | "contact_ready";
 type SortOption = "highest_score" | "lowest_score" | "name_asc" | "company_asc";
@@ -347,14 +347,13 @@ export function SalesEnginePendingReviewView() {
                 ICP Build:
               </label>
               <div className="relative">
-                <select
+                <SearchableSelect
                   id="icp-selector"
                   value={effectiveIcpId}
-                  onChange={(e) => {
-                    const nextIcpId = e.target.value;
+                  onChange={(nextIcpId) => {
                     setSelectedIcpId(nextIcpId);
                     setSelectedLeadIds(new Set());
-        setBatchConfirmOpen(false);
+                    setBatchConfirmOpen(false);
                     setInspectingLead(null);
                     setPendingModalLead(null);
                     const href =
@@ -363,15 +362,16 @@ export function SalesEnginePendingReviewView() {
                         : `/sales-engine/pending-review?icp_id=${encodeURIComponent(nextIcpId)}`;
                     router.replace(href);
                   }}
-                  className="h-9.5 rounded-xl border border-slate-300 bg-white pl-3.5 pr-8 text-xs font-semibold text-[#09232d] shadow-sm focus:border-[#09232d] focus:outline-none focus:ring-1 focus:ring-[#09232d]"
-                >
-                  <option value="all">All ICP Profiles</option>
-                  {icpProfiles.map((profile) => (
-                    <option key={profile.id} value={String(profile.id)}>
-                      {profile.name} {profile.isActive ? "(Active)" : ""}
-                    </option>
-                  ))}
-                </select>
+                  options={[
+                    { value: "all", label: "All ICP Profiles" },
+                    ...icpProfiles.map((profile) => ({
+                      value: String(profile.id),
+                      label: `${profile.name}${profile.isActive ? " (Active)" : ""}`,
+                    })),
+                  ]}
+                  variant="default"
+                  className="h-9.5 rounded-xl border border-slate-300 bg-white pl-3.5 pr-3 text-xs font-semibold text-[#09232d] shadow-sm focus:border-[#09232d] focus:outline-none focus:ring-1 focus:ring-[#09232d]"
+                />
               </div>
 
               <button
@@ -445,16 +445,18 @@ export function SalesEnginePendingReviewView() {
           {/* Sort Dropdown */}
           <div className="flex items-center gap-2 border-l border-slate-200 pl-3 max-sm:border-l-0 max-sm:pl-0">
             <div className="relative">
-              <select
+              <SearchableSelect
                 value={sortOption}
-                onChange={(e) => setSortOption(e.target.value as SortOption)}
-                className="h-10 rounded-xl border border-slate-200 bg-slate-50 pl-3 pr-8 text-xs font-semibold text-[#09232d] focus:border-[#09232d] focus:outline-none"
-              >
-                <option value="highest_score">Highest Fit First</option>
-                <option value="lowest_score">Lowest Fit First</option>
-                <option value="name_asc">Name (A-Z)</option>
-                <option value="company_asc">Company (A-Z)</option>
-              </select>
+                onChange={(next) => setSortOption(next as SortOption)}
+                options={[
+                  { value: "highest_score", label: "Highest Fit First" },
+                  { value: "lowest_score", label: "Lowest Fit First" },
+                  { value: "name_asc", label: "Name (A-Z)" },
+                  { value: "company_asc", label: "Company (A-Z)" },
+                ]}
+                variant="default"
+                className="h-10 rounded-xl border border-slate-200 bg-slate-50 pl-3 pr-2.5 text-xs font-semibold text-[#09232d] focus:border-[#09232d] focus:outline-none"
+              />
             </div>
 
           </div>

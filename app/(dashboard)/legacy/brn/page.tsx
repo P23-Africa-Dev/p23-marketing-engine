@@ -21,6 +21,7 @@ import {
 } from "@/components/legacy/legacy-ui";
 import { SearchBox, SegmentedTabs } from "@/components/legacy/legacy-form";
 import { SlideOverDrawer } from "@/components/ui/slide-over-drawer";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { ConfirmActionModal, type ConfirmTone } from "@/components/legacy/confirm-action-modal";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
@@ -181,19 +182,16 @@ function BrnWorkspace() {
               placeholder="Search name, email, company, country…"
               label="Search applications"
             />
-            <select
+            <SearchableSelect
               aria-label="Tier"
               value={filters.tier ?? ""}
-              onChange={(e) => setFilters((f) => ({ ...f, tier: e.target.value as BrnFilters["tier"], page: 1 }))}
+              onChange={(value) => setFilters((f) => ({ ...f, tier: value as BrnFilters["tier"], page: 1 }))}
+              options={[
+                { value: "", label: "All tiers" },
+                ...BRN_TIERS.map((t) => ({ value: t, label: t.charAt(0).toUpperCase() + t.slice(1) })),
+              ]}
               className={`${inputClass} sm:w-36`}
-            >
-              <option value="">All tiers</option>
-              {BRN_TIERS.map((t) => (
-                <option key={t} value={t} className="capitalize">
-                  {t}
-                </option>
-              ))}
-            </select>
+            />
           </div>
         </div>
 
@@ -365,18 +363,13 @@ function BrnDrawer({ id, onClose }: { id: number | null; onClose: () => void }) 
               <label className="sr-only" htmlFor="brn-tier">
                 Tier
               </label>
-              <select
+              <SearchableSelect
                 id="brn-tier"
                 value={tier}
-                onChange={(e) => setTier(e.target.value as BrnTier)}
+                onChange={(value) => setTier(value as BrnTier)}
+                options={BRN_TIERS.map((t) => ({ value: t, label: t.charAt(0).toUpperCase() + t.slice(1) }))}
                 className="rounded-full border border-[#09232d]/14 bg-white px-3.5 py-2 text-[12px] font-semibold capitalize text-[#09232d] outline-none focus:border-[#0d9488] focus:ring-2 focus:ring-[#2ae9c9]/35"
-              >
-                {BRN_TIERS.map((t) => (
-                  <option key={t} value={t}>
-                    {t}
-                  </option>
-                ))}
-              </select>
+              />
               <button
                 type="button"
                 disabled={busy}

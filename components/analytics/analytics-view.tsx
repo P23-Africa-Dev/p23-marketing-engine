@@ -45,6 +45,7 @@ import {
 } from "@/hooks/use-channel-analytics";
 import { InfoHint } from "@/components/dashboard/executive/widgets/info-hint";
 import { getPaginationPages } from "@/components/ui/prospect-pagination";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { MetricDefinitionsContext, type MetricKey } from "@/lib/dashboard/metric-definitions";
 import { AnalyticsStatus, DeltaPill } from "./analytics-bits";
 import { SocialPlatformView } from "./social-platform-view";
@@ -333,18 +334,17 @@ export function AnalyticsView() {
             {/* Mobile Section Select */}
             <div className="an-subnav-select-wrap">
               <LayoutGrid size={15} className="text-[#2ae9c9] shrink-0" aria-hidden />
-              <select
+              <SearchableSelect
                 aria-label="Social media platform"
-                className="an-subnav-select"
+                variant="enterprise"
+                className="an-subnav-select flex-1 min-w-0"
                 value={activeSection}
-                onChange={(e) => setActiveSection(e.target.value as AnalyticsSection)}
-              >
-                {SUBNAV_SECTIONS.map((sec) => (
-                  <option key={sec.key} value={sec.key}>
-                    {sec.label}
-                  </option>
-                ))}
-              </select>
+                onChange={(val) => setActiveSection(val as AnalyticsSection)}
+                options={SUBNAV_SECTIONS.map((sec) => ({
+                  value: sec.key,
+                  label: sec.label,
+                }))}
+              />
             </div>
 
             {/* Desktop Pill Dock */}
@@ -454,28 +454,22 @@ export function AnalyticsView() {
             {/* Pill 2: Date Range Select */}
             <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.1] backdrop-blur-sm px-3.5 py-1.5 text-[12px] font-medium text-white hover:border-[#2ae9c9]/50 transition-colors">
               <Calendar className="w-3.5 h-3.5 text-[#2ae9c9] shrink-0" />
-              <select
+              <SearchableSelect
                 aria-label="Date range selector"
+                variant="enterprise"
                 className="bg-transparent text-white outline-none cursor-pointer pr-1"
                 value={dateRange}
-                onChange={(e) => {
-                  setDateRange(e.target.value as AnalyticsDateRange);
+                onChange={(val) => {
+                  setDateRange(val as AnalyticsDateRange);
                   setTablePage(1);
                 }}
-              >
-                <option value="7d" className="bg-[#09232d] text-white">
-                  Last 7 Days
-                </option>
-                <option value="30d" className="bg-[#09232d] text-white">
-                  Last 30 Days
-                </option>
-                <option value="90d" className="bg-[#09232d] text-white">
-                  Last 90 Days
-                </option>
-                <option value="all" className="bg-[#09232d] text-white">
-                  All Time
-                </option>
-              </select>
+                options={[
+                  { value: "7d", label: "Last 7 Days" },
+                  { value: "30d", label: "Last 30 Days" },
+                  { value: "90d", label: "Last 90 Days" },
+                  { value: "all", label: "All Time" },
+                ]}
+              />
             </div>
 
             {/* Pill 3: Export Report */}
@@ -1087,21 +1081,19 @@ export function AnalyticsView() {
             </div>
 
             <div className="flex items-center gap-2">
-              <select
+              <SearchableSelect
                 aria-label={snapshot.reportTable.filterLabel}
                 value={groupFilter}
-                onChange={(e) => {
-                  setGroupFilter(e.target.value);
+                onChange={(val) => {
+                  setGroupFilter(val);
                   setTablePage(1);
                 }}
+                options={snapshot.reportTable.filterOptions.map((opt) => ({
+                  value: opt,
+                  label: opt,
+                }))}
                 className="rounded-full border border-[#09232d]/15 bg-[#f8fafb] px-4 py-2 text-[12px] font-semibold text-[#09232d] outline-none cursor-pointer hover:border-[#0d9488]/50 focus:border-[#0d9488] transition-colors"
-              >
-                {snapshot.reportTable.filterOptions.map((opt) => (
-                  <option key={opt} value={opt}>
-                    {opt}
-                  </option>
-                ))}
-              </select>
+              />
             </div>
           </div>
 
@@ -1188,21 +1180,19 @@ export function AnalyticsView() {
                   </strong>
                 </span>
 
-                <select
+                <SearchableSelect
                   aria-label="Rows per page"
-                  value={tablePageSize}
-                  onChange={(e) => {
-                    setTablePageSize(Number(e.target.value));
+                  value={String(tablePageSize)}
+                  onChange={(val) => {
+                    setTablePageSize(Number(val));
                     setTablePage(1);
                   }}
+                  options={REPORT_TABLE_PAGE_SIZES.map((size) => ({
+                    value: String(size),
+                    label: `${size} / page`,
+                  }))}
                   className="rounded-full border border-[#09232d]/15 bg-[#f8fafb] px-3 py-1 text-[11px] font-semibold text-[#09232d] outline-none cursor-pointer hover:border-[#0d9488]/50 focus:border-[#0d9488] transition-colors"
-                >
-                  {REPORT_TABLE_PAGE_SIZES.map((size) => (
-                    <option key={size} value={size}>
-                      {size} / page
-                    </option>
-                  ))}
-                </select>
+                />
               </div>
 
               {totalTablePages > 1 && (

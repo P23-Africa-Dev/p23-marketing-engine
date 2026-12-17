@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import type { ApiRoleBasePath, LeadFieldDefinition } from "@/lib/api/crm";
 import { useReviewLeadField } from "@/hooks/use-crm";
 import { ModalPortal } from "@/components/ui/modal-portal";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import {
     FIELD_REQUESTS_PAGE_SIZE,
     bannerLabel,
@@ -184,15 +185,16 @@ export function FieldRequestsReviewPanel({
                                 className="h-8 w-full bg-transparent text-[12px] outline-none"
                             />
                         </label>
-                        <select
+                        <SearchableSelect
                             value={sort}
-                            onChange={(event) => setSort(event.target.value as FieldRequestSort)}
+                            onChange={(next) => setSort(next as FieldRequestSort)}
                             aria-label="Sort field requests"
-                            className="h-8 rounded-lg border border-gray-200 bg-white px-2 text-[12px] text-gray-600"
-                        >
-                            <option value="newest">Newest</option>
-                            <option value="oldest">Oldest</option>
-                        </select>
+                            options={[
+                                { value: "newest", label: "Newest" },
+                                { value: "oldest", label: "Oldest" },
+                            ]}
+                            className="h-8 shrink-0 rounded-lg border border-gray-200 bg-white px-2 text-[12px] text-gray-600"
+                        />
                     </div>
 
                     {shown.length > 0 ? (

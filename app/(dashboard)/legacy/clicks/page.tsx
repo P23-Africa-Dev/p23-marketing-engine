@@ -30,6 +30,7 @@ import { PeriodPicker, RankedList } from "@/components/legacy/legacy-analytics";
 import { ConfirmActionModal } from "@/components/legacy/confirm-action-modal";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { useBackfillLegacyCountries, useLegacyClickReport } from "@/hooks/use-legacy-modules";
 import { exportLegacyClicks, type ClickFilters } from "@/lib/api/legacy-modules";
 import { MarketingApiError } from "@/lib/api/marketing-engine";
@@ -138,20 +139,20 @@ export default function ClickReportsPage() {
                     ["browser", "All browsers", d?.filters.browsers],
                   ] as const
                 ).map(([key, label, options]) => (
-                  <select
+                  <SearchableSelect
                     key={key}
                     aria-label={label}
                     value={filters[key] ?? ""}
-                    onChange={(e) => set({ [key]: e.target.value || undefined })}
+                    onChange={(value) => set({ [key]: value || undefined })}
+                    options={[
+                      { value: "", label },
+                      ...(options ?? []).map((o) => ({
+                        value: o,
+                        label: key === "page_route" ? pretty(o) : o,
+                      })),
+                    ]}
                     className={inputClass}
-                  >
-                    <option value="">{label}</option>
-                    {(options ?? []).map((o) => (
-                      <option key={o} value={o}>
-                        {key === "page_route" ? pretty(o) : o}
-                      </option>
-                    ))}
-                  </select>
+                  />
                 ))}
               </div>
             </div>

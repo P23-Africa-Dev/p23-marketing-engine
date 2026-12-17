@@ -51,6 +51,7 @@ import {
   useRenewCustomerEngagement,
 } from "@/hooks/use-customers";
 import { CustomerEmailModal } from "./customer-email-modal";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 
 const PER_PAGE = 10;
 
@@ -1266,46 +1267,41 @@ export function CustomersView() {
                         <label className="block text-[11px] font-semibold text-[#475569] mb-1">
                           Status
                         </label>
-                        <select
+                        <SearchableSelect
                           aria-label="Filter by status"
                           value={statusFilter}
-                          onChange={(e) => {
-                            setStatusFilter(
-                              e.target.value as "All" | CustomerStatusSlug
-                            );
+                          onChange={(val) => {
+                            setStatusFilter(val as "All" | CustomerStatusSlug);
                             setCurrentPage(1);
                           }}
+                          options={[
+                            { value: "All", label: "All Statuses" },
+                            ...STATUS_SLUGS.map((slug) => ({
+                              value: slug,
+                              label: `${STATUS_LABELS[slug]}${facets ? ` (${facets.statuses[slug] ?? 0})` : ""}`,
+                            })),
+                          ]}
                           className="w-full rounded-xl border border-[#09232d]/15 px-2.5 py-1.5 text-xs text-[#09232d] bg-white outline-none focus:border-[#0d9488]"
-                        >
-                          <option value="All">All Statuses</option>
-                          {STATUS_SLUGS.map((slug) => (
-                            <option key={slug} value={slug}>
-                              {STATUS_LABELS[slug]}
-                              {facets ? ` (${facets.statuses[slug] ?? 0})` : ""}
-                            </option>
-                          ))}
-                        </select>
+                        />
                       </div>
 
                       <div>
                         <label className="block text-[11px] font-semibold text-[#475569] mb-1">
                           Country
                         </label>
-                        <select
+                        <SearchableSelect
                           aria-label="Filter by country"
                           value={countryFilter}
-                          onChange={(e) => {
-                            setCountryFilter(e.target.value);
+                          onChange={(val) => {
+                            setCountryFilter(val);
                             setCurrentPage(1);
                           }}
+                          options={countries.map((c) => ({
+                            value: c,
+                            label: c === "All" ? "All Countries" : c,
+                          }))}
                           className="w-full rounded-xl border border-[#09232d]/15 px-2.5 py-1.5 text-xs text-[#09232d] bg-white outline-none focus:border-[#0d9488]"
-                        >
-                          {countries.map((c) => (
-                            <option key={c} value={c}>
-                              {c === "All" ? "All Countries" : c}
-                            </option>
-                          ))}
-                        </select>
+                        />
                       </div>
                     </div>
                   )}
@@ -1672,17 +1668,18 @@ export function CustomersView() {
                       <label className="block text-xs font-semibold text-[#334155] mb-1">
                         Primary Engine
                       </label>
-                      <select
+                      <SearchableSelect
                         value={newCustEngine}
-                        onChange={(e) =>
-                          setNewCustEngine(e.target.value as CustomerEngine)
+                        onChange={(val) =>
+                          setNewCustEngine(val as CustomerEngine)
                         }
+                        options={[
+                          { value: "B2B Market Entry", label: "B2B Market Entry" },
+                          { value: "Membership", label: "Membership" },
+                          { value: "Paid Programmes", label: "Paid Programmes" },
+                        ]}
                         className="w-full rounded-xl border border-[#09232d]/15 px-3 py-2 text-xs text-[#09232d] bg-white outline-none focus:border-[#0d9488]"
-                      >
-                        <option value="B2B Market Entry">B2B Market Entry</option>
-                        <option value="Membership">Membership</option>
-                        <option value="Paid Programmes">Paid Programmes</option>
-                      </select>
+                      />
                     </div>
                   </div>
 
@@ -1730,18 +1727,19 @@ export function CustomersView() {
                       <label className="block text-xs font-semibold text-[#334155] mb-1">
                         Account Owner
                       </label>
-                      <select
+                      <SearchableSelect
                         value={newCustOwner}
-                        onChange={(e) => setNewCustOwner(e.target.value)}
+                        onChange={(val) => setNewCustOwner(val)}
+                        placeholder="Unassigned"
+                        options={[
+                          { value: "", label: "Unassigned" },
+                          ...(ownersQuery.data ?? []).map((owner) => ({
+                            value: String(owner.id),
+                            label: owner.name,
+                          })),
+                        ]}
                         className="w-full rounded-xl border border-[#09232d]/15 px-3 py-2 text-xs text-[#09232d] bg-white outline-none focus:border-[#0d9488]"
-                      >
-                        <option value="">Unassigned</option>
-                        {(ownersQuery.data ?? []).map((owner) => (
-                          <option key={owner.id} value={String(owner.id)}>
-                            {owner.name}
-                          </option>
-                        ))}
-                      </select>
+                      />
                     </div>
                   </div>
 
@@ -1855,20 +1853,21 @@ export function CustomersView() {
                       <label className="block text-xs font-semibold text-[#334155] mb-1">
                         Business Engine
                       </label>
-                      <select
+                      <SearchableSelect
                         value={dealEngine}
-                        onChange={(e) =>
-                          setDealEngine(e.target.value as CustomerEngineSlug | "")
+                        onChange={(val) =>
+                          setDealEngine(val as CustomerEngineSlug | "")
                         }
+                        placeholder="Default"
+                        options={[
+                          { value: "", label: "Default" },
+                          ...ENGINE_SLUGS.map((slug) => ({
+                            value: slug,
+                            label: ENGINE_LABELS[slug],
+                          })),
+                        ]}
                         className="w-full rounded-xl border border-[#09232d]/15 px-3 py-2 text-xs text-[#09232d] bg-white outline-none focus:border-[#0d9488]"
-                      >
-                        <option value="">Default</option>
-                        {ENGINE_SLUGS.map((slug) => (
-                          <option key={slug} value={slug}>
-                            {ENGINE_LABELS[slug]}
-                          </option>
-                        ))}
-                      </select>
+                      />
                     </div>
                   </div>
 
@@ -1928,21 +1927,22 @@ export function CustomersView() {
                     <label className="block text-xs font-semibold text-[#334155] mb-1">
                       Activity Type
                     </label>
-                    <select
+                    <SearchableSelect
                       value={activityType}
-                      onChange={(e) =>
+                      onChange={(val) =>
                         setActivityType(
-                          e.target.value as "note" | "call" | "meeting" | "email" | "qbr"
+                          val as "note" | "call" | "meeting" | "email" | "qbr"
                         )
                       }
+                      options={[
+                        { value: "call", label: "Call" },
+                        { value: "meeting", label: "Meeting" },
+                        { value: "email", label: "Email" },
+                        { value: "qbr", label: "QBR" },
+                        { value: "note", label: "Note" },
+                      ]}
                       className="w-full rounded-xl border border-[#09232d]/15 px-3 py-2 text-xs text-[#09232d] bg-white outline-none focus:border-[#0d9488]"
-                    >
-                      <option value="call">Call</option>
-                      <option value="meeting">Meeting</option>
-                      <option value="email">Email</option>
-                      <option value="qbr">QBR</option>
-                      <option value="note">Note</option>
-                    </select>
+                    />
                   </div>
 
                   <div>

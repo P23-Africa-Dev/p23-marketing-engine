@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { X, Mail, Shield, Loader2 } from "lucide-react";
 import type { CreateInvitationPayload } from "@/lib/api/contracts/invitation";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 
 type Props = {
   isOpen: boolean;
@@ -91,14 +92,16 @@ export function InviteUserModal({ isOpen, onClose, onInvite }: Props) {
                   size={16}
                   className="absolute left-3 top-1/2 -translate-y-1/2 text-white/40 pointer-events-none"
                 />
-                <select
+                <SearchableSelect
+                  variant="enterprise"
                   value={role}
-                  onChange={(e) => setRole(e.target.value as "admin" | "member")}
+                  onChange={(val) => setRole(val as "admin" | "member")}
+                  options={[
+                    { value: "member", label: "Member (Sales Rep - Assigned leads only)" },
+                    { value: "admin", label: "Admin (Full workspace & lead oversight)" },
+                  ]}
                   className="w-full bg-[#022228]/60 border border-white/10 rounded-xl py-2.5 pl-10 pr-3 text-white text-sm focus:outline-none focus:border-[#2ae9c9] cursor-pointer"
-                >
-                  <option value="member" className="bg-[#0d2d3a]">Member (Sales Rep - Assigned leads only)</option>
-                  <option value="admin" className="bg-[#0d2d3a]">Admin (Full workspace & lead oversight)</option>
-                </select>
+                />
               </div>
             </div>
           </div>

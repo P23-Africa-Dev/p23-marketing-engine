@@ -27,7 +27,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { differenceInDays, parseISO } from "date-fns";
 import {
   BookmarkPlus,
-  ChevronDown,
   Clock,
   Flame,
   Loader2,
@@ -62,6 +61,7 @@ import { CRMPageSkeleton, TeamCardSkeleton } from "@/components/crm/crm-page-ske
 import { LeadsChart, TotalLeadsCard } from "@/components/crm/crm-summary-cards";
 import ConfirmDeleteModal from "@/components/ui/confirm-delete-modal";
 import { ErrorState } from "@/components/ui/error-state";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 
 /** Cards loaded per stage at a time; each column scrolls on its own. */
 const PAGE_SIZE = 20;
@@ -279,23 +279,13 @@ function PipelineLeadCard({
           onClick={(e) => e.stopPropagation()}
         >
           <span className="text-[11px] opacity-60">Stage:</span>
-          <div className="relative">
-            <select
-              value={currentStageId}
-              onChange={(e) => onMoveStage(item.id, e.target.value)}
-              className="appearance-none bg-gray-50 border border-gray-200 text-gray-700 text-[11px] font-semibold py-1 pl-2.5 pr-6 rounded-lg"
-            >
-              {stages.map((s) => (
-                <option key={s.slug} value={s.slug}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
-            <ChevronDown
-              size={10}
-              className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none"
-            />
-          </div>
+          <SearchableSelect
+            value={currentStageId}
+            onChange={(next) => onMoveStage(item.id, next)}
+            options={stages.map((s) => ({ value: s.slug, label: s.name }))}
+            aria-label="Move stage"
+            className="bg-gray-50 border border-gray-200 text-gray-700 text-[11px] font-semibold py-1 px-2.5 rounded-lg"
+          />
         </div>
       )}
     </div>

@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { BottomSheet } from "@/components/mobile/bottom-sheet";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { useSearchParams } from "next/navigation";
 import {
   ArrowDown,
@@ -1292,21 +1293,21 @@ export function EmailAutomationView({
                     );
                   })}
 
-                  <select
+                  <SearchableSelect
                     aria-label="Filter workflows by engine"
+                    variant="enterprise"
                     value={engineFilter}
-                    onChange={(e) =>
-                      setEngineFilter(
-                        e.target.value as "All engines" | EmailBusinessEngine
-                      )
+                    onChange={(val) =>
+                      setEngineFilter(val as "All engines" | EmailBusinessEngine)
                     }
+                    options={[
+                      { value: "All engines", label: "All Engines" },
+                      { value: "B2B Market Entry", label: "B2B Market Entry" },
+                      { value: "Membership", label: "Membership" },
+                      { value: "Paid Programmes", label: "Paid Programmes" },
+                    ]}
                     className="h-8 shrink-0 rounded-[10px] border border-[#294f5d]/75 bg-[#022228]/85 px-2.5 text-[11px] font-semibold text-white"
-                  >
-                    <option value="All engines">All Engines</option>
-                    <option value="B2B Market Entry">B2B Market Entry</option>
-                    <option value="Membership">Membership</option>
-                    <option value="Paid Programmes">Paid Programmes</option>
-                  </select>
+                  />
                 </div>
               </div>
 
@@ -2281,20 +2282,18 @@ export function EmailAutomationView({
               <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
                 Editing Automation Workflow
               </label>
-              <select
+              <SearchableSelect
                 value={selectedWorkflow.id}
-                onChange={(e) => {
-                  const found = workflows.find((w) => w.id === e.target.value);
+                onChange={(val) => {
+                  const found = workflows.find((w) => w.id === val);
                   if (found) handleSelectWorkflow(found);
                 }}
+                options={workflows.map((w) => ({
+                  value: w.id,
+                  label: `${w.name} (${w.engine})`,
+                }))}
                 className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-[#070b16] bg-white"
-              >
-                {workflows.map((w) => (
-                  <option key={w.id} value={w.id}>
-                    {w.name} ({w.engine})
-                  </option>
-                ))}
-              </select>
+              />
             </div>
 
             {/* Attached CRM Contact / Audience Segment Selector inside Editor (Ticket 6) */}
@@ -2302,17 +2301,15 @@ export function EmailAutomationView({
               <span className="block text-[10.5px] font-bold uppercase tracking-wider text-[#6d28d9]">
                 TARGET AUDIENCE &amp; LEAD PERSONALIZATION
               </span>
-              <select
+              <SearchableSelect
                 aria-label="Target CRM Contact for AI Draft"
                 value={
                   CRM_CONTACT_TARGETS.find(
                     (c) => c.name === selectedWorkflow.prospectName
                   )?.id ?? CRM_CONTACT_TARGETS[0].id
                 }
-                onChange={(e) => {
-                  const contact = CRM_CONTACT_TARGETS.find(
-                    (c) => c.id === e.target.value
-                  );
+                onChange={(val) => {
+                  const contact = CRM_CONTACT_TARGETS.find((c) => c.id === val);
                   if (!contact) return;
                   updateWorkflows((prev) =>
                     prev.map((w) =>
@@ -2331,14 +2328,12 @@ export function EmailAutomationView({
                     `Bound template preview & AI drafter to ${contact.name} (${contact.companyName})`
                   );
                 }}
+                options={CRM_CONTACT_TARGETS.map((c) => ({
+                  value: c.id,
+                  label: `${c.name} · ${c.companyName} (${c.corridorMarket})`,
+                }))}
                 className="w-full rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-[#070b16] bg-white"
-              >
-                {CRM_CONTACT_TARGETS.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name} · {c.companyName} ({c.corridorMarket})
-                  </option>
-                ))}
-              </select>
+              />
               <button
                 type="button"
                 data-testid="ai-draft-for-audience-btn"
@@ -3259,20 +3254,16 @@ export function EmailAutomationView({
                   <label className="block text-xs font-bold text-[#070b16] mb-1">
                     Campaign Activation Link
                   </label>
-                  <select
+                  <SearchableSelect
                     data-testid="create-campaign-activation-select"
                     value={selectedCampaignActivationId}
-                    onChange={(e) =>
-                      setSelectedCampaignActivationId(e.target.value)
-                    }
+                    onChange={(val) => setSelectedCampaignActivationId(val)}
+                    options={CAMPAIGN_ACTIVATION_OPTIONS.map((c) => ({
+                      value: c.id,
+                      label: `${c.name} (${c.engine})`,
+                    }))}
                     className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-[#070b16] bg-white"
-                  >
-                    {CAMPAIGN_ACTIVATION_OPTIONS.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name} ({c.engine})
-                      </option>
-                    ))}
-                  </select>
+                  />
                 </div>
               </div>
 
@@ -3327,11 +3318,10 @@ export function EmailAutomationView({
                 </div>
 
                 {audienceTargetMode === "segment" ? (
-                  <select
+                  <SearchableSelect
                     data-testid="ai-modal-audience-select"
                     value={selectedAudienceId}
-                    onChange={(e) => {
-                      const nextId = e.target.value;
+                    onChange={(nextId) => {
                       setSelectedAudienceId(nextId);
                       setOverrideType(null);
                       setOverrideTone(null);
@@ -3343,15 +3333,12 @@ export function EmailAutomationView({
                         "segment"
                       );
                     }}
+                    options={TARGET_AUDIENCE_SEGMENTS.map((seg) => ({
+                      value: seg.id,
+                      label: `${seg.name} (${seg.recipientCount.toLocaleString("en-US")} contacts · ${seg.engine})`,
+                    }))}
                     className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs font-bold text-[#070b16] bg-white"
-                  >
-                    {TARGET_AUDIENCE_SEGMENTS.map((seg) => (
-                      <option key={seg.id} value={seg.id}>
-                        {seg.name} ({seg.recipientCount.toLocaleString("en-US")}{" "}
-                        contacts · {seg.engine})
-                      </option>
-                    ))}
-                  </select>
+                  />
                 ) : (
                   <div
                     className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"
@@ -3410,32 +3397,30 @@ export function EmailAutomationView({
                   <label className="block text-[11px] font-bold text-slate-600 mb-1">
                     Automation Type
                   </label>
-                  <select
+                  <SearchableSelect
                     value={effectiveType}
-                    onChange={(e) =>
-                      setOverrideType(e.target.value as AutomationTypeId)
+                    onChange={(val) =>
+                      setOverrideType(val as AutomationTypeId)
                     }
-                    className="w-full rounded-xl border border-slate-200 px-2.5 py-2 text-xs font-semibold text-[#070b16]"
-                  >
-                    {(
+                    options={(
                       Object.keys(AUTOMATION_TYPE_SPECS) as AutomationTypeId[]
-                    ).map((k) => (
-                      <option key={k} value={k}>
-                        {AUTOMATION_TYPE_SPECS[k].shortLabel}
-                      </option>
-                    ))}
-                  </select>
+                    ).map((k) => ({
+                      value: k,
+                      label: AUTOMATION_TYPE_SPECS[k].shortLabel,
+                    }))}
+                    className="w-full rounded-xl border border-slate-200 px-2.5 py-2 text-xs font-semibold text-[#070b16]"
+                  />
                 </div>
 
                 <div>
                   <label className="block text-[11px] font-bold text-slate-600 mb-1">
                     Tone / Vibe
                   </label>
-                  <select
+                  <SearchableSelect
                     data-testid="create-modal-tone-select"
                     value={effectiveTone}
-                    onChange={(e) => {
-                      const nextTone = e.target.value as AiToneId;
+                    onChange={(val) => {
+                      const nextTone = val as AiToneId;
                       setOverrideTone(nextTone);
                       syncBuilderWithAiBlueprint(
                         selectedAudienceId,
@@ -3444,35 +3429,33 @@ export function EmailAutomationView({
                         audienceTargetMode
                       );
                     }}
+                    options={(Object.keys(AI_TONE_SPECS) as AiToneId[]).map(
+                      (k) => ({
+                        value: k,
+                        label: AI_TONE_SPECS[k].name,
+                      })
+                    )}
                     className="w-full rounded-xl border border-slate-200 px-2.5 py-2 text-xs font-semibold text-[#070b16]"
-                  >
-                    {(Object.keys(AI_TONE_SPECS) as AiToneId[]).map((k) => (
-                      <option key={k} value={k}>
-                        {AI_TONE_SPECS[k].name}
-                      </option>
-                    ))}
-                  </select>
+                  />
                 </div>
 
                 <div>
                   <label className="block text-[11px] font-bold text-slate-600 mb-1">
                     Entry Trigger
                   </label>
-                  <select
+                  <SearchableSelect
                     value={effectiveTrigger}
-                    onChange={(e) =>
-                      setOverrideTrigger(e.target.value as TriggerEventId)
+                    onChange={(val) =>
+                      setOverrideTrigger(val as TriggerEventId)
                     }
-                    className="w-full rounded-xl border border-slate-200 px-2.5 py-2 text-xs font-semibold text-[#070b16]"
-                  >
-                    {(
+                    options={(
                       Object.keys(TRIGGER_CONFIG_SPECS) as TriggerEventId[]
-                    ).map((k) => (
-                      <option key={k} value={k}>
-                        {TRIGGER_CONFIG_SPECS[k].name}
-                      </option>
-                    ))}
-                  </select>
+                    ).map((k) => ({
+                      value: k,
+                      label: TRIGGER_CONFIG_SPECS[k].name,
+                    }))}
+                    className="w-full rounded-xl border border-slate-200 px-2.5 py-2 text-xs font-semibold text-[#070b16]"
+                  />
                 </div>
 
                 <div>

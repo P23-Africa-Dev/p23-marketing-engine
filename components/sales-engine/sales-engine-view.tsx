@@ -4302,31 +4302,35 @@ function ListeningSettingsModal({
                 <div className="mt-3 grid gap-3 text-[12px] text-white/70 sm:grid-cols-2">
                   <label>
                     CRM destination
-                    <select
+                    <SearchableSelect
                       value={crmDestination}
-                      onChange={(event) =>
-                        setCrmDestination(event.target.value as SocialListeningSettings["crm_destination"])
+                      onChange={(next) =>
+                        setCrmDestination(next as SocialListeningSettings["crm_destination"])
                       }
+                      options={[
+                        { value: "qualified_pipeline", label: "Qualified leads pipeline" },
+                        { value: "human_review", label: "Human review queue" },
+                      ]}
+                      variant="enterprise"
                       className="mt-1 h-10 w-full rounded-[10px] border border-white/10 bg-[#14343e] px-3 text-white outline-none"
-                    >
-                      <option value="qualified_pipeline">Qualified leads pipeline</option>
-                      <option value="human_review">Human review queue</option>
-                    </select>
+                    />
                   </label>
                   <label>
                     Outreach channel
-                    <select
+                    <SearchableSelect
                       value={outreachChannel}
-                      onChange={(event) =>
+                      onChange={(next) =>
                         setOutreachChannel(
-                          event.target.value as SocialListeningSettings["outreach_channel_default"]
+                          next as SocialListeningSettings["outreach_channel_default"]
                         )
                       }
+                      options={[
+                        { value: "email", label: "Email first" },
+                        { value: "human_follow_up", label: "Human follow up" },
+                      ]}
+                      variant="enterprise"
                       className="mt-1 h-10 w-full rounded-[10px] border border-white/10 bg-[#14343e] px-3 text-white outline-none"
-                    >
-                      <option value="email">Email first</option>
-                      <option value="human_follow_up">Human follow up</option>
-                    </select>
+                    />
                   </label>
                 </div>
               </section>

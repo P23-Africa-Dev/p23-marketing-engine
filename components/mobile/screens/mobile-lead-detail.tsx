@@ -21,6 +21,7 @@ import { MobileHeader } from "@/components/mobile/mobile-header";
 import { BottomSheet } from "@/components/mobile/bottom-sheet";
 import { InfoRow, Pill, Spinner } from "@/components/mobile/states";
 import { AddLeadSheet } from "@/components/mobile/screens/add-lead-sheet";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 
 const CARD = "p23-m-card p-5";
 
@@ -283,26 +284,21 @@ export function MobileLeadDetail({ leadId }: { leadId: string }) {
                   <label htmlFor="m-assignee" className="p23-m-field-label">
                     Assigned Representative
                   </label>
-                  <select
+                  <SearchableSelect
                     id="m-assignee"
-                    value={lead.assigned_to_user_id ?? ""}
-                    onChange={(e) => reassign(e.target.value)}
+                    value={lead.assigned_to_user_id != null ? String(lead.assigned_to_user_id) : ""}
+                    onChange={(next) => reassign(next)}
                     disabled={updateLead.isPending}
+                    options={[
+                      { value: "", label: "Unassigned" },
+                      ...(lead.assignee && !assignees.some((a) => a.id === lead.assignee?.id)
+                        ? [{ value: String(lead.assignee.id), label: `${lead.assignee.name} (${lead.assignee.email})` }]
+                        : []),
+                      ...assignees.map((a) => ({ value: String(a.id), label: `${a.name} (${a.email})` })),
+                    ]}
+                    variant="enterprise"
                     className="h-11 rounded-xl border border-[#294f5d] bg-[#022228] px-3 text-xs font-semibold text-white focus:outline-none"
-                    style={{ backgroundColor: "#022228" }}
-                  >
-                    <option value="">Unassigned</option>
-                    {lead.assignee && !assignees.some((a) => a.id === lead.assignee?.id) ? (
-                      <option value={lead.assignee.id}>
-                        {lead.assignee.name} ({lead.assignee.email})
-                      </option>
-                    ) : null}
-                    {assignees.map((a) => (
-                      <option key={a.id} value={a.id}>
-                        {a.name} ({a.email})
-                      </option>
-                    ))}
-                  </select>
+                  />
                 </div>
               ) : (
                 <InfoRow label="Assigned to" value={lead.assignee?.name ?? "Unassigned"} />
@@ -356,18 +352,19 @@ export function MobileLeadDetail({ leadId }: { leadId: string }) {
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <select
+                <SearchableSelect
                   value={activityType}
-                  onChange={(e) => setActivityType(e.target.value)}
+                  onChange={(next) => setActivityType(next)}
                   aria-label="Activity type"
-                  className="h-10 shrink-0 rounded-xl border border-[#294f5d] px-2.5 text-xs text-white focus:outline-none"
-                  style={{ backgroundColor: "#022228" }}
-                >
-                  <option value="call">Call</option>
-                  <option value="visit">Visit</option>
-                  <option value="email">Email</option>
-                  <option value="meeting">Meeting</option>
-                </select>
+                  options={[
+                    { value: "call", label: "Call" },
+                    { value: "visit", label: "Visit" },
+                    { value: "email", label: "Email" },
+                    { value: "meeting", label: "Meeting" },
+                  ]}
+                  variant="enterprise"
+                  className="h-10 shrink-0 rounded-xl border border-[#294f5d] bg-[#022228] px-2.5 text-xs text-white focus:outline-none"
+                />
                 <input
                   type="text"
                   value={activityTitle}

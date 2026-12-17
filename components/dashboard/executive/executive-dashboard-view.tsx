@@ -21,6 +21,7 @@ import { SourceSplitDonutCard } from "@/components/dashboard/executive/widgets/s
 import { RecentActivityStrip } from "@/components/dashboard/executive/widgets/recent-activity-strip";
 import { ExecutiveRightRail } from "@/components/dashboard/executive/widgets/executive-right-rail";
 import { ExecutiveDashboardSkeleton } from "@/components/dashboard/executive/executive-dashboard-skeleton";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 
 const RANGE_OPTIONS: { value: DashboardTimeRange; label: string }[] = [
   { value: "7d", label: "Last 7 days" },
@@ -80,18 +81,14 @@ export function ExecutiveDashboardView() {
             <div className="col-span-2 sm:col-span-1 inline-flex items-center justify-between sm:justify-start gap-2 rounded-full border border-white/15 bg-white/[0.1] backdrop-blur-sm px-3.5 py-1.5 text-[12px] font-medium text-white shadow-sm hover:border-[#2ae9c9]/50 transition-colors">
               <div className="inline-flex items-center gap-2">
                 <Calendar size={13.5} className="text-[#2ae9c9] shrink-0" />
-                <select
+                <SearchableSelect
                   aria-label="Dashboard timeframe"
                   value={range}
-                  onChange={(e) => setRange(e.target.value as DashboardTimeRange)}
+                  onChange={(next) => setRange(next as DashboardTimeRange)}
+                  options={RANGE_OPTIONS}
+                  variant="enterprise"
                   className="bg-transparent text-white outline-none cursor-pointer pr-1"
-                >
-                  {RANGE_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value} className="bg-[#09232d] text-white">
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
+                />
               </div>
             </div>
 

@@ -295,15 +295,19 @@ describe("AIChat", () => {
 
         render(<AIChat open onClose={() => { }} />);
 
+        const assignFieldLabel = screen.getByText("Assign To");
+        const assignSelect = assignFieldLabel.parentElement?.querySelector('[role="combobox"]');
+        expect(assignSelect).toBeTruthy();
+
         await waitFor(() => {
             expect(searchAssigneesMock).toHaveBeenCalled();
+            expect(assignSelect?.textContent).toContain("John Wick");
+            if (assignSelect?.getAttribute("aria-expanded") !== "true") {
+                fireEvent.click(assignSelect!);
+            }
             expect(screen.getByRole("option", { name: "John Wick" })).toBeTruthy();
         });
 
-        const assignFieldLabel = screen.getByText("Assign To");
-        const assignSelect = assignFieldLabel.parentElement?.querySelector("select");
-        expect(assignSelect).toBeTruthy();
-        expect(assignSelect?.tagName).toBe("SELECT");
         expect(screen.queryByText("Assigned To User Id")).toBeNull();
     });
 

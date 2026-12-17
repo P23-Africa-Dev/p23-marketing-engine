@@ -11,6 +11,7 @@ import { CRM_LEAD_SOURCES, CRM_LEAD_STAGES, normalizeLeadSource, normalizeLeadSt
 import { getApiErrorMessage } from "@/lib/api/errors";
 import type { LeadApiItem } from "@/lib/api/crm";
 import { BottomSheet } from "@/components/mobile/bottom-sheet";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 
 type FormState = {
   name: string;
@@ -108,7 +109,7 @@ export function AddLeadSheet({ open, onClose, lead }: LeadFormSheetProps) {
   const baseline = lead ? fromLead(lead) : EMPTY;
   const isDirty = (Object.keys(EMPTY) as Array<keyof FormState>).some((key) => form[key] !== baseline[key]);
 
-  const set = (key: keyof FormState) => (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
+  const set = (key: keyof FormState) => (event: React.ChangeEvent<HTMLInputElement>) =>
     setForm((prev) => ({ ...prev, [key]: event.target.value }));
 
   function submit(event: React.FormEvent) {
@@ -194,22 +195,22 @@ export function AddLeadSheet({ open, onClose, lead }: LeadFormSheetProps) {
         </Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Source">
-            <select className="p23-m-input" value={form.source} onChange={set("source")}>
-              {CRM_LEAD_SOURCES.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.label}
-                </option>
-              ))}
-            </select>
+            <SearchableSelect
+              className="p23-m-input"
+              variant="enterprise"
+              value={form.source}
+              onChange={(next) => setForm((prev) => ({ ...prev, source: next }))}
+              options={CRM_LEAD_SOURCES.map((s) => ({ value: s.id, label: s.label }))}
+            />
           </Field>
           <Field label="Status">
-            <select className="p23-m-input" value={form.status} onChange={set("status")}>
-              {CRM_LEAD_STAGES.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.label}
-                </option>
-              ))}
-            </select>
+            <SearchableSelect
+              className="p23-m-input"
+              variant="enterprise"
+              value={form.status}
+              onChange={(next) => setForm((prev) => ({ ...prev, status: next }))}
+              options={CRM_LEAD_STAGES.map((s) => ({ value: s.id, label: s.label }))}
+            />
           </Field>
         </div>
         <Field label="Next Action">

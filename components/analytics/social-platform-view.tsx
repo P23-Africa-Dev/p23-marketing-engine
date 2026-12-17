@@ -28,6 +28,7 @@ import type {
 } from "@/lib/api/contracts/social-platform-analytics";
 import { downloadAnalyticsReport, useSocialPlatformAnalytics } from "@/hooks/use-channel-analytics";
 import { InfoHint } from "@/components/dashboard/executive/widgets/info-hint";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { MetricDefinitionsContext } from "@/lib/dashboard/metric-definitions";
 import { AnalyticsStatus, DeltaPill } from "./analytics-bits";
 
@@ -171,27 +172,21 @@ export function SocialPlatformView({
 
           <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.1] backdrop-blur-sm px-3.5 py-1.5 text-[12px] font-medium text-white hover:border-[#2ae9c9]/50 transition-colors">
             <Calendar className="w-3.5 h-3.5 text-[#2ae9c9] shrink-0" />
-            <select
+            <SearchableSelect
               aria-label="Date range selector"
+              variant="enterprise"
               className="bg-transparent text-white outline-none cursor-pointer pr-1"
               value={dateRange}
-              onChange={(e) =>
-                onDateRangeChange(e.target.value as AnalyticsDateRange)
+              onChange={(val) =>
+                onDateRangeChange(val as AnalyticsDateRange)
               }
-            >
-              <option value="7d" className="bg-[#09232d] text-white">
-                Last 7 Days
-              </option>
-              <option value="30d" className="bg-[#09232d] text-white">
-                Last 30 Days
-              </option>
-              <option value="90d" className="bg-[#09232d] text-white">
-                Last 90 Days
-              </option>
-              <option value="all" className="bg-[#09232d] text-white">
-                All Time
-              </option>
-            </select>
+              options={[
+                { value: "7d", label: "Last 7 Days" },
+                { value: "30d", label: "Last 30 Days" },
+                { value: "90d", label: "Last 90 Days" },
+                { value: "all", label: "All Time" },
+              ]}
+            />
           </div>
 
           <button

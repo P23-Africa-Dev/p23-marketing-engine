@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import type { LeadCustomFields, LeadFieldDefinition } from "@/lib/api/crm";
 import { isUniversalLeadField } from "@/lib/crm/custom-fields";
 import { InlineInput } from "@/components/payroll/payroll/inline-input";
@@ -260,22 +260,46 @@ function InlineFieldControl({
 
     if (field.type === "multi_select") {
         const selected = Array.isArray(value) ? value.map(String) : [];
+        const available = field.options.filter((option) => !selected.includes(option.value));
+        const labelMap = new Map(field.options.map((option) => [option.value, option.label]));
         return (
-            <select
-                id={id}
-                multiple
-                value={selected}
-                disabled={disabled}
-                onChange={(event) => {
-                    const next = Array.from(event.target.selectedOptions).map((option) => option.value);
-                    onChange(next);
-                }}
-                className={`${INLINE_SURFACE_CLASS} px-3 py-2 min-h-24`}
-            >
-                {field.options.map((option) => (
-                    <option key={option.value} value={option.value}>{option.label}</option>
-                ))}
-            </select>
+            <div className="space-y-2">
+                {selected.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                        {selected.map((val) => (
+                            <span
+                                key={val}
+                                className="inline-flex items-center gap-1 rounded-full bg-[#022228]/[0.08] px-2.5 py-0.5 text-[11px] font-medium text-[#022228]"
+                            >
+                                {labelMap.get(val) ?? val}
+                                {!disabled && (
+                                    <button
+                                        type="button"
+                                        aria-label={`Remove ${labelMap.get(val) ?? val}`}
+                                        onClick={() => onChange(selected.filter((item) => item !== val))}
+                                        className="text-[#022228]/60 hover:text-[#022228] cursor-pointer"
+                                    >
+                                        <X size={11} />
+                                    </button>
+                                )}
+                            </span>
+                        ))}
+                    </div>
+                )}
+                <SearchableSelect
+                    id={id}
+                    value=""
+                    disabled={disabled || available.length === 0}
+                    placeholder={available.length === 0 ? "All options selected" : `Add ${field.label.toLowerCase()}…`}
+                    options={available.map((option) => ({ value: option.value, label: option.label }))}
+                    onChange={(nextVal) => {
+                        if (nextVal && !selected.includes(nextVal)) {
+                            onChange([...selected, nextVal]);
+                        }
+                    }}
+                    className={`${INLINE_SURFACE_CLASS} px-3 py-2 cursor-pointer`}
+                />
+            </div>
         );
     }
 
@@ -353,20 +377,43 @@ function DetailFieldControl({
 
     if (field.type === "multi_select") {
         const selected = Array.isArray(value) ? value.map(String) : [];
+        const available = field.options.filter((option) => !selected.includes(option.value));
+        const labelMap = new Map(field.options.map((option) => [option.value, option.label]));
         return (
-            <select
-                multiple
-                value={selected}
-                onChange={(event) => {
-                    const next = Array.from(event.target.selectedOptions).map((option) => option.value);
-                    onChange(next);
-                }}
-                className={`${DETAIL_INPUT_CLASS} min-h-24`}
-            >
-                {field.options.map((option) => (
-                    <option key={option.value} value={option.value}>{option.label}</option>
-                ))}
-            </select>
+            <div className="space-y-2">
+                {selected.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                        {selected.map((val) => (
+                            <span
+                                key={val}
+                                className="inline-flex items-center gap-1 rounded-full bg-[#022228]/[0.08] px-2.5 py-0.5 text-[11.5px] font-medium text-[#022228]"
+                            >
+                                {labelMap.get(val) ?? val}
+                                <button
+                                    type="button"
+                                    aria-label={`Remove ${labelMap.get(val) ?? val}`}
+                                    onClick={() => onChange(selected.filter((item) => item !== val))}
+                                    className="text-[#022228]/60 hover:text-[#022228] cursor-pointer"
+                                >
+                                    <X size={11} />
+                                </button>
+                            </span>
+                        ))}
+                    </div>
+                )}
+                <SearchableSelect
+                    value=""
+                    disabled={available.length === 0}
+                    placeholder={available.length === 0 ? "All options selected" : `Add ${field.label.toLowerCase()}…`}
+                    options={available.map((option) => ({ value: option.value, label: option.label }))}
+                    onChange={(nextVal) => {
+                        if (nextVal && !selected.includes(nextVal)) {
+                            onChange([...selected, nextVal]);
+                        }
+                    }}
+                    className={`${DETAIL_INPUT_CLASS} cursor-pointer`}
+                />
+            </div>
         );
     }
 

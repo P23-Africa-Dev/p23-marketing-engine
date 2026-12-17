@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Mail, Send, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { SettingsSectionCard } from "@/components/settings/settings-section-card";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import {
   errorMessage,
   Field,
@@ -179,15 +180,16 @@ export function TeamPanel() {
                 htmlFor="settings-invite-role"
                 info={{ what: "What the invited person can do.", how: "Admins manage settings, business rules and the team. Members use the workspace and can view settings, but not change them." }}
               >
-                <select
+                <SearchableSelect
                   id="settings-invite-role"
                   className={inputClass}
                   value={inviteRole}
-                  onChange={(event) => setInviteRole(event.target.value as "admin" | "member")}
-                >
-                  <option value="member">Member</option>
-                  <option value="admin">Admin</option>
-                </select>
+                  onChange={(val) => setInviteRole(val as "admin" | "member")}
+                  options={[
+                    { value: "member", label: "Member" },
+                    { value: "admin", label: "Admin" },
+                  ]}
+                />
               </Field>
               <SettingsButton type="submit" loading={invite.isPending}>
                 <Send size={14} />

@@ -45,6 +45,7 @@ import {
 } from "@/components/legacy/legacy-form";
 import { ConfirmActionModal, type ConfirmTone } from "@/components/legacy/confirm-action-modal";
 import { SlideOverDrawer } from "@/components/ui/slide-over-drawer";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
 import {
@@ -156,18 +157,19 @@ export default function LegacyEventsPage() {
               placeholder="Search title or venue…"
               label="Search events"
             />
-            <select
+            <SearchableSelect
               aria-label="Visibility"
               value={filters.visibility ?? ""}
-              onChange={(e) =>
-                setFilters((f) => ({ ...f, visibility: e.target.value as EventFilters["visibility"], page: 1 }))
+              onChange={(value) =>
+                setFilters((f) => ({ ...f, visibility: value as EventFilters["visibility"], page: 1 }))
               }
+              options={[
+                { value: "", label: "All types" },
+                { value: "public", label: "Public" },
+                { value: "private", label: "Private" },
+              ]}
               className={`${inputClass} sm:w-36`}
-            >
-              <option value="">All types</option>
-              <option value="public">Public</option>
-              <option value="private">Private</option>
-            </select>
+            />
           </div>
         </div>
 
@@ -813,28 +815,24 @@ function EventForm({
             </Field>
           ) : (
             <Field label="Visibility" required error={errors.visibility}>
-              <select
-                value={v.visibility}
-                onChange={(e) => set("visibility", e.target.value as EventFormValues["visibility"])}
+              <SearchableSelect
+                value={v.visibility ?? ""}
+                onChange={(value) => set("visibility", value as EventFormValues["visibility"])}
+                options={[
+                  { value: "public", label: "Public — joins via the event link" },
+                  { value: "private", label: "Private — unique access code per seat" },
+                ]}
                 className={inputClass}
-              >
-                <option value="public">Public — joins via the event link</option>
-                <option value="private">Private — unique access code per seat</option>
-              </select>
+              />
             </Field>
           )}
           <Field label="Show on" required error={errors.display}>
-            <select
+            <SearchableSelect
               value={v.display}
-              onChange={(e) => set("display", e.target.value as EventDisplay)}
+              onChange={(value) => set("display", value as EventDisplay)}
+              options={Object.entries(EVENT_DISPLAY_LABELS).map(([value, label]) => ({ value, label }))}
               className={inputClass}
-            >
-              {Object.entries(EVENT_DISPLAY_LABELS).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
+            />
           </Field>
           <Field
             label="Event link"

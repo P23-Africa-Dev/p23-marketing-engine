@@ -24,6 +24,7 @@ import {
   type SavedReportItem,
   type ScheduledReportItem,
 } from "@/lib/api/contracts/reports";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 
 const DATE_RANGES = [
   "Oct 1 – Oct 31",
@@ -970,18 +971,19 @@ export function ReportsView() {
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Category
                 </label>
-                <select
+                <SearchableSelect
                   value={newReportCategory}
-                  onChange={(e) =>
-                    setNewReportCategory(e.target.value as SavedReportCategory)
+                  onChange={(val) =>
+                    setNewReportCategory(val as SavedReportCategory)
                   }
+                  options={[
+                    { value: "REVENUE", label: "REVENUE" },
+                    { value: "PIPELINE", label: "PIPELINE" },
+                    { value: "CAMPAIGNS", label: "CAMPAIGNS" },
+                    { value: "PROGRAMMES", label: "PROGRAMMES" },
+                  ]}
                   className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs text-[#070b16] bg-white"
-                >
-                  <option value="REVENUE">REVENUE</option>
-                  <option value="PIPELINE">PIPELINE</option>
-                  <option value="CAMPAIGNS">CAMPAIGNS</option>
-                  <option value="PROGRAMMES">PROGRAMMES</option>
-                </select>
+                />
               </div>
 
               <div className="flex items-center justify-end gap-2 pt-2">

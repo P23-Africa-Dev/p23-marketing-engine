@@ -1,6 +1,7 @@
 "use client";
 
 import { Calendar } from "lucide-react";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { PERIOD_LABELS, type AnalyticsPeriod, type PeriodFilters } from "@/lib/api/legacy-modules";
 import { inputClass } from "./legacy-ui";
 
@@ -19,25 +20,20 @@ export function PeriodPicker({
     <div className="flex flex-wrap items-center gap-2">
       <div className="relative inline-flex items-center w-full sm:w-auto">
         <Calendar size={14} className="pointer-events-none absolute left-3.5 text-[#0d9488]" />
-        <select
+        <SearchableSelect
           aria-label="Period"
           value={period}
-          onChange={(e) => {
-            const next = e.target.value as AnalyticsPeriod;
+          onChange={(val) => {
+            const next = val as AnalyticsPeriod;
             onChange(
               next === "custom"
                 ? { period: next }
                 : { period: next, start_date: undefined, end_date: undefined },
             );
           }}
+          options={periods.map((p) => ({ value: p, label: PERIOD_LABELS[p] }))}
           className={`${inputClass} pl-9 sm:w-44`}
-        >
-          {periods.map((p) => (
-            <option key={p} value={p}>
-              {PERIOD_LABELS[p]}
-            </option>
-          ))}
-        </select>
+        />
       </div>
       {period === "custom" && (
         <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto">

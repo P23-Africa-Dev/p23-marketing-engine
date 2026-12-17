@@ -125,7 +125,8 @@ describe("ExecutiveDashboardView", () => {
 
   it("asks for the new period when the timeframe changes", async () => {
     await renderDashboard();
-    fireEvent.change(screen.getByLabelText("Dashboard timeframe"), { target: { value: "90d" } });
+    fireEvent.click(screen.getByLabelText("Dashboard timeframe"));
+    fireEvent.click(screen.getByRole("option", { name: "Last 90 days" }));
     await waitFor(() => expect(fetchMock.mock.calls.some(([u]) => String(u).includes("range=90d&revPeriod=30D"))).toBe(true));
 
     fireEvent.click(screen.getByTestId("rev-period-7D"));

@@ -15,6 +15,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { useLegacyAccess } from "./legacy-access";
 
 /** Who may open a section — same rules as the old dashboard. */
@@ -49,18 +50,14 @@ export function LegacySubNav() {
       <div className="legacy-width">
         <div className="legacy-select-wrap">
           <CurrentIcon size={15} className="text-[#2ae9c9] shrink-0" aria-hidden />
-          <select
+          <SearchableSelect
             aria-label="Legacy section"
-            className="legacy-select"
+            variant="enterprise"
+            className="legacy-select min-w-0"
             value={pathname}
-            onChange={(event) => router.push(event.target.value)}
-          >
-            {items.map((item) => (
-              <option key={item.href} value={item.href}>
-                {item.label}
-              </option>
-            ))}
-          </select>
+            onChange={(value) => router.push(value)}
+            options={items.map((item) => ({ value: item.href, label: item.label }))}
+          />
         </div>
 
         <div className="legacy-nav-dock">

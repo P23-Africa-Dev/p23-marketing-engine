@@ -30,6 +30,7 @@ import { SearchBox, SegmentedTabs, ghostButtonClass, useDebounced } from "@/comp
 import { ConfirmActionModal } from "@/components/legacy/confirm-action-modal";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import {
   useDeleteLegacyEbook,
   useLegacyEbooks,
@@ -176,20 +177,15 @@ export default function EbooksPage() {
               placeholder="Search name, email, company…"
               label="Search downloads"
             />
-            <select
+            <SearchableSelect
               aria-label="Status"
               value={filters.status ?? ""}
-              onChange={(e) =>
-                setFilters((f) => ({ ...f, status: e.target.value as EbookFilters["status"], page: 1 }))
+              onChange={(value) =>
+                setFilters((f) => ({ ...f, status: value as EbookFilters["status"], page: 1 }))
               }
+              options={statusOptions}
               className={`${inputClass} sm:w-40`}
-            >
-              {statusOptions.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
+            />
             <button
               type="button"
               onClick={() =>
