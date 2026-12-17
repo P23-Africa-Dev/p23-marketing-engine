@@ -582,7 +582,9 @@ export function CustomersView() {
 
   const customerInspector = selectedCustomer ? (
     <aside
-      className="rounded-[22px] border border-[#09232d]/[0.08] bg-white p-5 space-y-5 text-[#09232d] shadow-[var(--exec-light-card-shadow)]"
+      key={selectedCustomer.id}
+      aria-label="Customer details"
+      className="xl:absolute xl:inset-0 xl:overflow-y-auto xl:overscroll-contain rounded-[22px] border border-[#09232d]/[0.08] bg-white p-5 space-y-5 text-[#09232d] shadow-[var(--exec-light-card-shadow)]"
       data-testid="customer-inspector-card"
     >
       {/* Inspector Header */}
@@ -1136,11 +1138,11 @@ export function CustomersView() {
           </div>
         </div>
 
-        {/* Row 2: Master-Detail Workspace (White Directory Table Left + Sticky White Inspector Right) */}
+        {/* Row 2: Master-Detail Workspace (Directory and independently scrolling inspector) */}
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
           {/* LEFT: CUSTOMER DIRECTORY CARD (8 cols) */}
           <div
-            className="xl:col-span-8 rounded-[22px] border border-[#09232d]/[0.08] bg-white p-4 sm:p-5 text-[#09232d] shadow-[var(--exec-light-card-shadow)]"
+            className="min-w-0 xl:col-span-8 rounded-[22px] border border-[#09232d]/[0.08] bg-white p-4 sm:p-5 text-[#09232d] shadow-[var(--exec-light-card-shadow)]"
             data-testid="customers-table-card"
           >
             {/* Top Engine Filter Tabs & Search Toolbar */}
@@ -1311,11 +1313,17 @@ export function CustomersView() {
               </div>
             </div>
 
-            {/* Table */}
-            <div className="overflow-x-auto">
+            {/* Desktop viewport: 56px sticky header and eight 61px rows. */}
+            <div
+              key={JSON.stringify(listFilters)}
+              className="overflow-auto xl:h-[544px] xl:scroll-pt-14 xl:overscroll-contain"
+              role="region"
+              aria-label="Customer directory"
+              tabIndex={0}
+            >
               <table className="w-full min-w-[740px] border-collapse">
-                <thead>
-                  <tr className="border-b border-[#09232d]/10 text-left text-[10.5px] font-bold uppercase tracking-[0.07em] text-[#64748b]">
+                <thead className="xl:sticky xl:top-0 xl:z-10 bg-white">
+                  <tr className="xl:h-14 border-b border-[#09232d]/10 text-left text-[10.5px] font-bold uppercase tracking-[0.07em] text-[#64748b]">
                     <th className="py-3 pl-2 pr-2 w-8">
                       <button
                         type="button"
@@ -1361,7 +1369,7 @@ export function CustomersView() {
                           }
                         }}
                         data-testid={`customer-row-${cust.id}`}
-                        className={`group transition-colors cursor-pointer ${
+                        className={`group xl:h-[61px] transition-colors cursor-pointer ${
                           isSelected
                             ? "bg-[#ecfdf5]/75"
                             : "hover:bg-[#f4f7f8]"
@@ -1546,8 +1554,8 @@ export function CustomersView() {
             </div>
           </div>
 
-          {/* RIGHT: STICKY SELECTED CUSTOMER INSPECTOR CARD (4 cols) */}
-          <div className="hidden sm:block xl:col-span-4 xl:sticky xl:top-[92px]">
+          {/* RIGHT: SELECTED CUSTOMER INSPECTOR CARD (4 cols) */}
+          <div className="hidden sm:block xl:col-span-4 xl:relative xl:self-stretch xl:min-h-0">
             {customerInspector}
           </div>
 
