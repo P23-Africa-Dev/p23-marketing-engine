@@ -1,5 +1,6 @@
 "use client";
 
+import { SettingHint } from "@/components/settings/settings-ui";
 import { useState } from "react";
 import { Loader2, Settings2 } from "lucide-react";
 import { toast } from "sonner";
@@ -59,7 +60,10 @@ export function CrmSettingsPanel() {
           <div className="space-y-4">
             <div className="grid sm:grid-cols-2 gap-4">
               <div className="p-4 rounded-xl border border-gray-100">
-                <p className="text-[13px] font-bold text-dash-dark">Pipelines</p>
+                <p className="flex items-center gap-1.5 text-[13px] font-bold text-dash-dark">
+                  Pipelines
+                  <SettingHint id="crm-pipelines" label="Pipelines" info={{ what: "The sales processes leads move through, each with its own stages.", how: "Use one per engine or way of selling. A pipeline can name its engine, which decides where its deals count on the dashboard." }} />
+                </p>
                 <p className="text-[12px] text-gray-500 mt-1">
                   {pipelines.length} pipeline{pipelines.length === 1 ? "" : "s"} configured
                 </p>
@@ -76,7 +80,10 @@ export function CrmSettingsPanel() {
                 </button>
               </div>
               <div className="p-4 rounded-xl border border-gray-100">
-                <p className="text-[13px] font-bold text-dash-dark">Stage labels</p>
+                <p className="flex items-center gap-1.5 text-[13px] font-bold text-dash-dark">
+                  Stage labels
+                  <SettingHint id="crm-labels" label="Stage labels" info={{ what: "The status labels a lead can carry (for example New, Contacted, Won).", how: "A label marked Won or Lost closes the lead; the default label is given to new leads." }} />
+                </p>
                 <p className="text-[12px] text-gray-500 mt-1">
                   {labels.length} label{labels.length === 1 ? "" : "s"} configured
                 </p>
@@ -92,7 +99,10 @@ export function CrmSettingsPanel() {
             </div>
             <div className="flex items-center gap-4 rounded-xl border border-gray-100 p-4">
               <div className="min-w-0 flex-1">
-                <p className="text-[13px] font-bold text-dash-dark">Bulk import</p>
+                <p className="flex items-center gap-1.5 text-[13px] font-bold text-dash-dark">
+                  Bulk import
+                  <SettingHint id="crm-bulk-import" label="Bulk import" info={{ what: "Whether everyone (not only admins) can import leads from a spreadsheet.", how: "Imported leads are checked for duplicates. Turn off to keep imports with admins." }} />
+                </p>
                 <p className="mt-1 text-[12px] text-gray-500">
                   Let everyone in your organisation import leads from a file. Export is not affected.
                 </p>

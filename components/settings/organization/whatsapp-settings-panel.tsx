@@ -1,5 +1,6 @@
 "use client";
 
+import { SettingHint } from "@/components/settings/settings-ui";
 import { useState } from "react";
 import { AlertTriangle, ChevronDown, Loader2, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
@@ -165,7 +166,10 @@ export function WhatsAppSettingsPanel() {
         {/* Main switch */}
         <div className="flex items-center gap-4 rounded-xl border border-gray-100 p-4">
           <div className="min-w-0 flex-1">
-            <p className="font-bold text-dash-dark">Message new website enquiries on WhatsApp</p>
+            <p className="flex items-center gap-1.5 font-bold text-dash-dark">
+              Message new website enquiries on WhatsApp
+              <SettingHint id="whatsapp-greeting" label="WhatsApp welcome" info={{ what: "Sends new website leads who gave a phone number a short WhatsApp welcome from P23's number.", how: "Daily cap, cooldown and lead age are under Business rules → Outreach limits." }} />
+            </p>
             <p className="mt-1 text-[12px] text-gray-500">
               When someone fills in a form on the website, they get a short WhatsApp message inviting them to reply.
             </p>
@@ -187,7 +191,10 @@ export function WhatsAppSettingsPanel() {
         {settings.configured && (
           <div className="rounded-xl border border-gray-100 p-4">
             <div className="flex items-center justify-between gap-3">
-              <p className="font-bold text-dash-dark">Message</p>
+              <p className="flex items-center gap-1.5 font-bold text-dash-dark">
+                Message
+                <SettingHint id="whatsapp-template" label="Welcome template" info={{ what: "The Meta-approved template used for the welcome.", how: "WhatsApp only allows approved templates to start a conversation; edits need Meta's approval again." }} />
+              </p>
               {settings.can_manage && (
                 <button
                   type="button"
@@ -332,7 +339,10 @@ export function WhatsAppSettingsPanel() {
             {showMore && (
               <div className="space-y-4 border-t border-gray-100 px-4 py-3">
                 <div>
-                  <p className="text-[12px] font-semibold text-dash-dark">Send the welcome for</p>
+                  <p className="flex items-center gap-1.5 text-[12px] font-semibold text-dash-dark">
+                    Send the welcome for
+                    <SettingHint id="whatsapp-sources" label="Welcome sources" info={{ what: "Which kinds of website lead get the welcome.", how: "Untick a form (for example downloads) to greet only people who asked to talk." }} />
+                  </p>
                   <div className="mt-2 flex flex-col gap-1.5">
                     {settings.sources.map((source) => {
                       const on = settings.greeting_sources.includes(source.key);
@@ -358,7 +368,10 @@ export function WhatsAppSettingsPanel() {
                   </div>
                 </div>
                 <div className="flex items-center gap-4">
-                  <p className="flex-1 text-[12px] text-gray-700">Email the assigned rep when a lead replies on WhatsApp</p>
+                  <p className="flex flex-1 items-center gap-1.5 text-[12px] text-gray-700">
+                    Email the assigned rep when a lead replies on WhatsApp
+                    <SettingHint id="whatsapp-notify" label="Reply alerts" info={{ what: "Emails the lead's rep when the lead replies on WhatsApp.", how: "Further replies in the same chat don't alert again during the quiet period (Business rules → Outreach limits)." }} />
+                  </p>
                   <Switch
                     label="Email the assigned rep when a lead replies"
                     checked={settings.notify_rep_on_reply}

@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { fetchSalesEngineAccount, getAccountToken, SalesEngineAuthError } from "@/lib/api/sales-engine-native-auth";
 import { cn } from "@/lib/utils/sample";
+import { InfoHint } from "@/components/dashboard/executive/widgets/info-hint";
 
 /** Shared pieces for the account and workspace panels on the settings page. */
 
@@ -37,24 +38,36 @@ export function errorMessage(error: unknown, fallback: string) {
 export const inputClass =
   "w-full h-10 rounded-xl border border-gray-200 bg-white px-3.5 text-[13px] text-dash-dark outline-none transition-colors placeholder:text-gray-400 focus:border-dash-dark/40 focus:ring-2 focus:ring-dash-dark/5 disabled:bg-gray-50 disabled:text-gray-500";
 
+export type SettingInfo = { what: string; how?: string };
+
+/** The faint ⓘ used across Settings: what a setting is for and what changing it does. */
+export function SettingHint({ id, label, info, className }: { id: string; label: string; info: SettingInfo; className?: string }) {
+  return <InfoHint id={id} label={`About ${label}`} definition={info} className={cn("text-gray-500", className)} />;
+}
+
 export function Field({
   label,
   hint,
+  info,
   error,
   htmlFor,
   children,
 }: {
   label: string;
   hint?: ReactNode;
+  info?: SettingInfo;
   error?: string;
   htmlFor?: string;
   children: ReactNode;
 }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={htmlFor} className="text-[12px] font-semibold text-gray-700">
-        {label}
-      </label>
+      <div className="flex items-center gap-1.5">
+        <label htmlFor={htmlFor} className="text-[12px] font-semibold text-gray-700">
+          {label}
+        </label>
+        {info && <SettingHint id={htmlFor ?? label} label={label} info={info} />}
+      </div>
       {children}
       {error ? (
         <p className="text-[11px] text-red-500">{error}</p>

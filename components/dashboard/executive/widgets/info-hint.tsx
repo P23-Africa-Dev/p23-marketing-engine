@@ -3,13 +3,17 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Info } from "lucide-react";
-import { useMetricDefinition, type MetricKey } from "@/lib/dashboard/metric-definitions";
+import { useMetricDefinition, type MetricDefinition, type MetricKey } from "@/lib/dashboard/metric-definitions";
 
 const WIDTH = 240;
 const GAP = 6;
 
 type InfoHintProps = {
-  metric: MetricKey;
+  /** A dashboard/analytics figure; its text comes from MetricDefinitionsContext. */
+  metric?: MetricKey;
+  /** Or the text itself (settings fields). `id` names the test ids. */
+  definition?: Partial<MetricDefinition> & { what: string };
+  id?: string;
   /** Accessible name, e.g. "About total revenue". */
   label: string;
   className?: string;
@@ -21,8 +25,10 @@ type InfoHintProps = {
  * opens by itself and the layout never shifts (the note floats in a portal,
  * so it is never clipped by its card).
  */
-export function InfoHint({ metric, label, className = "" }: InfoHintProps) {
-  const definition = useMetricDefinition(metric);
+export function InfoHint({ metric, definition: given, id, label, className = "" }: InfoHintProps) {
+  const fromContext = useMetricDefinition((metric ?? "") as MetricKey);
+  const definition = given ?? fromContext;
+  const testKey = metric ?? id ?? "hint";
   const [open, setOpen] = useState(false);
   const [position, setPosition] = useState<{ top: number; left: number } | null>(null);
   const anchorRef = useRef<HTMLSpanElement>(null);
@@ -73,7 +79,7 @@ export function InfoHint({ metric, label, className = "" }: InfoHintProps) {
         tabIndex={0}
         aria-label={label}
         aria-describedby={open ? tipId : undefined}
-        data-testid={`info-hint-${metric}`}
+        data-testid={`info-hint-${testKey}`}
         onMouseEnter={() => setOpen(true)}
         onMouseLeave={() => setOpen(false)}
         onFocus={() => setOpen(true)}
@@ -101,12 +107,12 @@ export function InfoHint({ metric, label, className = "" }: InfoHintProps) {
             ref={tipRef}
             id={tipId}
             role="tooltip"
-            data-testid={`info-hint-tip-${metric}`}
+            data-testid={`info-hint-tip-${testKey}`}
             className="pointer-events-none fixed z-[120] rounded-xl border border-white/15 bg-[#04141a]/95 px-3 py-2.5 text-left text-[12px] leading-[1.5] text-white/85 shadow-xl backdrop-blur-sm transition-opacity duration-100"
             style={{ width: WIDTH, top: position?.top ?? -9999, left: position?.left ?? -9999, opacity: position ? 1 : 0 }}
           >
             <p className="font-semibold text-white">{definition.what}</p>
-            <p className="mt-1">{definition.how}</p>
+            {definition.how && <p className="mt-1">{definition.how}</p>}
             {definition.note && <p className="mt-1 text-white/55">{definition.note}</p>}
           </div>,
           document.body,

@@ -2,16 +2,20 @@
 
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils/sample";
+import { InfoHint } from "@/components/dashboard/executive/widgets/info-hint";
 
 export function SettingsSectionCard({
   title,
   description,
   scope,
+  info,
   children,
   className,
 }: {
   title: string;
   description?: string;
+  /** ⓘ beside the title: what this section is for. */
+  info?: { what: string; how?: string };
   scope?: "personal" | "organization" | "billing";
   children: ReactNode;
   className?: string;
@@ -37,6 +41,7 @@ export function SettingsSectionCard({
           <h2 className="text-sm font-semibold text-gray-800 tracking-wide uppercase">
             {title}
           </h2>
+          {info && <InfoHint id={`section-${title}`} label={`About ${title}`} definition={info} className="text-gray-500" />}
           {scopeLabel && (
             <span className="text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full bg-gray-100 text-gray-500">
               {scopeLabel}

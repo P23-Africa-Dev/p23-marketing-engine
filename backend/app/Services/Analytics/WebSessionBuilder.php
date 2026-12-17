@@ -189,6 +189,7 @@ class WebSessionBuilder
 
         return $userAgent === ''
             || ! str_starts_with($userAgent, 'Mozilla/')
-            || (bool) preg_match((string) config('analytics.bot_pattern'), $userAgent);
+            || (bool) preg_match((string) config('analytics.bot_pattern'), $userAgent)
+            || collect((array) config('analytics.extra_bot_keywords'))->contains(fn ($word) => $word !== '' && str_contains(strtolower($userAgent), strtolower((string) $word)));
     }
 }

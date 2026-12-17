@@ -58,10 +58,12 @@ use App\Services\Registry\FranceRegistry;
 use App\Services\Reporting\LeadMilestones;
 use App\Services\Research\ResearchOrchestrator;
 use App\Services\Scoring\ScoringService;
+use App\Support\Settings\BusinessSettings;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
@@ -169,6 +171,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Settings → Business rules override their config defaults; queue
+        // workers pick up a save before their next job.
+        BusinessSettings::boot();
+        Queue::before(fn () => BusinessSettings::refresh());
+
         $this->trackLeadEngagement();
         $this->expireDashboardOnChange();
 

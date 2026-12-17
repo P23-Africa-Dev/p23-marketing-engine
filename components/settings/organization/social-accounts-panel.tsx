@@ -180,7 +180,12 @@ export function SocialAccountsPanel() {
   const { data, isLoading, error } = useSocialAccounts();
 
   return (
-    <SettingsSectionCard title="Connected social accounts" description={DESCRIPTION} scope="organization">
+    <SettingsSectionCard
+      title="Connected social accounts"
+      description={DESCRIPTION}
+      scope="organization"
+      info={{ what: "P23's own social accounts, connected read-only so Analytics shows their views, engagement, followers and posts.", how: "History fetched, nightly re-fetch and posts kept are under Business rules → Traffic sources. Setup steps: docs/social-accounts-setup.md." }}
+    >
       {isLoading ? (
         <div className="flex items-center gap-2 text-sm text-gray-500">
           <Loader2 className="h-4 w-4 animate-spin" /> Loading…

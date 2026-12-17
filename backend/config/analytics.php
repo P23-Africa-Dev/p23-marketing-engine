@@ -27,6 +27,9 @@ return [
     'bot_pattern' => '/curl|wget|python|httpclient|http-client|go-http|java\/|okhttp|axios|node-fetch|undici|libwww|scrapy|headless|phantomjs|puppeteer|playwright|selenium|bot\b|bot\/|crawl|spider|slurp|monitor|uptime|pingdom|lighthouse|preview|facebookexternalhit|semrush|ahrefs|guzzle|postman|insomnia/i',
 
     // The site's own hosts: a referrer from these is navigation inside the site, not a source.
+    // Extra words that mark a browser as a bot (Settings → Website analytics), on top of bot_pattern.
+    'extra_bot_keywords' => [],
+
     'own_hosts' => ['p23africa.com', 'www.p23africa.com', 'marketing.p23africa.com', 'localhost', '127.0.0.1'],
 
     // Traffic source classes, in donut order, with their colours.

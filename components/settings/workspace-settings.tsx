@@ -1,7 +1,28 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
-import { Building2, KeyRound, Kanban, Mail, MessageCircle, Share2, User, Users, type LucideIcon } from "lucide-react";
+import {
+  Building2,
+  Flame,
+  Globe,
+  HeartPulse,
+  Inbox,
+  KeyRound,
+  Kanban,
+  Layers,
+  LayoutGrid,
+  Mail,
+  MessageCircle,
+  Send,
+  Share2,
+  Signpost,
+  TrendingUp,
+  User,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
+import { RuleSettingsPanel } from "@/components/settings/rules/rule-settings-panel";
+import { ModuleLinksPanel } from "@/components/settings/rules/module-links-panel";
 import { CrmSettingsPanel } from "@/components/settings/organization/crm-settings-panel";
 import { OrganizationPanel } from "@/components/settings/organization/organization-panel";
 import { TeamPanel } from "@/components/settings/organization/team-panel";
@@ -15,9 +36,24 @@ import { useSettingsAccess } from "@/hooks/use-settings-access";
 import { pickActiveSection } from "@/components/settings/active-section";
 import { cn } from "@/lib/utils/sample";
 
-export type WorkspaceSettingsFocus = "email-accounts" | "crm" | "whatsapp" | "social-accounts";
+/** Business-rule groups (backend SettingsRegistry ids) and their nav entries. */
+const RULE_SECTIONS = [
+  { id: "rules-hot-leads", group: "hot_leads", label: "Hot leads & scoring", icon: Flame },
+  { id: "rules-intake", group: "intake", label: "Lead intake & routing", icon: Inbox },
+  { id: "rules-customer-health", group: "customer_health", label: "Customer health", icon: HeartPulse },
+  { id: "rules-engines", group: "engines", label: "Engines & pricing", icon: Layers },
+  { id: "rules-attribution", group: "attribution", label: "Lead sources", icon: Signpost },
+  { id: "rules-dashboard", group: "dashboard", label: "Dashboard & forecast", icon: TrendingUp },
+  { id: "rules-website-analytics", group: "website_analytics", label: "Website analytics", icon: Globe },
+  { id: "rules-traffic-sources", group: "traffic_sources", label: "Traffic sources", icon: Share2 },
+  { id: "rules-outreach-limits", group: "outreach_limits", label: "Outreach limits", icon: Send },
+] as const;
 
-type SectionId = "profile" | "password" | "email-accounts" | "organisation" | "team" | "crm" | "whatsapp" | "social-accounts";
+type RuleSectionId = (typeof RULE_SECTIONS)[number]["id"];
+
+export type WorkspaceSettingsFocus = "email-accounts" | "crm" | "whatsapp" | "social-accounts" | RuleSectionId | "module-setup";
+
+type SectionId = "profile" | "password" | "email-accounts" | "organisation" | "team" | "crm" | "whatsapp" | "social-accounts" | RuleSectionId | "module-setup";
 
 type SectionDef = { id: SectionId; label: string; icon: LucideIcon; Panel: ComponentType };
 
@@ -51,6 +87,19 @@ const GROUPS: GroupDef[] = [
       { id: "crm", label: "CRM", icon: Kanban, Panel: CrmSettingsPanel },
       { id: "whatsapp", label: "WhatsApp", icon: MessageCircle, Panel: WhatsAppSettingsPanel },
       { id: "social-accounts", label: "Social accounts", icon: Share2, Panel: SocialAccountsPanel },
+    ],
+  },
+  {
+    id: "rules",
+    title: "Business rules",
+    description: "How P23 scores, routes and counts leads, customers and traffic. Point at ⓘ to see what a rule does. Only admins can change them.",
+    sections: [
+      ...RULE_SECTIONS.map(({ id, group, label, icon }) => {
+        const Panel = () => <RuleSettingsPanel groupId={group} />;
+        Panel.displayName = `RuleSettings(${group})`;
+        return { id, label, icon, Panel } as SectionDef;
+      }),
+      { id: "module-setup", label: "Module setup", icon: LayoutGrid, Panel: ModuleLinksPanel },
     ],
   },
 ];

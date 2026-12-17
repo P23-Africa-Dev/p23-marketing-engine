@@ -71,6 +71,7 @@ export function OrganizationPanel() {
               <Field
                 label="Organisation name"
                 htmlFor="settings-org-name"
+                info={{ what: "Your workspace's name.", how: "Shown to your team, in invitations and in email signatures that use it. Changing it doesn't affect data." }}
                 hint={canManage ? undefined : "Only owners and admins can rename the organisation."}
               >
                 <input

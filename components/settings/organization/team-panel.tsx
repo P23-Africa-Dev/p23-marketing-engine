@@ -174,7 +174,11 @@ export function TeamPanel() {
                   onChange={(event) => setInviteEmail(event.target.value)}
                 />
               </Field>
-              <Field label="Role" htmlFor="settings-invite-role">
+              <Field
+                label="Role"
+                htmlFor="settings-invite-role"
+                info={{ what: "What the invited person can do.", how: "Admins manage settings, business rules and the team. Members use the workspace and can view settings, but not change them." }}
+              >
                 <select
                   id="settings-invite-role"
                   className={inputClass}

@@ -4377,7 +4377,9 @@ function SocialListeningTab({
   const [activeSignalId, setActiveSignalId] = useState<number | null>(null);
   const [selectedSignalIds, setSelectedSignalIds] = useState<number[]>([]);
   const [isBulkSyncing, setIsBulkSyncing] = useState(false);
-  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  // Settings → Business rules links here with ?settings=listening.
+  const listeningParams = useSearchParams();
+  const [isSettingsOpen, setIsSettingsOpen] = useState(listeningParams.get("settings") === "listening");
   const [pollEnrichment, setPollEnrichment] = useState(false);
   const queryClient = useQueryClient();
   const perPage = 50;
@@ -4891,9 +4893,9 @@ function SocialListeningTab({
 
 export function SalesEngineView({ activeTab = "smart-lead" }: { activeTab?: SalesEngineTab }) {
   const [chatExpanded, setChatExpanded] = useState(false);
-  const [isIcpModalOpen, setIsIcpModalOpen] = useState(false);
-  const [tightenProfileId, setTightenProfileId] = useState<string | null>(null);
   const searchParams = useSearchParams();
+  const [isIcpModalOpen, setIsIcpModalOpen] = useState(searchParams.get("settings") === "icp");
+  const [tightenProfileId, setTightenProfileId] = useState<string | null>(null);
   const [isOutreachSettingsOpen, setIsOutreachSettingsOpen] = useState(searchParams.get("settings") === "outreach");
   const [icpSetupDismissed, setIcpSetupDismissed] = useState(false);
   const { data: activeProfile } = useActiveIcpProfile();

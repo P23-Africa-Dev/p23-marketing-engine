@@ -511,7 +511,7 @@ class CrmLeadService
 
         // Same rule the board uses to show the Hot badge.
         if (filter_var($filters['hot'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
-            $query->where(fn (Builder $q) => $q->where('is_hot', true)->orWhere('score', '>=', 80));
+            $query->where(fn (Builder $q) => $q->where('is_hot', true)->orWhere('score', '>=', self::hotScore()));
         }
 
         // When the lead really arrived (website submission/booking date), not when it was imported.
@@ -1060,10 +1060,16 @@ class CrmLeadService
     // Hot leads
     // ---------------------------------------------------------------------
 
+    /** Fit score that flags a lead hot (Settings → Hot leads & scoring). */
+    public static function hotScore(): int
+    {
+        return (int) config('reporting.hot_leads.flag_score', 80);
+    }
+
     /** A strong fit score marks a lead hot as soon as it lands. */
     private function applyHotScore(CrmLead $lead): void
     {
-        if (! $lead->is_hot && $lead->score !== null && $lead->score >= 80) {
+        if (! $lead->is_hot && $lead->score !== null && $lead->score >= self::hotScore()) {
             $lead->is_hot = true;
             $lead->hot_trigger_reason = 'High fit score ('.(int) round($lead->score).')';
             $lead->hot_triggered_at = now();
@@ -1236,7 +1242,7 @@ class CrmLeadService
                 'discovery_lead_id' => $discovery->id,
                 'social_signal_id' => $signalId,
                 'status' => $this->defaultLabelSlug(),
-                'priority' => ($discovery->score ?? 0) >= 80 ? 'high' : 'medium',
+                'priority' => ($discovery->score ?? 0) >= self::hotScore() ? 'high' : 'medium',
                 'score' => $discovery->score,
                 'created_by_user_id' => $user->id,
                 'assigned_to_user_id' => $user->id,

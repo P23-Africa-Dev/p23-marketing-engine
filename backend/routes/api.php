@@ -18,6 +18,7 @@ use App\Http\Controllers\Api\OrganizationController;
 use App\Http\Controllers\Api\PasswordResetController;
 use App\Http\Controllers\Api\TeamController;
 use App\Http\Controllers\Api\V1\AnalyticsController as WebAnalyticsController;
+use App\Http\Controllers\Api\V1\BusinessRuleSettingsController;
 use App\Http\Controllers\Api\V1\ChatController;
 use App\Http\Controllers\Api\V1\CompanyController;
 use App\Http\Controllers\Api\V1\CountryController;
@@ -370,6 +371,16 @@ Route::middleware(['auth:sanctum', 'active', 'role:admin|supervisor|staff', 'org
     });
 
     // Settings → Connected social accounts (P23's own pages and channels); admins only.
+    // Settings → Business rules: read by everyone, changed by admins.
+    Route::prefix('settings/rules')->name('settings.rules.')->controller(BusinessRuleSettingsController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/changes', 'changes')->name('changes');
+        Route::middleware(['role:admin', 'throttle:30,1'])->group(function () {
+            Route::put('/{group}', 'update')->name('update');
+            Route::post('/{group}/reset', 'reset')->name('reset');
+        });
+    });
+
     Route::prefix('social-accounts')->name('social-accounts.')->middleware('role:admin')->controller(SocialAccountController::class)->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('/oauth/{provider}/authorize', 'authorize')->whereIn('provider', ['meta', 'google', 'linkedin', 'x', 'tiktok'])->middleware('throttle:api')->name('oauth.authorize');

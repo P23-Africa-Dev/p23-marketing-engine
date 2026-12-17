@@ -47,6 +47,8 @@ return [
     'hot_leads' => [
         // Up to this many are sent; the card scrolls, and "See all" lists the same set.
         'limit' => 50,
+        // A fit score (Smart Leads / Social Listening) from this flags the lead hot.
+        'flag_score' => 80,
         'min_score' => 40,
         'temperatures' => ['Hot' => 80, 'Warm' => 60, 'Moderate' => 40],
         'intent_points' => [
