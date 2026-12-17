@@ -20,6 +20,7 @@ import { RevenueFlowCard } from "@/components/dashboard/executive/widgets/revenu
 import { SourceSplitDonutCard } from "@/components/dashboard/executive/widgets/source-split-donut-card";
 import { RecentActivityStrip } from "@/components/dashboard/executive/widgets/recent-activity-strip";
 import { ExecutiveRightRail } from "@/components/dashboard/executive/widgets/executive-right-rail";
+import { ExecutiveDashboardSkeleton } from "@/components/dashboard/executive/executive-dashboard-skeleton";
 
 const RANGE_OPTIONS: { value: DashboardTimeRange; label: string }[] = [
   { value: "7d", label: "Last 7 days" },
@@ -151,19 +152,7 @@ export function ExecutiveDashboardView() {
 
         {/* Primary 3-Column Wireframe Bento Grid */}
         {isLoading && !data ? (
-          <div className="grid grid-cols-1 xl:grid-cols-[minmax(285px,0.78fr)_minmax(0,1.22fr)_minmax(345px,1fr)] gap-5 animate-pulse">
-            <div className="flex flex-col gap-5">
-              <div className="h-[168px] rounded-[22px] bg-white/10" />
-              <div className="h-[460px] rounded-[22px] bg-[#09232d]/15" />
-            </div>
-            <div className="flex flex-col gap-4">
-              <div className="h-[232px] rounded-[22px] bg-[#2ae9c9]/25" />
-              <div className="h-[68px] rounded-[14px] bg-[#09232d]/15" />
-              <div className="h-[56px] rounded-[14px] bg-[#09232d]/15" />
-              <div className="h-[268px] rounded-[22px] bg-[#09232d]/15" />
-            </div>
-            <div className="h-[648px] rounded-[22px] bg-white/90 shadow-md" />
-          </div>
+          <ExecutiveDashboardSkeleton />
         ) : data ? (
           <MetricDefinitionsContext.Provider value={data.definitions ?? {}}>
             <div className="grid grid-cols-1 xl:grid-cols-[minmax(285px,0.78fr)_minmax(0,1.22fr)_minmax(345px,1fr)] gap-5 items-stretch">
