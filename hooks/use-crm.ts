@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useState } from "react";
 import { getAuthTokenFromDocument } from "@/lib/auth/session";
 import { hasActiveApiSession } from "@/lib/auth/support-session";
@@ -15,7 +15,7 @@ import {
     deleteLead,
     downloadCrmLeadsExport,
     getAgentUploadsOverview,
-    getCrmLeadsAnalytics,
+    getCrmLeadsAnalytics, getCrmLeadsTrend, type CrmLeadsTrend, type CrmLeadsTrendParams,
     getCrmLeadsBoard,
     getCrmPreferences,
     getLead,
@@ -461,6 +461,26 @@ export function useCrmLeadsBoard(
         enabled: hasActiveApiSession(token) && !!params.company_id,
         staleTime: 1000 * 60,
         placeholderData: (previousData) => previousData,
+    });
+}
+
+export function useCrmLeadsTrend(
+    params: CrmLeadsTrendParams,
+    basePath: ApiRoleBasePath = "/admin",
+    enabled = true,
+) {
+    const token = typeof window !== "undefined" ? getAuthTokenFromDocument() : "";
+
+    return useQuery({
+        queryKey: ["crm", "leads-trend", basePath, params] as const,
+        queryFn: async (): Promise<CrmLeadsTrend> => {
+            const res = await getCrmLeadsTrend(params, token, basePath);
+            return res.data;
+        },
+        enabled: enabled && hasActiveApiSession(token) && !!params.company_id,
+        staleTime: 1000 * 60,
+        // Keep the line on screen while the next period loads.
+        placeholderData: keepPreviousData,
     });
 }
 

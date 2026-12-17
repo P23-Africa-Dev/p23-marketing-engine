@@ -67,7 +67,7 @@ function LeadsChartSkeleton() {
   );
 }
 
-function AgentUploadsCardSkeleton() {
+export function TeamCardSkeleton() {
   return (
     <div className="se-stat-card bg-white rounded-[20px] p-6 shadow-[0px_4px_4px_0px_#0000004D,0px_8px_12px_6px_#00000026] border border-gray-100 flex items-center gap-5 min-w-0 sm:min-w-70 animate-pulse">
       {/* Avatar ring */}
@@ -91,7 +91,7 @@ function SummaryCardsSkeleton() {
     <div className="flex flex-col lg:flex-row gap-4 items-stretch">
       <TotalLeadsCardSkeleton />
       <LeadsChartSkeleton />
-      <AgentUploadsCardSkeleton />
+      <TeamCardSkeleton />
     </div>
   );
 }
@@ -179,6 +179,9 @@ export function CRMPageSkeleton() {
     <div className="se-workspace min-h-screen bg-[#F4F7F9] p-4 md:p-6 lg:p-8">
       <div className="max-w-350 mx-auto flex flex-col gap-5">
         <TopBarSkeleton />
+        <div className="flex gap-2 flex-wrap">{[128, 90, 80, 136, 76].map(width =>
+          <div key={width} style={{width}} className="h-9 rounded-full bg-white/15 animate-pulse" />
+        )}</div>
         <SummaryCardsSkeleton />
         <LeadBoardSkeleton />
       </div>

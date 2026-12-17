@@ -194,11 +194,13 @@ const CURRENCIES = [
 export function AddLeadModal({
   onClose,
   apiBasePath = "/admin",
+  defaultPipelineId,
   defaultStatus = "new",
   lead,
 }: {
   onClose: () => void;
   apiBasePath?: ApiRoleBasePath;
+  defaultPipelineId?: number | null;
   defaultStatus?: ApiLeadStatus;
   lead?: LeadApiItem;
 }) {
@@ -249,7 +251,7 @@ export function AddLeadModal({
 
   const initialPipelineId = lead?.pipeline_id != null
     ? String(lead.pipeline_id)
-    : resolvedCreatePipelineId != null
+    : defaultPipelineId != null ? String(defaultPipelineId) : resolvedCreatePipelineId != null
       ? String(resolvedCreatePipelineId)
       : "";
   const [pipelineId, setPipelineId] = useState("");

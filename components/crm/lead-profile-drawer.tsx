@@ -26,7 +26,7 @@ import { ActivityTimeline } from "@/components/crm/activities/activity-timeline"
 import { useAuthStore } from "@/store/auth";
 import { useCrmUiStore } from "@/store/crm-ui";
 import { getActiveCompanyContext } from "@/lib/company-context";
-import { useCrmAssignees, useLead, useLeadFields, useUpdateLead } from "@/hooks/use-crm";
+import { useCrmLabels, useCrmAssignees, useLead, useLeadFields, useUpdateLead } from "@/hooks/use-crm";
 import { LeadCustomFieldsEditor } from "@/components/crm/lead-custom-fields-editor";
 import { LeadFieldDialog } from "@/components/crm/lead-field-dialog";
 import { formValuesFromLead, serializeCustomFields, validateCustomFieldValues, visibleLeadFieldsForDetail } from "@/lib/crm/custom-fields";
@@ -36,11 +36,8 @@ import { useCrmUrlFilters } from "@/hooks/use-crm-url-filters";
 import { useCrmPermissions } from "@/hooks/use-crm-permissions";
 import {
   CRM_LEAD_SOURCES,
-  CRM_LEAD_STAGES,
   getSourceLabel,
   normalizeLeadSource,
-  normalizeLeadStage,
-  type CrmLeadStage,
 } from "@/lib/crm/stages";
 
 function computeDaysInStage(stageEnteredAt?: string | null, createdAt?: string | null): number {
@@ -75,6 +72,7 @@ export function LeadProfileDrawer() {
     refetch: refetchTimeline,
   } = useLeadTimeline(leadId);
 
+  const { data: stages = [] } = useCrmLabels(leadId ? companyId ?? 1 : undefined);
   const { data: assignees = [] } = useCrmAssignees(companyId ?? undefined, "/admin");
   const updateLead = useUpdateLead(undefined, "/admin");
   const { data: leadFields = [] } = useLeadFields(companyId ?? undefined, "/admin");
@@ -181,9 +179,9 @@ export function LeadProfileDrawer() {
     }
   }
 
-  async function handleStageChange(nextStage: CrmLeadStage) {
+  async function handleStageChange(nextStage: string) {
     if (!lead) return;
-    const current = normalizeLeadStage(lead.status);
+    const current = lead.status;
     if (current === nextStage) return;
     try {
       await updateLead.mutateAsync({
@@ -194,7 +192,7 @@ export function LeadProfileDrawer() {
         },
       });
       toast.success(
-        `Stage updated to ${CRM_LEAD_STAGES.find((s) => s.id === nextStage)?.label ?? nextStage}`,
+        `Stage updated to ${stages.find((s) => s.slug === nextStage)?.name ?? nextStage}`,
       );
     } catch {
       toast.error("Stage transition failed");
@@ -235,8 +233,8 @@ export function LeadProfileDrawer() {
     }
   }
 
-  const currentStage = normalizeLeadStage(lead?.status);
-  const currentStageIdx = CRM_LEAD_STAGES.findIndex((s) => s.id === currentStage);
+  const currentStage = lead?.status;
+  const currentStageIdx = stages.findIndex((s) => s.slug === currentStage);
   const daysInStage = computeDaysInStage(lead?.stage_entered_at, lead?.created_at);
 
   return (
@@ -327,14 +325,14 @@ export function LeadProfileDrawer() {
           {/* Stage Stepper + Owner Bar */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 bg-gray-50/70 px-6 py-3 shrink-0">
             <div className="flex flex-wrap items-center gap-1.5">
-              {CRM_LEAD_STAGES.map((stage, idx) => {
-                const isCurrent = stage.id === currentStage;
+              {stages.map((stage, idx) => {
+                const isCurrent = stage.slug === currentStage;
                 const isPast = idx < currentStageIdx && currentStage !== "lost";
                 return (
                   <button
                     key={stage.id}
                     type="button"
-                    onClick={() => void handleStageChange(stage.id)}
+                    onClick={() => void handleStageChange(stage.slug)}
                     className={`rounded-full px-3 py-1 text-[11px] font-semibold transition-all cursor-pointer ${
                       isCurrent
                         ? "text-white shadow-xs"
@@ -344,7 +342,7 @@ export function LeadProfileDrawer() {
                     }`}
                     style={isCurrent ? { backgroundColor: stage.color } : undefined}
                   >
-                    {stage.shortLabel}
+                    {stage.name}
                   </button>
                 );
               })}

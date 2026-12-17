@@ -215,6 +215,16 @@ class CrmController extends Controller
         return $this->ok($this->crm->leadsAnalytics($request->user(), $this->listFilters($request)));
     }
 
+    public function trend(Request $request): JsonResponse
+    {
+        $range = $request->validate([
+            'period' => ['sometimes', 'in:week,month'],
+            'date' => ['sometimes', 'date_format:Y-m-d'],
+        ]);
+
+        return $this->ok($this->crm->leadsTrend($request->user(), $this->listFilters($request), $range['period'] ?? 'week', $range['date'] ?? null));
+    }
+
     public function uploads(Request $request): JsonResponse
     {
         return $this->ok($this->crm->agentUploadsOverview($request->user()));

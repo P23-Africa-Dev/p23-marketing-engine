@@ -1742,8 +1742,14 @@ class CrmLeadService
     public function board(User $user, array $filters, int $perStage): array
     {
         $this->ensureDefaults();
-        $filters = Arr::except($filters, ['status', 'uncategorized', 'page', 'per_page']);
+        $filters = Arr::except($filters, ['uncategorized', 'page', 'per_page']);
         $labels = $this->labels()->orderBy('sort_order')->get();
+
+        if (filled($filters['status'] ?? null) && $filters['status'] !== 'all') {
+            $labels = $labels->where('slug', $filters['status'])->values();
+        } else {
+            unset($filters['status']);
+        }
 
         $totals = $this->filter($user, $filters)->reorder()->toBase()
             ->selectRaw('status, budget_currency, COUNT(*) as aggregate, SUM(budget_amount) as budget')
@@ -1830,7 +1836,17 @@ class CrmLeadService
             }
         }
 
+        $team = $query()->whereNotNull('created_by_user_id')->toBase();
+        $top = (clone $team)->select('created_by_user_id')->selectRaw('COUNT(*) as total')
+            ->groupBy('created_by_user_id')->orderByDesc('total')->orderBy('created_by_user_id')->first();
+        $creator = $top ? User::query()->find($top->created_by_user_id) : null;
+
         return [
+            'team_total' => $team->count(),
+            'top_creator' => $creator ? [
+                'id' => $creator->id, 'name' => $creator->name,
+                'avatar_url' => $creator->avatarUrl(), 'total' => (int) $top->total,
+            ] : null,
             'total_leads' => $query()->count(),
             'budget_total' => (float) $query()->sum('budget_amount'),
             'week_growth_percent' => abs($growth),
@@ -1840,6 +1856,91 @@ class CrmLeadService
             'month_label' => $now->format('F'),
             'highlight_day' => $highlight,
         ];
+    }
+
+    public function leadsTrend(User $user, array $filters, string $period = 'week', ?string $date = null): array
+    {
+        unset($filters['created_from'], $filters['created_to']);
+
+        $period = $period === 'month' ? 'month' : 'week';
+        $anchor = $date !== null && $date !== ''
+            ? Carbon::createFromFormat('Y-m-d', $date, (string) config('app.timezone'))->startOfDay()
+            : now()->startOfDay();
+
+        if ($period === 'month') {
+            $start = $anchor->copy()->startOfMonth()->startOfDay();
+            $end = $anchor->copy()->endOfMonth()->endOfDay();
+        } else {
+            $start = $anchor->copy()->startOfWeek(Carbon::MONDAY)->startOfDay();
+            $end = $start->copy()->addDays(6)->endOfDay();
+        }
+
+        $query = $this->filter($user, $filters)->reorder()->toBase();
+        $at = $this->acquiredColumn();
+        $counts = (clone $query)
+            ->whereRaw("$at BETWEEN ? AND ?", [$start->toDateTimeString(), $end->toDateTimeString()])
+            ->selectRaw("DATE($at) as day, COUNT(*) as total")
+            ->groupByRaw("DATE($at)")
+            ->pluck('total', 'day');
+
+        $weekdayLabels = [1 => 'Mon', 2 => 'Tues', 3 => 'Weds', 4 => 'Thurs', 5 => 'Fri', 6 => 'Sat', 0 => 'Sun'];
+        $today = now()->startOfDay();
+        $points = [];
+        $total = 0;
+        $highlightDate = null;
+        $highlightValue = 0;
+
+        for ($day = $start->copy(); $day->lte($end); $day->addDay()) {
+            $key = $day->toDateString();
+            $isFuture = $day->gt($today);
+            $value = $isFuture ? 0 : (int) ($counts[$key] ?? 0);
+            $total += $value;
+
+            $points[] = [
+                'date' => $key,
+                'label' => $period === 'month' ? (string) $day->day : ($weekdayLabels[$day->dayOfWeek] ?? $day->format('D')),
+                'value' => $value,
+                'is_future' => $isFuture,
+            ];
+
+            if ($value > $highlightValue) {
+                $highlightValue = $value;
+                $highlightDate = $key;
+            }
+        }
+
+        $earliest = (clone $query)->min(DB::raw($at));
+
+        return [
+            'period' => $period,
+            'start' => $start->toDateString(),
+            'end' => $end->toDateString(),
+            'label' => $this->trendPeriodLabel($period, $start, $end),
+            'points' => $points,
+            'total' => $total,
+            'highlight_date' => $highlightDate,
+            'is_current' => $today->betweenIncluded($start, $end),
+            'has_next' => $end->copy()->addDay()->startOfDay()->lte($today),
+            'earliest_date' => $earliest !== null ? Carbon::parse((string) $earliest)->toDateString() : null,
+        ];
+    }
+
+    /** "17 to 23 Nov 2026", "28 Sep to 4 Oct 2026", "29 Dec 2025 to 4 Jan 2026", "October 2026". */
+    private function trendPeriodLabel(string $period, Carbon $start, Carbon $end): string
+    {
+        if ($period === 'month') {
+            return $start->format('F Y');
+        }
+
+        if ($start->year !== $end->year) {
+            return $start->format('j M Y').' to '.$end->format('j M Y');
+        }
+
+        if ($start->month !== $end->month) {
+            return $start->format('j M').' to '.$end->format('j M Y');
+        }
+
+        return $start->format('j').' to '.$end->format('j M Y');
     }
 
     /**

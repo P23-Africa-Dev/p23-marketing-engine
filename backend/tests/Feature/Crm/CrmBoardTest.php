@@ -135,6 +135,9 @@ class CrmBoardTest extends TestCase
 
         $this->assertSame(2, $stats['total_leads']);
         $this->assertSame(1, $stats['month_new_leads']);
+        $this->getJson('/api/v1/crm/leads/trend?period=month&date=2025-03-15')->assertOk()
+            ->assertJsonPath('data.total', 1)->assertJsonPath('data.points.0.value', 1);
+        $this->getJson('/api/v1/crm/leads/trend')->assertOk()->assertJsonPath('data.total', 1);
         $this->assertSame(1, collect($stats['daily_trend'])->firstWhere('day', 'Mon')['value']);
 
         $this->assertSame(1, $this->board(['acquired_from' => '2026-12-01'])['total']);
@@ -149,5 +152,22 @@ class CrmBoardTest extends TestCase
         $board = $this->getJson('/api/v1/crm/leads/board')->assertOk()->json('data');
 
         $this->assertSame(1, $board['total']);
+    }
+
+    public function test_label_filter_team_summary_and_calendar_follow_the_same_scope(): void
+    {
+        $this->lead(['status' => 'contacted', 'created_by_user_id' => $this->staff->id]);
+        $this->lead(['status' => 'new', 'created_by_user_id' => $this->admin->id]);
+        $board = $this->board(['status' => 'contacted']);
+        $this->assertSame(1, $board['total']);
+        $this->assertSame(['contacted'], array_column($board['stages'], 'status'));
+        $this->getJson('/api/v1/crm/leads/analytics?status=contacted')->assertOk()
+            ->assertJsonPath('data.team_total', 1)->assertJsonPath('data.top_creator.id', $this->staff->id);
+        $url = '/api/v1/crm/leads/trend?status=contacted';
+        $this->getJson($url)->assertOk()->assertJsonCount(7, 'data.points')
+            ->assertJsonPath('data.total', 1)->assertJsonPath('data.points.2.value', 1);
+        $this->getJson($url.'&period=month&date=2024-02-01')->assertOk()
+            ->assertJsonCount(29, 'data.points')->assertJsonPath('data.total', 0);
+        $this->getJson($url.'&period=year')->assertUnprocessable();
     }
 }

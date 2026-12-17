@@ -11,6 +11,7 @@ import {
   PointerSensor,
   TouchSensor,
   closestCorners,
+  pointerWithin,
   useDroppable,
   useSensor,
   useSensors,
@@ -33,31 +34,31 @@ import {
   Pencil,
   Plus,
   Search,
-  SlidersHorizontal,
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuthStore } from "@/store/auth";
 import { getActiveCompanyContext } from "@/lib/company-context";
 import {
-  useCrmAssignees,
   useCrmLeadsAnalytics,
   useCrmLeadsBoard,
   useDeleteLead,
   useUpdateLead,
 } from "@/hooks/use-crm";
 import { getAuthTokenFromDocument } from "@/lib/auth/session";
-import { useCrmUrlFilters } from "@/hooks/use-crm-url-filters";
+import { CrmToolbar, MoreLeadFilters, useCrmToolbar } from "@/components/crm/crm-toolbar";
 import { invalidateCrmAfterMutation } from "@/lib/query-keys";
-import { CRM_LEAD_STAGES, type CrmLeadStage } from "@/lib/crm/stages";
+import { TeamLeadsCard } from "@/components/crm/team-leads-card";
+import { createContext, useContext } from "react";
+const StageOptions = createContext<{slug:string;name:string}[]>([]);
 import type { CrmBoardData, LeadApiItem } from "@/lib/api/crm";
 import { formatLeadBudgetDisplay, listLeads, resolveLeadBudgetAmount } from "@/lib/api/crm";
-import { CrmLeadFilters, countActiveFilters, toLeadFilterParams } from "@/components/crm/crm-lead-filters";
+
 import { StageScrollArea } from "@/components/crm/stage-scroll-area";
 import { AddLeadModal } from "@/components/crm/add-lead-modal";
 import { CrmDuplicatesButton } from "@/components/crm/crm-duplicates-button";
 import { CrmImportExportButton } from "@/components/crm/crm-import-export-button";
-import { CRMPageSkeleton } from "@/components/crm/crm-page-skeleton";
+import { CRMPageSkeleton, TeamCardSkeleton } from "@/components/crm/crm-page-skeleton";
 import { LeadsChart, TotalLeadsCard } from "@/components/crm/crm-summary-cards";
 import ConfirmDeleteModal from "@/components/ui/confirm-delete-modal";
 import { ErrorState } from "@/components/ui/error-state";
@@ -81,7 +82,7 @@ type BoardCardItem = {
 };
 
 type BoardColumn = {
-  id: CrmLeadStage;
+  id: string;
   label: string;
   color: string;
   items: BoardCardItem[];
@@ -128,10 +129,10 @@ function mapLeadToCard(lead: LeadApiItem): BoardCardItem {
 
 function buildColumns(
   board: CrmBoardData | undefined,
-  extra: Partial<Record<CrmLeadStage, LeadApiItem[]>>,
+  extra: Partial<Record<string, LeadApiItem[]>>,
 ): BoardColumn[] {
-  return CRM_LEAD_STAGES.map((stage) => {
-    const server = board?.stages.find((s) => s.status === stage.id);
+  return (board?.stages ?? []).map((server) => {
+    const stage = {id: server.status, label: server.name, color: server.color};
     const seen = new Set<number>();
     const leads = [...(server?.items ?? []), ...(extra[stage.id] ?? [])].filter((lead) => {
       if (seen.has(lead.id)) return false;
@@ -165,13 +166,14 @@ function PipelineLeadCard({
   onMoveStage,
 }: {
   item: BoardCardItem;
-  currentStageId: CrmLeadStage;
+  currentStageId: string;
   isDragOverlay?: boolean;
   onOpenDrawer?: (id: string) => void;
   onEdit?: (lead: LeadApiItem) => void;
   onDelete?: (id: string) => void;
-  onMoveStage?: (leadId: string, nextStage: CrmLeadStage) => void;
+  onMoveStage?: (leadId: string, nextStage: string) => void;
 }) {
+  const stages = useContext(StageOptions);
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: item.id,
   });
@@ -280,12 +282,12 @@ function PipelineLeadCard({
           <div className="relative">
             <select
               value={currentStageId}
-              onChange={(e) => onMoveStage(item.id, e.target.value as CrmLeadStage)}
+              onChange={(e) => onMoveStage(item.id, e.target.value)}
               className="appearance-none bg-gray-50 border border-gray-200 text-gray-700 text-[11px] font-semibold py-1 pl-2.5 pr-6 rounded-lg"
             >
-              {CRM_LEAD_STAGES.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.label}
+              {stages.map((s) => (
+                <option key={s.slug} value={s.slug}>
+                  {s.name}
                 </option>
               ))}
             </select>
@@ -312,14 +314,14 @@ function PipelineColumn({
   onMoveStage,
 }: {
   column: BoardColumn;
-  activeTabId: CrmLeadStage;
+  activeTabId: string;
   isLoadingMore: boolean;
-  onLoadMore: (stage: CrmLeadStage) => void;
-  onAddLead: (stage: CrmLeadStage) => void;
+  onLoadMore: (stage: string) => void;
+  onAddLead: (stage: string) => void;
   onOpenDrawer: (id: string) => void;
   onEditLead: (lead: LeadApiItem) => void;
   onDeleteLead: (id: string) => void;
-  onMoveStage: (leadId: string, nextStage: CrmLeadStage) => void;
+  onMoveStage: (leadId: string, nextStage: string) => void;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: column.id });
   const remaining = column.total - column.items.length;
@@ -417,15 +419,16 @@ export default function CrmPipelinePage() {
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
   const { apiCompanyId: companyId } = getActiveCompanyContext(user);
-  const { filters, updateParams, openLeadDrawer, clearFilters } = useCrmUrlFilters();
+  const toolbar = useCrmToolbar(companyId ?? 1);
+  const { filters, updateParams, openLeadDrawer, filterParams, pipelines, labels, selectedPipelineId } = toolbar;
 
   const [searchInput, setSearchInput] = useState(filters.search);
-  const [showFilters, setShowFilters] = useState(false);
+
   const [showAddModal, setShowAddModal] = useState(false);
-  const [addDefaultStage, setAddDefaultStage] = useState<CrmLeadStage>("new");
+  const [addDefaultStage, setAddDefaultStage] = useState<string>("new");
   const [editingLead, setEditingLead] = useState<LeadApiItem | null>(null);
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
-  const [activeTabId, setActiveTabId] = useState<CrmLeadStage>("new");
+  const [tab, setActiveTabId] = useState<string>("new");
 
   // Debounce search -> URL param (300ms)
   useEffect(() => {
@@ -438,10 +441,7 @@ export default function CrmPipelinePage() {
   }, [searchInput, filters.search, updateParams]);
 
   // One set of filters drives the cards, the stage totals and the stat cards.
-  const filterParams = useMemo(() => toLeadFilterParams(filters, companyId ?? 1), [filters, companyId]);
   const filterKey = JSON.stringify(filterParams);
-  const activeFilterCount = countActiveFilters(filters);
-
   const {
     data: board,
     isLoading,
@@ -449,28 +449,28 @@ export default function CrmPipelinePage() {
     refetch,
   } = useCrmLeadsBoard({ ...filterParams, per_stage: PAGE_SIZE }, "/admin");
 
-  const { data: assignees = [] } = useCrmAssignees(companyId ?? 1, "/admin");
+
   const { data: analytics, isLoading: analyticsLoading } = useCrmLeadsAnalytics(filterParams, "/admin");
   const updateLeadMutation = useUpdateLead(undefined, "/admin");
   const deleteLeadMutation = useDeleteLead(undefined, "/admin");
 
   // Cards loaded with "Load more", per stage. Cleared whenever the filters change.
-  const [extra, setExtra] = useState<{ key: string; byStage: Partial<Record<CrmLeadStage, LeadApiItem[]>> }>({
+  const [extra, setExtra] = useState<{ key: string; byStage: Partial<Record<string, LeadApiItem[]>> }>({
     key: filterKey,
     byStage: {},
   });
   const extraByStage = useMemo(() => (extra.key === filterKey ? extra.byStage : {}), [extra, filterKey]);
-  const [loadingStage, setLoadingStage] = useState<CrmLeadStage | null>(null);
+  const [loadingStage, setLoadingStage] = useState<string | null>(null);
 
   const serverColumns = useMemo(() => buildColumns(board, extraByStage), [board, extraByStage]);
 
   const loadMore = useCallback(
-    async (stage: CrmLeadStage) => {
+    async (stage: string) => {
       const column = serverColumns.find((c) => c.id === stage);
       if (!column) return;
       setLoadingStage(stage);
       try {
-        // Same order as the board (most recently updated first), next page after what is shown.
+        // Same order as the board, next page after what is shown.
         const page = Math.floor(column.items.length / PAGE_SIZE) + 1;
         const res = await listLeads(
           { ...filterParams, status: stage, per_page: PAGE_SIZE, page },
@@ -489,9 +489,10 @@ export default function CrmPipelinePage() {
     },
     [serverColumns, filterParams, filterKey],
   );
+  const activeTabId = serverColumns.some(c=>c.id===tab) ? tab : serverColumns[0]?.id ?? tab;
   const [columns, setColumns] = useState<BoardColumn[]>(serverColumns);
   const [activeCard, setActiveCard] = useState<BoardCardItem | null>(null);
-  const dragOriginRef = useRef<CrmLeadStage | null>(null);
+  const dragOriginRef = useRef<string | null>(null);
   const isMutatingRef = useRef(false);
 
   useEffect(() => {
@@ -506,15 +507,14 @@ export default function CrmPipelinePage() {
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
-  async function commitStageTransition(leadId: string, targetStage: CrmLeadStage, snapshot: BoardColumn[]) {
+  async function commitStageTransition(leadId: string, targetStage: string, snapshot: BoardColumn[]) {
     isMutatingRef.current = true;
     try {
       await updateLeadMutation.mutateAsync({
         leadId,
         payload: { company_id: companyId ?? 1, status: targetStage },
       });
-      // The moved card now comes back on the board's first page of its new
-      // stage (most recently updated first), so drop it from loaded extras.
+      // Discard stale copies of the moved card when the board refetches.
       setExtra((prev) => ({
         key: prev.key,
         byStage: Object.fromEntries(
@@ -528,7 +528,7 @@ export default function CrmPipelinePage() {
         affectsAnalytics: true,
       });
       toast.success(
-        `Moved to ${CRM_LEAD_STAGES.find((s) => s.id === targetStage)?.label ?? targetStage}`,
+        `Moved to ${labels.find((s) => s.slug === targetStage)?.name ?? targetStage}`,
       );
     } catch (err) {
       setColumns(snapshot);
@@ -586,12 +586,12 @@ export default function CrmPipelinePage() {
       setColumns(serverColumns);
       return;
     }
-    const dest = findColumnForId(columns, activeId);
-    if (!dest || dest.id === origin) return;
+    const dest = findColumnForId(columns, String(over.id));
+    if (!dest || dest.id === origin) { setColumns(serverColumns); return; }
     await commitStageTransition(activeId, dest.id, serverColumns);
   }
 
-  async function handleMobileMove(leadId: string, targetStage: CrmLeadStage) {
+  async function handleMobileMove(leadId: string, targetStage: string) {
     const snapshot = columns;
     const fromCol = findColumnForId(columns, leadId);
     if (!fromCol || fromCol.id === targetStage) return;
@@ -627,22 +627,13 @@ export default function CrmPipelinePage() {
     return <CRMPageSkeleton />;
   }
 
-  const staticLabels = CRM_LEAD_STAGES.map((s, idx) => ({
-    id: idx + 1,
-    company_id: Number(companyId ?? 1),
-    name: s.label,
-    slug: s.id,
-    color: s.color,
-    sort_order: idx,
-    is_default: idx === 0,
-  }));
-
   return (
     <div className="se-workspace min-h-screen p-4 md:p-6 lg:p-8">
       <div className="max-w-350 mx-auto flex flex-col gap-5">
         {/* Top Toolbar */}
-        <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4">
-          <div className="relative w-full max-w-110">
+        <div className="crm-overview flex flex-col gap-5">
+        <div className="flex flex-col xl:flex-row -mb-2 justify-between items-start xl:items-center gap-4">
+          <div className="relative w-full sm:max-w-md">
             <Search
               className="absolute left-5 top-1/2 -translate-y-1/2 text-gray-400"
               size={18}
@@ -651,41 +642,27 @@ export default function CrmPipelinePage() {
               type="text"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Search leads by name, company, or email..."
-              className="se-search w-full bg-white border border-gray-200 rounded-full py-3 pl-13 pr-6 text-[13px] outline-none shadow-sm"
+              placeholder="Search for Leads" aria-label="Search leads"
+              className="se-search w-full bg-white border border-gray-200 rounded-full py-3.5 pl-13 pr-12 text-[13px] outline-none shadow-sm"
             />
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
-            <button
-              type="button"
-              onClick={() => setShowFilters((v) => !v)}
-              aria-expanded={showFilters}
-              className="se-control flex items-center gap-2 px-3.5 py-2 text-[12px] font-medium cursor-pointer"
-            >
-              <SlidersHorizontal size={13} />
-              Filters
-              {activeFilterCount > 0 && (
-                <span className="rounded-full bg-[#2ae9c9] text-[#022228] min-w-4.5 h-4.5 px-1 flex items-center justify-center text-[10px] font-bold">
-                  {activeFilterCount}
-                </span>
-              )}
-            </button>
+            <MoreLeadFilters model={toolbar} />
             <CrmDuplicatesButton />
             <CrmImportExportButton
               companyId={companyId ?? 1}
               apiBasePath="/admin"
-              pipelines={[]}
-              labels={staticLabels}
-              activeFilters={{
-                search: filters.search || undefined,
-                source: filters.source !== "all" ? filters.source : undefined,
-              }}
+              pipelines={pipelines}
+              labels={labels}
+              defaultPipelineId={selectedPipelineId}
+              onViewImportedPipeline={toolbar.setSelectedPipelineId}
+              activeFilters={filterParams}
             />
             <button
               type="button"
               onClick={() => {
-                setAddDefaultStage("new");
+                setAddDefaultStage(filterParams.status ?? labels.find(l=>l.is_default)?.slug ?? "new");
                 setShowAddModal(true);
               }}
               className="se-primary flex items-center gap-2 px-5 py-2.5 text-[12px] font-semibold cursor-pointer"
@@ -696,36 +673,24 @@ export default function CrmPipelinePage() {
           </div>
         </div>
 
-        {/* Filter Bar */}
-        {(showFilters || activeFilterCount > 0) && (
-          <CrmLeadFilters
-            filters={filters}
-            assignees={assignees}
-            onChange={(patch) => updateParams(patch)}
-            onClear={() => {
-              setSearchInput("");
-              clearFilters();
-            }}
-          />
-        )}
-
-        {/* Summary KPI Strip */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <CrmToolbar model={toolbar} />
+        <div className="flex flex-col lg:flex-row gap-4 items-stretch">
           <TotalLeadsCard
             totalLeads={analytics?.total_leads ?? board?.total ?? 0}
             weekGrowthPercent={analytics?.week_growth_percent ?? 0}
             weekGrowthDirection={analytics?.week_growth_direction ?? "flat"}
             isLoading={analyticsLoading && !analytics}
           />
-          <LeadsChart
+          <LeadsChart companyId={companyId ?? 1} apiBasePath="/admin" filters={filterParams}
             dailyTrend={analytics?.daily_trend}
             monthNewLeads={analytics?.month_new_leads ?? 0}
             monthLabel={analytics?.month_label}
             isLoading={analyticsLoading && !analytics}
           />
+          {analyticsLoading ? <TeamCardSkeleton /> : <TeamLeadsCard analytics={analytics} />}
         </div>
 
-        {/* 6-Stage Pipeline Board */}
+        </div>
         {isError ? (
           <ErrorState
             variant="dark"
@@ -758,10 +723,15 @@ export default function CrmPipelinePage() {
             </div>
 
             <div className="flex-1 overflow-x-auto overflow-y-auto p-4 md:p-5">
-              <DndContext
+              <StageOptions.Provider value={labels}><DndContext
                 id="crm-mvp-pipeline"
                 sensors={sensors}
-                collisionDetection={closestCorners}
+                collisionDetection={args => args.pointerCoordinates ? pointerWithin(args) : closestCorners(args)}
+                onDragCancel={() => {
+                  setActiveCard(null);
+                  dragOriginRef.current = null;
+                  setColumns(serverColumns);
+                }}
                 onDragStart={handleDragStart}
                 onDragOver={handleDragOver}
                 onDragEnd={handleDragEnd}
@@ -795,7 +765,7 @@ export default function CrmPipelinePage() {
                     />
                   ) : null}
                 </DragOverlay>
-              </DndContext>
+              </DndContext></StageOptions.Provider>
             </div>
           </div>
         )}
@@ -803,6 +773,7 @@ export default function CrmPipelinePage() {
 
       {showAddModal && (
         <AddLeadModal
+          defaultPipelineId={selectedPipelineId}
           defaultStatus={addDefaultStage}
           onClose={() => setShowAddModal(false)}
           apiBasePath="/admin"
@@ -811,6 +782,7 @@ export default function CrmPipelinePage() {
 
       {editingLead && (
         <AddLeadModal
+          defaultPipelineId={selectedPipelineId}
           lead={editingLead}
           onClose={() => setEditingLead(null)}
           apiBasePath="/admin"

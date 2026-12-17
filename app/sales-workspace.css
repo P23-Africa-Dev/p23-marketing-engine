@@ -247,3 +247,12 @@
   outline: 2px solid #477893;
   outline-offset: 3px;
 }
+.se-workspace .se-control.se-control-active {
+  border-color: var(--se-mint);
+  background: #0e3a3f;
+  color: var(--se-mint);
+  box-shadow: 0 0 0 2px rgb(42 233 201 / 55%), 0 4px 8px rgb(0 0 0 / 35%);
+}
+.crm-overview {
+  font-family: var(--crm-font), sans-serif;
+}
