@@ -65,3 +65,11 @@ Schedule::command('whatsapp:prune')
 Schedule::command('analytics:build-sessions --since='.now()->subDays(2)->toDateString())
     ->dailyAt('03:50')
     ->withoutOverlapping(60);
+
+/*
+| P23's own social accounts — daily pull of the last few days (platforms
+| revise recent figures), queued on the "social" queue.
+*/
+Schedule::command('social-accounts:sync')
+    ->dailyAt('04:20')
+    ->withoutOverlapping(60);

@@ -9,6 +9,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * Social media tab of /analytics (contract: ChannelAnalyticsSnapshot).
@@ -23,6 +24,7 @@ class SocialAnalyticsService
     public function __construct(
         private readonly D $data,
         private readonly SocialLeads $social,
+        private readonly SocialAccountStats $stats,
     ) {}
 
     /** Sessions from any social platform (organic or paid). */
@@ -48,6 +50,19 @@ class SocialAnalyticsService
         $pipeline = $this->data->pipeline($leads);
         $lastSync = $this->data->lastSyncedAt();
 
+        // P23's own connected accounts (any platform).
+        $accounts = $this->stats->accounts();
+        $connected = $accounts->isNotEmpty();
+        $platforms = $accounts->pluck('platform')->unique()->values()->all();
+        $acc = $this->stats->totals($platforms, $period->start, $period->end);
+        $accPrev = $period->hasPrevious() ? $this->stats->totals($platforms, $period->previousStart, $period->previousEnd) : null;
+        $formats = $connected ? $this->stats->engagementsByFormat($platforms, $period->start, $period->end) : [];
+        $names = implode(', ', array_map(fn ($k) => (string) config("analytics.platforms.{$k}.label", $k), $platforms));
+        $accountFunnel = $connected && $acc['views'] !== null ? [
+            ['Views on Connected Accounts', (int) round($acc['views']), $names],
+            ['Engagements', (int) round($acc['engagements'] ?? 0), 'Reactions, comments, shares, saves'],
+        ] : [];
+
         return [
             'channel' => 'social',
             'range' => $range,
@@ -61,7 +76,9 @@ class SocialAnalyticsService
                 'secondaryBadge' => D::num($t['visitors']).' visitors',
                 'deltaPct' => D::delta($period, $t['sessions'], $p['sessions']),
                 'subtext' => D::pct(D::rate($t['sessions'], $siteSessions)).' of all website sessions · '
-                    .D::pct(D::rate($t['engaged'], $t['sessions'])).' engaged · account impressions appear once accounts are connected',
+                    .D::pct(D::rate($t['engaged'], $t['sessions'])).' engaged · '.($connected
+                        ? ($acc['views'] !== null ? D::num($acc['views']).' views on '.count($platforms).' connected '.(count($platforms) === 1 ? 'platform' : 'platforms') : 'connected accounts have no views for this period yet')
+                        : 'account views appear once accounts are connected'),
                 'simulateLabel' => 'Refresh data',
                 'secondaryCtaLabel' => 'Open Social Listening',
                 'secondaryCtaHref' => '/social-listening',
@@ -75,12 +92,9 @@ class SocialAnalyticsService
                     .D::num($leads->where('social.via', 'social_listening')->count()).' Social Listening',
                 'deltaPct' => D::delta($period, $pipeline, $this->data->pipeline($prevLeads)),
             ],
-            'bar2Left' => [
-                'label' => 'Avg. Engagement Rate',
-                'valueFormatted' => '—',
-                'subValue' => 'not connected',
-                'deltaPct' => null,
-            ],
+            'bar2Left' => $connected
+                ? SocialAccountStats::engagementCard('Avg. Engagement Rate', $acc, $accPrev, $period, 'Views')
+                : ['label' => 'Avg. Engagement Rate', 'valueFormatted' => '—', 'subValue' => 'not connected', 'deltaPct' => null],
             'bar2Right' => [
                 'label' => 'Engaged Social Visits',
                 'valueFormatted' => D::num($t['engaged']),
@@ -92,11 +106,12 @@ class SocialAnalyticsService
                 'secondaryMetricLabel' => 'Visit → Lead (%)',
                 'items' => $this->platformBars($sessions, $visitLeads),
             ],
-            'donut' => $this->landingDonut($sessions, $t['sessions']),
+            'donut' => $formats !== [] ? $this->formatDonut($formats) : $this->landingDonut($sessions, $t['sessions']),
             'funnel' => [
                 'title' => 'Social → Lead Funnel',
-                'subtitle' => 'Visits → Engaged → High intent → Leads',
+                'subtitle' => $accountFunnel ? 'Views → Engagements → Visits → Leads' : 'Visits → Engaged → High intent → Leads',
                 'stages' => $this->funnelStages([
+                    ...$accountFunnel,
                     ['Website Visits from Social', $t['sessions'], 'Sessions sent by a social platform'],
                     ['Engaged Visits', $t['engaged'], '2+ pages, or 30+ seconds measured'],
                     ['Engaged on a High-Intent Page', $t['engagedHighIntent'], 'Services, market entry, playbooks, membership & contact'],
@@ -110,9 +125,40 @@ class SocialAnalyticsService
                 'period' => ['start' => $period->start->toIso8601String(), 'end' => $period->end->toIso8601String(), 'label' => $period->description()],
                 'lastSyncedAt' => $lastSync?->toIso8601String(),
                 'syncedLabel' => D::syncedLabel($lastSync),
-                'connectedAccounts' => [],
+                'connectedAccounts' => SocialAccountStats::accountsMeta($accounts),
             ],
-            'definitions' => AnalyticsMetricDefinitions::social(false),
+            'definitions' => AnalyticsMetricDefinitions::social($connected, $formats !== []),
+        ];
+    }
+
+    /** Engagements on posts published in the period, by format (connected accounts). @param array<string, float> $formats */
+    private function formatDonut(array $formats): array
+    {
+        $colors = ['#a855f7', '#2ae9c9', '#38bdf8', '#fbbf24', '#94a3b8'];
+        $values = array_slice($formats, 0, 4, true);
+        if (($rest = array_sum(array_slice($formats, 4))) > 0) {
+            $values['__other'] = $rest;
+        }
+        $shares = D::shares($values);
+        $segments = [];
+        $i = 0;
+        foreach ($values as $format => $count) {
+            $segments[] = [
+                'id' => 'fmt-'.Str::slug($format),
+                'name' => $format === '__other' ? 'Other formats' : $format,
+                'percentage' => $shares[$format],
+                'count' => (int) round($count),
+                'color' => $colors[$i++ % count($colors)],
+                'highlightMetric' => D::num($count).' engagements',
+            ];
+        }
+
+        return [
+            'title' => 'Engagement by Post Format',
+            'subtitle' => 'Engagements on posts published in this period, connected accounts',
+            'centerLabel' => 'Engagements',
+            'totalFormatted' => D::num(array_sum($formats)),
+            'segments' => $segments,
         ];
     }
 

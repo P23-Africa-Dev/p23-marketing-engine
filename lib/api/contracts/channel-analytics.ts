@@ -79,6 +79,9 @@ export interface AnalyticsMeta {
   botViewsExcluded?: number;
   ctaTracking?: boolean;
   connected?: boolean;
+  /** P23's own connected accounts behind the account figures (name, status, last sync). */
+  accounts?: ConnectedAccountMeta[];
+  connectedAccounts?: ConnectedAccountMeta[];
 }
 
 export interface ChannelAnalyticsSnapshot {
@@ -150,4 +153,12 @@ export interface ChannelAnalyticsSnapshot {
   };
   meta: AnalyticsMeta;
   definitions: Record<string, MetricDefinition>;
+}
+
+export interface ConnectedAccountMeta {
+  platform: string;
+  name: string | null;
+  handle: string | null;
+  status: "connected" | "reconnect" | "error";
+  lastSyncedAt: string | null;
 }

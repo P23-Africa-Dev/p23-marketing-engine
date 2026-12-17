@@ -1,11 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
-import { Building2, KeyRound, Kanban, Mail, MessageCircle, User, Users, type LucideIcon } from "lucide-react";
+import { Building2, KeyRound, Kanban, Mail, MessageCircle, Share2, User, Users, type LucideIcon } from "lucide-react";
 import { CrmSettingsPanel } from "@/components/settings/organization/crm-settings-panel";
 import { OrganizationPanel } from "@/components/settings/organization/organization-panel";
 import { TeamPanel } from "@/components/settings/organization/team-panel";
 import { WhatsAppSettingsPanel } from "@/components/settings/organization/whatsapp-settings-panel";
+import { SocialAccountsPanel } from "@/components/settings/organization/social-accounts-panel";
+import { useCurrentUser } from "@/hooks/use-current-user";
 import { EmailAccountsPanel } from "@/components/settings/personal/email-accounts-panel";
 import { PasswordPanel } from "@/components/settings/personal/password-panel";
 import { ProfilePanel } from "@/components/settings/personal/profile-panel";
@@ -13,9 +15,9 @@ import { useSettingsAccess } from "@/hooks/use-settings-access";
 import { pickActiveSection } from "@/components/settings/active-section";
 import { cn } from "@/lib/utils/sample";
 
-export type WorkspaceSettingsFocus = "email-accounts" | "crm" | "whatsapp";
+export type WorkspaceSettingsFocus = "email-accounts" | "crm" | "whatsapp" | "social-accounts";
 
-type SectionId = "profile" | "password" | "email-accounts" | "organisation" | "team" | "crm" | "whatsapp";
+type SectionId = "profile" | "password" | "email-accounts" | "organisation" | "team" | "crm" | "whatsapp" | "social-accounts";
 
 type SectionDef = { id: SectionId; label: string; icon: LucideIcon; Panel: ComponentType };
 
@@ -48,6 +50,7 @@ const GROUPS: GroupDef[] = [
     sections: [
       { id: "crm", label: "CRM", icon: Kanban, Panel: CrmSettingsPanel },
       { id: "whatsapp", label: "WhatsApp", icon: MessageCircle, Panel: WhatsAppSettingsPanel },
+      { id: "social-accounts", label: "Social accounts", icon: Share2, Panel: SocialAccountsPanel },
     ],
   },
 ];
@@ -161,15 +164,19 @@ function NavLink({
 export default function WorkspaceSettings({ focusSection }: { focusSection?: WorkspaceSettingsFocus } = {}) {
   useFocusSection(focusSection);
   const { companyId } = useSettingsAccess();
+  const { isMember } = useCurrentUser();
 
   // The CRM panel needs a company; leave it out of the page and the nav without one.
+  // Connected social accounts are managed by admins only.
   const groups = useMemo(
     () =>
       GROUPS.map((group) => ({
         ...group,
-        sections: group.sections.filter((section) => section.id !== "crm" || companyId != null),
+        sections: group.sections.filter(
+          (section) => (section.id !== "crm" || companyId != null) && (section.id !== "social-accounts" || !isMember),
+        ),
       })).filter((group) => group.sections.length > 0),
-    [companyId],
+    [companyId, isMember],
   );
   const sectionIds = useMemo(() => groups.flatMap((group) => group.sections.map((section) => section.id)), [groups]);
   const [active, pinActive] = useActiveSection(sectionIds, focusSection ?? "profile");

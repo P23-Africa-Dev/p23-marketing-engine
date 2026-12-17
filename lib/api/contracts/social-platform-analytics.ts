@@ -49,6 +49,8 @@ export interface PlatformTopPost {
   meta: string;
   primaryMetric: string;
   secondaryMetric: string;
+  /** The post on the platform (connected accounts only). */
+  url?: string | null;
 }
 
 export interface PlatformTableRow {

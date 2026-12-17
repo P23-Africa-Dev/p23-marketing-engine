@@ -657,7 +657,13 @@ export function SocialPlatformView({
                 >
                   <div className="min-w-0">
                     <p className="text-[12px] font-semibold text-[#09232d] truncate">
-                      {post.title}
+                      {post.url ? (
+                        <a href={post.url} target="_blank" rel="noreferrer" className="hover:underline">
+                          {post.title}
+                        </a>
+                      ) : (
+                        post.title
+                      )}
                     </p>
                     <p className="text-[10.5px] text-[#64748b] truncate mt-0.5">
                       {post.meta}

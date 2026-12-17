@@ -18,6 +18,7 @@ class SocialPlatformAnalyticsService
     public function __construct(
         private readonly D $data,
         private readonly SocialAnalyticsService $social,
+        private readonly SocialAccountStats $stats,
     ) {}
 
     /** @return array<string, mixed> */
@@ -42,21 +43,40 @@ class SocialPlatformAnalyticsService
         $lastSync = $this->data->lastSyncedAt();
         $connect = 'not connected';
 
+        // P23's own account(s) on this platform, when connected.
+        $accounts = $this->stats->accounts($platform);
+        $connected = $accounts->isNotEmpty();
+        $acc = $this->stats->totals($platform, $period->start, $period->end);
+        $accPrev = $period->hasPrevious() ? $this->stats->totals($platform, $period->previousStart, $period->previousEnd) : null;
+        $viewsLabel = (string) config("social_accounts.views_label.{$platform}", 'Views');
+        $counting = (string) config("social_accounts.counting.{$platform}", 'daily');
+        $reconnect = $accounts->contains(fn ($a) => $a->status !== 'connected');
+        $posts = $connected ? $this->stats->topPosts($platform, $period->start, $period->end, 5) : collect();
+        $accountFunnel = $connected && $acc['views'] !== null ? [
+            ["{$viewsLabel} on {$label}", (int) round($acc['views']), $counting === 'posts' ? 'On posts published in the period' : 'Reported by '.$label],
+            ['Engagements', (int) round($acc['engagements'] ?? 0), 'Reactions, comments, shares, saves'.($platform === 'linkedin' ? ' and clicks' : '')],
+        ] : [];
+
         return [
             'platform' => $platform,
             'range' => $range,
             'platformName' => $label,
-            'apiSource' => 'Measured on p23africa.com · '.D::syncedLabel($lastSync).' · '.$label.' account not connected',
+            'apiSource' => 'Website '.lcfirst(D::syncedLabel($lastSync)).' · '.($connected
+                ? $label.' account '.lcfirst(D::syncedLabel($acc['lastSyncedAt'])).($reconnect ? ' · reconnect needed in Settings' : '')
+                : $label.' account not connected'),
             'eyebrow' => "P23 {$label} Intelligence",
             'title' => "{$label} Performance & Attribution",
-            'subtitle' => "Website visits and leads from {$label}. Account figures appear once it is connected.",
+            'subtitle' => $connected
+                ? "{$label} account figures, and the website visits and leads it brought."
+                : "Website visits and leads from {$label}. Account figures appear once it is connected.",
             'hero' => [
                 'label' => "Website Visits from {$label}",
                 'primaryValue' => $t['sessions'],
                 'primaryFormatted' => D::num($t['sessions']),
                 'secondaryBadge' => D::num($t['visitors']).' visitors',
                 'deltaPct' => D::delta($period, $t['sessions'], $p['sessions']),
-                'subtext' => D::pct(D::rate($t['sessions'], $allSocial)).' of all social visits · '.D::pct(D::rate($t['engaged'], $t['sessions'])).' engaged · bounce '.D::pct(D::rate($t['bounces'], $t['sessions'])),
+                'subtext' => D::pct(D::rate($t['sessions'], $allSocial)).' of all social visits · '.D::pct(D::rate($t['engaged'], $t['sessions'])).' engaged · bounce '.D::pct(D::rate($t['bounces'], $t['sessions']))
+                    .($connected && $acc['linkClicks'] !== null ? ' · '.D::num($acc['linkClicks']).' link clicks reported by '.$label : ''),
             ],
             'bar1' => [
                 'label' => "Leads from {$label}",
@@ -65,16 +85,14 @@ class SocialPlatformAnalyticsService
                     .D::num($leads->count() - $visitLeads->count()).' self-reported or Social Listening',
                 'deltaPct' => D::delta($period, $pipeline, $this->data->pipeline($prevLeads)),
             ],
-            'bar2Left' => [
-                'label' => 'Engagement Rate',
-                'valueFormatted' => '—',
-                'subValue' => $connect,
-                'deltaPct' => null,
-            ],
+            'bar2Left' => $connected
+                ? SocialAccountStats::engagementCard('Engagement Rate', $acc, $accPrev, $period, $viewsLabel)
+                : ['label' => 'Engagement Rate', 'valueFormatted' => '—', 'subValue' => $connect, 'deltaPct' => null],
             'bar2Right' => [
                 'label' => $platform === 'youtube' ? 'Subscribers' : 'Followers',
-                'valueFormatted' => '—',
-                'subValue' => $connect,
+                'valueFormatted' => $connected && $acc['followers'] !== null ? D::num($acc['followers']) : '—',
+                'subValue' => ! $connected ? $connect : ($acc['followerGain'] === null ? 'change not reported yet'
+                    : ($acc['followerGain'] >= 0 ? '+' : '−').D::num(abs($acc['followerGain'])).' in this period'),
             ],
             'barChart' => [
                 'title' => "Visits from {$label} Over Time",
@@ -85,24 +103,26 @@ class SocialPlatformAnalyticsService
             'donut' => $this->social->landingDonut($sessions, $t['sessions'], "Where {$label} Visitors Landed", "{$label} visits by the website page they arrived on"),
             'funnel' => [
                 'title' => "{$label} → Lead Funnel",
-                'subtitle' => 'Visits → Engaged → High intent → Leads',
+                'subtitle' => $accountFunnel ? "{$viewsLabel} → Engagements → Visits → Leads" : 'Visits → Engaged → High intent → Leads',
                 'stages' => $this->social->funnelStages([
+                    ...$accountFunnel,
                     ["Website Visits from {$label}", $t['sessions'], 'Sessions sent by '.$label],
                     ['Engaged Visits', $t['engaged'], '2+ pages, or 30+ seconds measured'],
                     ['Engaged on a High-Intent Page', $t['engagedHighIntent'], 'Services, market entry, playbooks, membership & contact'],
                     ['Leads from these Visits', $visitLeads->count(), D::gbp($this->data->pipeline($visitLeads)).' stated budget'],
                 ]),
             ],
-            'topPosts' => $this->topLinks($sessions, $visitLeads, $label, $platform),
+            'topPosts' => $posts->isNotEmpty() ? $this->topPosts($posts, $label, $viewsLabel) : $this->topLinks($sessions, $visitLeads, $label, $platform, $connected),
             'table' => $this->table($sessions, $visitLeads, $platform),
             'meta' => [
                 'generatedAt' => CarbonImmutable::now('UTC')->toIso8601String(),
                 'period' => ['start' => $period->start->toIso8601String(), 'end' => $period->end->toIso8601String(), 'label' => $period->description()],
                 'lastSyncedAt' => $lastSync?->toIso8601String(),
                 'syncedLabel' => D::syncedLabel($lastSync),
-                'connected' => false,
+                'connected' => $connected,
+                'accounts' => SocialAccountStats::accountsMeta($accounts),
             ],
-            'definitions' => AnalyticsMetricDefinitions::platform($label, false),
+            'definitions' => AnalyticsMetricDefinitions::platform($label, $connected, $counting, $viewsLabel),
         ];
     }
 
@@ -133,13 +153,13 @@ class SocialPlatformAnalyticsService
     }
 
     /** @return array<string, mixed> */
-    private function topLinks($sessions, $visitLeads, string $label, string $platform): array
+    private function topLinks($sessions, $visitLeads, string $label, string $platform, bool $connected = false): array
     {
         $rows = $this->social->campaigns($sessions);
 
         return [
             'title' => "Top {$label} Links",
-            'subtitle' => 'Tagged links and untagged visits, by website visits · posts appear once the account is connected',
+            'subtitle' => 'Tagged links and untagged visits, by website visits · '.($connected ? 'no posts published in this period' : 'posts appear once the account is connected'),
             'items' => $rows->take(5)->values()->map(function ($r, $i) use ($visitLeads, $platform) {
                 $leads = $this->social->campaignLeads($visitLeads, $platform, $r->tag)->count();
 
@@ -151,6 +171,23 @@ class SocialPlatformAnalyticsService
                     'secondaryMetric' => D::num($leads).' '.($leads === 1 ? 'lead' : 'leads'),
                 ];
             })->all(),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function topPosts($posts, string $label, string $viewsLabel): array
+    {
+        return [
+            'title' => "Top {$label} Posts",
+            'subtitle' => 'Published in this period, by engagements (lifetime figures from '.$label.')',
+            'items' => $posts->map(fn ($p, $i) => [
+                'id' => 'tp-'.$i,
+                'title' => $p->title ? mb_strimwidth($p->title, 0, 90, '…') : ($p->format ?: 'Post'),
+                'meta' => trim(($p->format ?: 'Post').' · '.$p->published_at?->format('j M Y')),
+                'primaryMetric' => isset($p->metrics['views']) ? D::num($p->metrics['views']).' '.strtolower($viewsLabel) : '— '.strtolower($viewsLabel),
+                'secondaryMetric' => D::num($p->metrics['engagements'] ?? 0).' engagements',
+                'url' => $p->url,
+            ])->all(),
         ];
     }
 

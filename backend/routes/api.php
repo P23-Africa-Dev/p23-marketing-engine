@@ -39,6 +39,7 @@ use App\Http\Controllers\Api\V1\RecentActivityController;
 use App\Http\Controllers\Api\V1\ReminderController;
 use App\Http\Controllers\Api\V1\ResendInboundWebhookController;
 use App\Http\Controllers\Api\V1\SignalTypeController;
+use App\Http\Controllers\Api\V1\SocialAccountController;
 use App\Http\Controllers\Api\V1\SocialListeningController;
 use App\Http\Controllers\Api\V1\UsageController;
 use App\Http\Controllers\Api\V1\WhatsAppController;
@@ -62,6 +63,12 @@ Route::get('/email-accounts/oauth/{provider}/callback', [EmailAccountOAuthContro
     ->whereIn('provider', ['google', 'microsoft', 'zoho'])
     ->middleware('throttle:api')
     ->name('email-accounts.oauth.callback');
+
+// Social account OAuth consent returns here; the one-time state carries the admin.
+Route::get('/social-accounts/oauth/{provider}/callback', [SocialAccountController::class, 'callback'])
+    ->whereIn('provider', ['meta', 'google', 'linkedin', 'x', 'tiktok'])
+    ->middleware('throttle:api')
+    ->name('social-accounts.oauth.callback');
 
 // Resend inbound (email.received) for CRM reply routing; verified by signature.
 Route::post('/webhooks/resend/inbound', ResendInboundWebhookController::class)
@@ -360,6 +367,14 @@ Route::middleware(['auth:sanctum', 'active', 'role:admin|supervisor|staff', 'org
         Route::get('/executive', 'executive')->name('executive');
         Route::get('/executive/export', 'export')->middleware('throttle:20,1')->name('executive.export');
         Route::get('/activity', 'activity')->name('activity');
+    });
+
+    // Settings → Connected social accounts (P23's own pages and channels); admins only.
+    Route::prefix('social-accounts')->name('social-accounts.')->middleware('role:admin')->controller(SocialAccountController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/oauth/{provider}/authorize', 'authorize')->whereIn('provider', ['meta', 'google', 'linkedin', 'x', 'tiktok'])->middleware('throttle:api')->name('oauth.authorize');
+        Route::post('/{account}/sync', 'sync')->middleware('throttle:20,1')->name('sync');
+        Route::delete('/{account}', 'destroy')->name('destroy');
     });
 
     // Analytics page (/analytics): website, social media and each platform; admins and supervisors.

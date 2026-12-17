@@ -77,19 +77,15 @@ final class AnalyticsMetricDefinitions
     }
 
     /** @return array<string, array{what: string, how: string, note: string}> */
-    public static function social(bool $connected): array
+    public static function social(bool $connected, bool $formats = false): array
     {
         $connect = 'Account figures (impressions, reach, engagements) appear once the account is connected in Settings › Connected social accounts.';
 
         return [
-            'social.hero' => $connected ? [
-                'what' => 'How many times P23\'s posts were seen across connected accounts.',
-                'how' => 'Impressions reported by each connected platform for the period, added up. The badge is reach (different people), where the platform reports it.',
-                'note' => self::PREV,
-            ] : [
+            'social.hero' => [
                 'what' => 'Website visits that came from social media.',
                 'how' => self::SESSION.' A visit counts as social when its link carries a social UTM tag (e.g. utm_source=ig) or it was sent from a social site (instagram.com, l.instagram.com, facebook.com, linkedin.com, tiktok.com, youtube.com, x.com/t.co, threads…).',
-                'note' => $connect.' '.self::PREV,
+                'note' => ($connected ? 'Views in the line below are what the connected platforms report for the period (posts published in it, for X and TikTok). ' : $connect.' ').self::PREV,
             ],
             'social.pipeline' => [
                 'what' => 'Budget of the leads that social media brought in.',
@@ -98,7 +94,7 @@ final class AnalyticsMetricDefinitions
             ],
             'social.engagementRate' => [
                 'what' => 'How much people interacted with P23\'s posts.',
-                'how' => 'Engagements (reactions, comments, shares, saves) ÷ impressions, across connected accounts.',
+                'how' => 'Engagements (reactions/likes, comments, shares/reposts, saves; LinkedIn also counts clicks) ÷ views or impressions, added up across connected accounts for the period. X and TikTok report per post, so they count the posts published in the period.',
                 'note' => $connected ? self::PREV : 'Shows "—" until an account is connected: '.$connect,
             ],
             'social.engagedVisits' => [
@@ -111,18 +107,18 @@ final class AnalyticsMetricDefinitions
                 'how' => 'Website sessions that came from each of the six platforms, and visit-to-lead rate = leads matched to those visits ÷ visits.',
                 'note' => 'Hover a bar for its leads and pipeline.',
             ],
-            'social.mix' => $connected ? [
+            'social.mix' => $formats ? [
                 'what' => 'Which post formats people engaged with.',
                 'how' => 'Engagements on posts published in the period, by format (video, image, carousel, text, story), from connected accounts.',
                 'note' => '',
             ] : [
                 'what' => 'Where social visitors landed on the website.',
                 'how' => 'Website sessions from social media, by the page they arrived on. The largest 4 pages are shown; the rest are added together.',
-                'note' => 'Post formats show here once an account is connected.',
+                'note' => $connected ? 'Post formats show here once connected accounts have posts with engagements in the period.' : 'Post formats show here once an account is connected.',
             ],
             'social.funnel' => [
                 'what' => 'How social attention turns into leads.',
-                'how' => ($connected ? 'Impressions → engagements (connected accounts) → ' : '').'website visits from social → engaged visits (2+ pages or 30+ seconds) → leads from social.',
+                'how' => ($connected ? 'Views → engagements (connected accounts) → ' : '').'website visits from social → engaged visits (2+ pages or 30+ seconds) → leads from social.',
                 'note' => 'Only stages that are actually measured are shown. Each percentage is of the first stage.',
             ],
             'social.campaigns' => [
@@ -132,36 +128,37 @@ final class AnalyticsMetricDefinitions
             ],
             'social.table' => [
                 'what' => 'Results by platform and tagged link.',
-                'how' => $connected
-                    ? 'Published posts with the impressions, engagements and link clicks the platform reports, plus the leads matched to visits from them.'
-                    : 'One row per platform and campaign tag (untagged = visits from the platform without a tag, e.g. a profile or bio link): website visits, engaged visits, average measured time on the page, visits that viewed a high-intent page, CVR (matched leads ÷ visits) and their pipeline.',
-                'note' => 'Impressions and engagements per post appear once accounts are connected.',
+                'how' => 'One row per platform and campaign tag (untagged = visits from the platform without a tag, e.g. a profile or bio link): website visits, engaged visits, average measured time on the page, visits that viewed a high-intent page, CVR (matched leads ÷ visits) and their pipeline.',
+                'note' => $connected ? 'Each connected platform\'s own page lists its top posts.' : 'Views and engagements per post appear on each platform\'s page once its account is connected.',
             ],
         ];
     }
 
     /** @return array<string, array{what: string, how: string, note: string}> */
-    public static function platform(string $label, bool $connected): array
+    public static function platform(string $label, bool $connected, string $counting = 'daily', string $viewsLabel = 'Views'): array
     {
         $needs = "Shows \"—\" until P23's {$label} account is connected in Settings › Connected social accounts.";
+        $views = strtolower($viewsLabel);
+        $window = $counting === 'posts'
+            ? "{$label} only reports figures per post, so the period counts the posts published in it (each with its lifetime figures so far)."
+            : "Added up from the daily figures {$label} reports for the period.";
 
         return [
             'platform.hero' => [
-                'what' => $connected ? "How many times P23's {$label} posts were seen." : "Website visits that came from {$label}.",
-                'how' => $connected
-                    ? "Impressions {$label} reports for the period. The badge is reach (different people) where {$label} reports it."
-                    : self::SESSION." A visit counts when its link is tagged for {$label} or it was sent from a {$label} site or app.",
-                'note' => self::PREV,
+                'what' => "Website visits that came from {$label}.",
+                'how' => self::SESSION." A visit counts when its link is tagged for {$label} or it was sent from a {$label} site or app.",
+                'note' => ($connected ? "Link clicks, when shown, are the clicks {$label} itself counted on P23's posts and profile; they can differ from visits (some never load the page, and in-app browsers may hide where a visit came from). " : '').self::PREV,
             ],
             'platform.engagement' => [
-                'what' => "Interactions on P23's {$label} posts.",
-                'how' => "Reactions, comments, shares and saves {$label} reports for posts in the period.",
-                'note' => $connected ? self::PREV : $needs,
+                'what' => "How much people interacted with P23's {$label} posts.",
+                'how' => "Engagements ÷ {$views}. Engagements = reactions/likes, comments, shares/reposts and saves".($label === 'LinkedIn' ? ', plus clicks (as LinkedIn counts them)' : '').". {$window}",
+                'note' => $connected ? 'The change compares with the previous period of the same length.' : $needs,
             ],
             'platform.followers' => [
                 'what' => "P23's {$label} audience.",
-                'how' => "Followers (or subscribers) {$label} reports, and how many were gained in the period.",
-                'note' => $connected ? '' : $needs,
+                'how' => "The latest follower (or subscriber) count {$label} reported up to the end of the period, and the change in the period"
+                    .($counting === 'posts' ? ' (from the counts recorded each day since the account was connected).' : ' as '.$label.' reports it.'),
+                'note' => $connected ? 'A count hidden by the platform shows "—".' : $needs,
             ],
             'platform.leads' => [
                 'what' => "Budget of the leads {$label} brought in.",
@@ -175,25 +172,25 @@ final class AnalyticsMetricDefinitions
             ],
             'platform.mix' => [
                 'what' => "Where {$label} visitors landed.",
-                'how' => 'Website sessions from the platform by the page they arrived on.',
-                'note' => $connected ? '' : 'Post formats show here once the account is connected.',
+                'how' => 'Website sessions from the platform by the page they arrived on. The largest 4 pages are shown; the rest are added together.',
+                'note' => '',
             ],
             'platform.funnel' => [
                 'what' => "How {$label} attention turns into leads.",
-                'how' => ($connected ? 'Impressions → engagements → ' : '').'website visits → engaged visits → leads matched to those visits.',
-                'note' => 'Only measured stages are shown.',
+                'how' => ($connected ? "{$viewsLabel} → engagements ({$window}) → " : '').'website visits → engaged visits → visits to a high-intent page → leads matched to those visits.',
+                'note' => 'Only measured stages are shown. Each percentage is of the first stage.',
             ],
             'platform.posts' => [
                 'what' => $connected ? "P23's best {$label} posts." : "Tagged {$label} links.",
                 'how' => $connected
-                    ? 'Posts published in the period, ranked by engagements, with the figures the platform reports.'
+                    ? "Posts published in the period, ranked by engagements, with their lifetime {$views} and engagements as {$label} reports them. Without posts in the period, tagged links are shown instead."
                     : "Website sessions from {$label} grouped by campaign tag (utm_campaign), with leads matched to them.",
                 'note' => $connected ? '' : $needs,
             ],
             'platform.table' => [
                 'what' => "Results for each tagged {$label} link or page.",
                 'how' => 'Per campaign tag (or landing page when untagged): visits, engaged visits, average measured time, leads and pipeline.',
-                'note' => $connected ? '' : 'Post impressions and engagements: '.$needs,
+                'note' => 'Tag every link you post (utm_source, utm_medium=social, utm_campaign) to see it here.',
             ],
         ];
     }
