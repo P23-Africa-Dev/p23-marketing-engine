@@ -13,10 +13,11 @@ import { MockProvider } from "@/mocks/mock-provider";
 import { Toaster } from "sonner";
 import { PwaRuntime } from "@/components/pwa/pwa-runtime";
 
-// Montserrat is the app font (dashboard + mobile app). The public landing page sets its own font.
+// Montserrat is the app font (dashboard + mobile app). Omit `weight` to load the variable font
+// (100–900) so Google Fonts serves direct .woff2 URLs instead of /l/font?kit=...&skey=... URLs
+// whose `&` breaks Next.js 16 Turbopack's font import-map resolver.
 const montserrat = Montserrat({
   subsets: ["latin", "latin-ext"],
-  weight: ["300", "400", "500", "600", "700", "800", "900"],
   variable: "--font-montserrat",
   display: "swap",
 });
