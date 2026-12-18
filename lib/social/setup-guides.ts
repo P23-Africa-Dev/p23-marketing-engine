@@ -43,6 +43,9 @@ const P23_LINKS: CopyValue[] = [
 
 const CALLBACK: CopyValue = { label: "Callback (redirect) URL", value: "{callback}" };
 const SCOPES: CopyValue = { label: "Permissions (scopes)", value: "{scopes}" };
+/** Meta: App Domains must cover the callback's domain and match the Website platform's Site URL. */
+const APP_DOMAIN: CopyValue = { label: "App Domains", value: "{app_domain}" };
+const SITE_URL: CopyValue = { label: "Site URL (Website platform)", value: "{site_url}" };
 
 export const SETUP_GUIDES: Record<SocialProviderKey, SetupGuide> = {
   google: {
@@ -129,8 +132,8 @@ export const SETUP_GUIDES: Record<SocialProviderKey, SetupGuide> = {
       },
       {
         title: "Fill in the basic settings",
-        body: "App settings → Basic: add the privacy policy URL, terms of service URL and an app icon (the P23 logo), then Save changes.",
-        copy: P23_LINKS,
+        body: "App settings → Basic: at the bottom click Add platform → Website and paste the Site URL below. Paste the App Domains value below into App Domains (it also covers the callback URL). Add the privacy policy URL, terms of service URL and an app icon (the P23 logo), then Save changes.",
+        copy: [SITE_URL, APP_DOMAIN, ...P23_LINKS.slice(1)],
       },
       {
         title: "Check the permissions",
@@ -158,6 +161,7 @@ export const SETUP_GUIDES: Record<SocialProviderKey, SetupGuide> = {
     troubleshooting: [
       { problem: "No Instagram account appears", fix: "Instagram isn't Professional, isn't linked to the Page, or wasn't ticked during Connect. Fix it and click Connect again." },
       { problem: "\"No account was shared\"", fix: "The person isn't an admin of the Page or has no role on the Meta app (step 5)." },
+      { problem: "\"Can't load URL: the domain of this URL isn't included in the app's domains\"", fix: "Do step 3: add the Website platform with the Site URL, and the App Domains value, then save and try again." },
       { problem: "\"URL blocked\" / redirect error", fix: "The callback URL in Facebook Login for Business doesn't match. Copy it again from step 2." },
       { problem: "A metric is reported as retired", fix: "Meta has retired that metric. The rest still syncs; nothing to do." },
     ],
@@ -284,9 +288,22 @@ export const SETUP_GUIDES: Record<SocialProviderKey, SetupGuide> = {
   },
 };
 
-/** Fills "{callback}" and "{scopes}" with the server's values. */
+/** The engine's own domain, from the callback URL (api.marketing.example.com → marketing.example.com). */
+export function appDomain(callbackUrl: string): string {
+  try {
+    const host = new URL(callbackUrl).hostname;
+    const labels = host.split(".");
+    return labels.length >= 3 && labels[0] === "api" ? labels.slice(1).join(".") : host;
+  } catch {
+    return callbackUrl;
+  }
+}
+
+/** Fills "{callback}", "{app_domain}", "{site_url}" and "{scopes}" with the server's values. */
 export function fillCopy(value: string, callbackUrl: string, scopes: string[]): string {
   if (value === "{callback}") return callbackUrl;
+  if (value === "{app_domain}") return appDomain(callbackUrl);
+  if (value === "{site_url}") return `${callbackUrl.startsWith("http://") ? "http" : "https"}://${appDomain(callbackUrl)}`;
   if (value === "{scopes}") return scopes.join(" ");
   return value;
 }

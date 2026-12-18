@@ -132,6 +132,8 @@ One Meta app and one connection cover both.
    - Keep **Client OAuth login** and **Web OAuth login** on.
    - Click **Save changes**.
 5. **App settings → Basic:**
+   - Click **Add platform → Website** and set **Site URL** to the engine's address (production: `https://marketing.p23africa.com`).
+   - In **App Domains**, add `marketing.p23africa.com`. It also covers the callback on `api.marketing.p23africa.com`. Without it, Facebook shows "Can't load URL: the domain of this URL isn't included in the app's domains".
    - Fill in **Privacy policy URL**, **Terms of service URL** and **App icon**.
    - Copy the **App ID** and **App secret** (click **Show**).
 6. **Permissions.** Under **App Review → Permissions and features**, make sure these show **Standard access**:

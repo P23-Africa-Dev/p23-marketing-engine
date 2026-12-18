@@ -139,6 +139,12 @@ class SocialAccountsTest extends CustomersTestCase
             ->assertRedirect()->assertRedirectContains('social_oauth=error');
         $this->get('/api/v1/social-accounts/oauth/meta/callback?error=access_denied&error_description=User+cancelled')
             ->assertRedirectContains('User+cancelled');
+        // Meta's own error parameters (e.g. the app's domains don't include the callback).
+        $this->get('/api/v1/social-accounts/oauth/meta/callback?error_code=1349048&error_message=Can%27t+load+URL')
+            ->assertRedirectContains('social_oauth=error')->assertRedirectContains('Can%27t+load+URL');
+        // Back with nothing at all: say the sign-in didn't finish, not "invalid link".
+        $this->get('/api/v1/social-accounts/oauth/meta/callback')
+            ->assertRedirectContains('didn%27t+finish+the+sign-in');
         $this->assertSame(0, SocialAccount::count());
     }
 

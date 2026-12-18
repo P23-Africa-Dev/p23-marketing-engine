@@ -99,8 +99,13 @@ class SocialAccountController extends Controller
     public function callback(Request $request, string $provider): RedirectResponse
     {
         try {
-            if ($error = $request->query('error')) {
-                throw ValidationException::withMessages(['provider' => [(string) ($request->query('error_description') ?: $error)]]);
+            // Standard OAuth errors (error / error_description) and Meta's own (error_code / error_message).
+            if ($request->filled('error') || $request->filled('error_message') || $request->filled('error_code')) {
+                $reason = (string) ($request->query('error_description') ?: $request->query('error_message') ?: $request->query('error') ?: 'error '.$request->query('error_code'));
+                throw ValidationException::withMessages(['provider' => ['The platform stopped the connection: '.$reason.' Check the setup steps in Manage keys, then try again.']]);
+            }
+            if (! $request->filled('state')) {
+                throw ValidationException::withMessages(['provider' => ['The platform didn\'t finish the sign-in. Check the setup steps in Manage keys (for Meta: App Domains and the callback URL), then try again.']]);
             }
             $state = $this->oauth->consumeState($provider, (string) $request->query('state'));
             $code = (string) $request->query('code');
