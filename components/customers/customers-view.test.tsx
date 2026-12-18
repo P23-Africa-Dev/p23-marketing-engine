@@ -70,7 +70,7 @@ const MOCK_API_CUSTOMERS = [
 
 // Every ⓘ on the page (texts come from backend CustomerMetricDefinitions).
 const HINT_KEYS = vi.hoisted(() => [
-  "customers.total", "customers.engines", "customers.active", "customers.avgLtv", "customers.churn",
+  "customers.total", "customers.engines", "customers.active",
   "customers.atRisk", "customers.renewalDue", "customers.col.ltv", "customers.col.health", "customers.col.status",
   "customers.col.lastActivity", "customers.accountLtv", "customers.dealsWon", "customers.openOpps", "customers.health",
   "customers.activeEngines", "customers.timeline", "customers.contacts",
@@ -184,6 +184,9 @@ describe("CustomersView (Split-Canvas Master-Detail Account Hub)", () => {
       "exec-dashboard-canvas"
     );
     expect(screen.getByTestId("kpi-total-customers").textContent).toContain("2");
+    expect(screen.getByTestId("kpi-active-accounts")).toBeDefined();
+    expect(screen.queryByTestId("kpi-avg-ltv")).toBeNull();
+    expect(screen.queryByTestId("kpi-churn-rate")).toBeNull();
     expect(screen.queryByTestId("active-filter-badge")).toBeNull();
     expect(
       screen.getByTestId("inspector-customer-name").textContent
