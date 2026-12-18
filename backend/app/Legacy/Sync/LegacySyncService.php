@@ -3,6 +3,7 @@
 namespace App\Legacy\Sync;
 
 use App\Legacy\BridgeClient;
+use App\Legacy\Exceptions\BridgeException;
 use App\Legacy\LegacyResources;
 use App\Models\Legacy\LegacySyncState;
 use Closure;
@@ -174,8 +175,26 @@ class LegacySyncService
         return $result;
     }
 
+    /**
+     * The website answered "Unknown resource": it doesn't offer this resource
+     * yet (the engine ships first, the website follows). Not a sync error.
+     */
+    public static function notOnWebsiteYet(Throwable $e): bool
+    {
+        return $e instanceof BridgeException && $e->status() === 404
+            && str_contains(strtolower($e->getMessage()), 'unknown resource');
+    }
+
     private function recordError(LegacySyncState $state, Throwable $e): void
     {
+        if (self::notOnWebsiteYet($e)) {
+            if ($state->last_error !== null) {
+                $state->forceFill(['last_error' => null])->save();
+            }
+
+            return;
+        }
+
         $state->forceFill(['last_error' => mb_substr($e->getMessage(), 0, 1000), 'last_error_at' => now()])->save();
     }
 }

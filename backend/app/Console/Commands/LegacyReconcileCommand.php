@@ -40,6 +40,11 @@ class LegacyReconcileCommand extends Command
                     $pruned ? ", {$pruned} pruned" : '',
                 ));
             } catch (Throwable $e) {
+                if (LegacySyncService::notOnWebsiteYet($e)) {
+                    $this->line(sprintf('%-28s not on the website yet (skipped)', $resource));
+
+                    continue;
+                }
                 $failed = true;
                 $this->error(sprintf('%-28s %s', $resource, $e->getMessage()));
             }

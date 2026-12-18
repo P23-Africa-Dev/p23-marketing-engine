@@ -222,6 +222,24 @@ class LegacySyncTest extends TestCase
         $this->assertSame([1], LegacyContactSubmission::pluck('legacy_id')->all());
     }
 
+    public function test_a_resource_the_website_does_not_offer_yet_is_not_a_sync_issue(): void
+    {
+        LegacySyncState::for('quiz_drafts')->update(['last_error' => 'Unknown resource.', 'last_error_at' => now()]);
+        Http::fake([
+            self::BASE.'/api/bridge/v1/records/quiz_drafts*' => Http::response(['message' => 'Unknown resource.'], 404),
+            self::BASE.'/api/bridge/v1/records/blogs*' => Http::response(['message' => 'Not found.'], 404),
+        ]);
+
+        $this->artisan('legacy:reconcile', ['resource' => ['quiz_drafts']])
+            ->expectsOutputToContain('not on the website yet')
+            ->assertSuccessful();
+        $this->assertNull(LegacySyncState::where('resource', 'quiz_drafts')->value('last_error'));
+
+        // Any other 404 (wrong URL, …) is still an issue.
+        $this->artisan('legacy:reconcile', ['resource' => ['blogs']])->assertFailed();
+        $this->assertSame('Not found.', LegacySyncState::where('resource', 'blogs')->value('last_error'));
+    }
+
     public function test_reconcile_records_errors_when_old_site_is_down(): void
     {
         LegacySyncState::for('blogs')->update(['watermark' => '2026-12-08 12:00:00']);
