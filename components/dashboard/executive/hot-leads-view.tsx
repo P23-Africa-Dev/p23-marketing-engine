@@ -19,7 +19,7 @@ const TEMPERATURE_TONE: Record<string, string> = {
  */
 export function HotLeadsView() {
   // Hot leads do not depend on the period; this shares the dashboard's default request.
-  const { data, isLoading, error, refetch, isFetching } = useExecutiveDashboard("30d", "30D");
+  const { data, isLoading, error, refetch, isFetching } = useExecutiveDashboard("1y", "1Y");
   const hot = data?.hotLeads;
 
   return (

@@ -44,8 +44,8 @@ async function getDashboardJson<T>(path: string): Promise<T> {
  * no sample numbers are ever shown.
  */
 export function useExecutiveDashboard(
-  range: DashboardTimeRange = "30d",
-  revPeriod: RevenueTimeframe = "30D",
+  range: DashboardTimeRange = "1y",
+  revPeriod: RevenueTimeframe = "1Y",
 ) {
   return useQuery<ExecutiveDashboardData, DashboardRequestError>({
     queryKey: ["executive-dashboard", range, revPeriod],

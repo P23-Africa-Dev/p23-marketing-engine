@@ -29,7 +29,8 @@ class AnalyticsData
 
     public function __construct(private readonly CrmLeadService $crm) {}
 
-    public const RANGES = ['7d', '30d', '90d', 'all'];
+    /** 1y (the last 12 months) is the default on the Analytics page. */
+    public const RANGES = ['7d', '30d', '90d', '1y', 'all'];
 
     public function period(string $range, ?CarbonImmutable $cutoff = null): ReportingPeriod
     {

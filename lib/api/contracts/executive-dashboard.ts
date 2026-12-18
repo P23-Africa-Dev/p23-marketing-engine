@@ -278,8 +278,8 @@ export function buildExecutiveDashboardData(options?: {
   extraLeadsCount?: number;
   latestLeadCompany?: string;
 }): ExecutiveDashboardData {
-  const range = options?.range ?? "30d";
-  const revPeriod = options?.revPeriod ?? "30D";
+  const range = options?.range ?? "1y";
+  const revPeriod = options?.revPeriod ?? "1Y";
   const extraLeads = Math.max(0, options?.extraLeadsCount ?? 0);
 
   const rangeMultiplier =

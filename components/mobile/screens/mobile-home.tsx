@@ -371,8 +371,8 @@ export function MobileHome() {
   const user = useStoredUser();
   const storeUser = useAuthStore((s) => s.user);
   const { apiCompanyId } = getActiveCompanyContext(storeUser);
-  const [range, setRange] = useState<DashboardTimeRange>("30d");
-  const [revPeriod, setRevPeriod] = useState<RevenueTimeframe>("30D");
+  const [range, setRange] = useState<DashboardTimeRange>("1y");
+  const [revPeriod, setRevPeriod] = useState<RevenueTimeframe>("1Y");
   const [breakdownOpen, setBreakdownOpen] = useState(false);
   const [forecastOpen, setForecastOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);

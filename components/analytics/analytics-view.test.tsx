@@ -273,16 +273,16 @@ describe("AnalyticsView (measured website & social data)", () => {
     render(<AnalyticsView />);
 
     fireEvent.click(screen.getByTestId("analytics-refresh-btn"));
-    await waitFor(() => expect(state.refresh).toHaveBeenCalledWith("website", "30d"));
+    await waitFor(() => expect(state.refresh).toHaveBeenCalledWith("website", "1y"));
     expect(await screen.findByText("Refreshed · synced 3 min ago")).toBeDefined();
 
     fireEvent.click(screen.getByTestId("export-analytics-report-btn"));
-    await waitFor(() => expect(state.download).toHaveBeenCalledWith("website", "30d"));
-    expect((await screen.findByTestId("analytics-toast")).textContent).toContain("Exported p23-website-analytics-30d-2026-12-16.csv");
+    await waitFor(() => expect(state.download).toHaveBeenCalledWith("website", "1y"));
+    expect((await screen.findByTestId("analytics-toast")).textContent).toContain("Exported p23-website-analytics-1y-2026-12-16.csv");
 
     fireEvent.click(screen.getByTestId("toggle-social-channel"));
     fireEvent.click(screen.getByTestId("export-analytics-report-btn"));
-    await waitFor(() => expect(state.download).toHaveBeenCalledWith("social", "30d"));
+    await waitFor(() => expect(state.download).toHaveBeenCalledWith("social", "1y"));
   });
 
   it("filters the report table by engine (Website) and platform (Social media)", () => {

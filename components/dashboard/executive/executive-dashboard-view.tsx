@@ -32,8 +32,8 @@ const RANGE_OPTIONS: { value: DashboardTimeRange; label: string }[] = [
 
 export function ExecutiveDashboardView() {
   const user = useAuthStore((s) => s.user);
-  const [range, setRange] = useState<DashboardTimeRange>("30d");
-  const [revPeriod, setRevPeriod] = useState<RevenueTimeframe>("30D");
+  const [range, setRange] = useState<DashboardTimeRange>("1y");
+  const [revPeriod, setRevPeriod] = useState<RevenueTimeframe>("1Y");
   const [breakdownOpen, setBreakdownOpen] = useState(false);
   const [forecastOpen, setForecastOpen] = useState(false);
   const [exportToast, setExportToast] = useState<string | null>(null);

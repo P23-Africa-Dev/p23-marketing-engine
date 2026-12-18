@@ -265,7 +265,9 @@ class WebsiteAnalyticsTest extends CustomersTestCase
 
         $this->as($this->user(Roles::SUPERVISOR, 'Sue'));
         $this->getJson('/api/v1/analytics/website')->assertOk();
-        $this->getJson('/api/v1/analytics/website?range=1y')->assertStatus(422)->assertJsonPath('errors.range.0', 'Expected 7d, 30d, 90d or all');
+        $this->getJson('/api/v1/analytics/website?range=2y')->assertStatus(422)->assertJsonPath('errors.range.0', 'Expected 7d, 30d, 90d, 1y or all');
+        // The last 12 months is the default and a valid choice.
+        $this->getJson('/api/v1/analytics/website?range=1y')->assertOk();
         $this->getJson('/api/v1/analytics/social/export?range=2w')->assertStatus(422);
         $this->getJson('/api/v1/analytics/social/myspace')->assertNotFound()->assertJsonPath('success', false);
     }

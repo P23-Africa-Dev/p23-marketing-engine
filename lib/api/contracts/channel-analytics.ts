@@ -8,7 +8,7 @@
 import type { MetricDefinition } from "@/lib/dashboard/metric-definitions";
 
 export type AnalyticsChannel = "website" | "social";
-export type AnalyticsDateRange = "7d" | "30d" | "90d" | "all";
+export type AnalyticsDateRange = "7d" | "30d" | "90d" | "1y" | "all";
 
 export interface ChannelBarDatum {
   id: string;

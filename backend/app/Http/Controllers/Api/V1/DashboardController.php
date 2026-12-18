@@ -65,7 +65,7 @@ class DashboardController extends Controller
     public function activity(Request $request): JsonResponse
     {
         $errors = [];
-        $range = (string) $request->query('range', '30d');
+        $range = (string) $request->query('range', '1y');
         if (! ReportingPeriod::isValid($range)) {
             $errors['range'] = ['Expected 7d, 30d, 90d or 1y'];
         }
@@ -110,16 +110,16 @@ class DashboardController extends Controller
     /** @return array{0: string, 1: string} */
     private function periods(Request $request): array
     {
-        return [strtolower((string) $request->query('range', '30d')), strtoupper((string) $request->query('revPeriod', '30D'))];
+        return [strtolower((string) $request->query('range', '1y')), strtoupper((string) $request->query('revPeriod', '1Y'))];
     }
 
     private function invalid(Request $request): ?JsonResponse
     {
         $errors = [];
-        if (! ReportingPeriod::isValid((string) $request->query('range', '30d')) || ! preg_match('/^(7d|30d|90d|1y)$/', (string) $request->query('range', '30d'))) {
+        if (! ReportingPeriod::isValid((string) $request->query('range', '1y')) || ! preg_match('/^(7d|30d|90d|1y)$/', (string) $request->query('range', '1y'))) {
             $errors['range'] = ['Expected 7d, 30d, 90d or 1y'];
         }
-        if (! preg_match('/^(7D|30D|90D|1Y)$/', (string) $request->query('revPeriod', '30D'))) {
+        if (! preg_match('/^(7D|30D|90D|1Y)$/', (string) $request->query('revPeriod', '1Y'))) {
             $errors['revPeriod'] = ['Expected 7D, 30D, 90D or 1Y'];
         }
 

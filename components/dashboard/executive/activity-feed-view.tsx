@@ -24,7 +24,7 @@ const CATEGORIES: (RealtimeActivityItem["category"] | null)[] = [null, "Lead", "
  * same card style: filter by period and category, 25 per page.
  */
 export function ActivityFeedView() {
-  const [range, setRange] = useState<DashboardTimeRange>("30d");
+  const [range, setRange] = useState<DashboardTimeRange>("1y");
   // ?range= from the dashboard's "See all" (read after mount to keep hydration stable).
   useEffect(() => {
     const fromUrl = new URLSearchParams(window.location.search).get("range") as DashboardTimeRange | null;

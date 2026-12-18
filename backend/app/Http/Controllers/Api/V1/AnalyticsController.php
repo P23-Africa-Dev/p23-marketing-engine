@@ -73,9 +73,9 @@ class AnalyticsController extends Controller
 
     private function respond(Request $request, string $view, \Closure $build): JsonResponse
     {
-        $range = strtolower((string) $request->query('range', '30d'));
+        $range = strtolower((string) $request->query('range', '1y'));
         if (! in_array($range, AnalyticsData::RANGES, true)) {
-            return $this->fail(['range' => ['Expected 7d, 30d, 90d or all']]);
+            return $this->fail(['range' => ['Expected 7d, 30d, 90d, 1y or all']]);
         }
 
         return response()->json(['success' => true, 'message' => '', 'errors' => null, 'data' => $this->cached($request, $view, $range, $build)]);
@@ -83,9 +83,9 @@ class AnalyticsController extends Controller
 
     private function download(Request $request, string $view, string $slug, \Closure $build): JsonResponse|StreamedResponse
     {
-        $range = strtolower((string) $request->query('range', '30d'));
+        $range = strtolower((string) $request->query('range', '1y'));
         if (! in_array($range, AnalyticsData::RANGES, true)) {
-            return $this->fail(['range' => ['Expected 7d, 30d, 90d or all']]);
+            return $this->fail(['range' => ['Expected 7d, 30d, 90d, 1y or all']]);
         }
         $data = $this->cached($request, $view, $range, $build);
         $filename = 'p23-'.$slug.'-analytics-'.$range.'-'.CarbonImmutable::parse($data['meta']['generatedAt'])->format('Y-m-d').'.csv';

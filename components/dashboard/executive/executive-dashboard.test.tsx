@@ -111,7 +111,7 @@ describe("ExecutiveDashboardView", () => {
     await screen.findByTestId("kpi-total-revenue");
 
     const url = String(fetchMock.mock.calls[0][0]);
-    expect(url).toContain("/dashboard/executive?range=30d&revPeriod=30D");
+    expect(url).toContain("/dashboard/executive?range=1y&revPeriod=1Y");
 
     expect(screen.getByTestId("dashboard-greeting-eyebrow").textContent).toContain("WELCOME BACK, THERE");
     expect(screen.getByTestId("kpi-total-revenue").textContent).toContain("£184,200");
@@ -127,7 +127,7 @@ describe("ExecutiveDashboardView", () => {
     await renderDashboard();
     fireEvent.click(screen.getByLabelText("Dashboard timeframe"));
     fireEvent.click(screen.getByRole("option", { name: "Last 90 days" }));
-    await waitFor(() => expect(fetchMock.mock.calls.some(([u]) => String(u).includes("range=90d&revPeriod=30D"))).toBe(true));
+    await waitFor(() => expect(fetchMock.mock.calls.some(([u]) => String(u).includes("range=90d&revPeriod=1Y"))).toBe(true));
 
     fireEvent.click(screen.getByTestId("rev-period-7D"));
     await waitFor(() => expect(fetchMock.mock.calls.some(([u]) => String(u).includes("range=90d&revPeriod=7D"))).toBe(true));
@@ -242,7 +242,7 @@ describe("ExecutiveDashboardView", () => {
     expect(screen.getByTestId("export-toast").textContent).toContain(
       "Exported p23-executive-growth-report-30d-2026-12-16.csv",
     );
-    expect(String(fetchMock.mock.calls.at(-1)?.[0])).toContain("/dashboard/executive/export?range=30d&revPeriod=30D");
+    expect(String(fetchMock.mock.calls.at(-1)?.[0])).toContain("/dashboard/executive/export?range=1y&revPeriod=1Y");
   });
 
   it("renders inside the dark-teal .se-workspace background while keeping the shared navbar untouched", async () => {
