@@ -23,7 +23,7 @@ class Customer extends Model
         'industry', 'city', 'country', 'website', 'email', 'phone', 'primary_engine', 'status',
         'status_changed_at', 'pinned_status', 'pinned_status_reason', 'pinned_by_user_id', 'pinned_at',
         'health_score', 'health_breakdown', 'health_computed_at', 'lifetime_value_usd', 'customer_since',
-        'last_activity_at', 'churned_at', 'meta',
+        'last_activity_at', 'inactive_at', 'meta',
     ];
 
     protected function casts(): array
@@ -39,7 +39,7 @@ class Customer extends Model
             'health_computed_at' => 'datetime',
             'customer_since' => 'datetime',
             'last_activity_at' => 'datetime',
-            'churned_at' => 'datetime',
+            'inactive_at' => 'datetime',
         ];
     }
 

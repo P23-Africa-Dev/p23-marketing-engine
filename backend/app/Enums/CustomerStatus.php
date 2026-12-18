@@ -10,7 +10,8 @@ enum CustomerStatus: string
     case ACTIVE = 'active';
     case RENEWAL_DUE = 'renewal_due';
     case AT_RISK = 'at_risk';
-    case CHURNED = 'churned';
+    /** Nothing live any more (memberships ended, no recent purchase or activity). */
+    case INACTIVE = 'inactive';
 
     /**
      * @return list<string>
@@ -27,7 +28,7 @@ enum CustomerStatus: string
             self::ACTIVE => 'Active',
             self::RENEWAL_DUE => 'Renewal due',
             self::AT_RISK => 'At risk',
-            self::CHURNED => 'Churned',
+            self::INACTIVE => 'Inactive',
         };
     }
 }

@@ -52,7 +52,7 @@ class CustomerController extends Controller
             'owner_id' => ['sometimes', 'nullable', 'integer'],
             'q' => ['sometimes', 'nullable', 'string', 'max:255'],
             'sort' => ['sometimes', 'nullable', Rule::in(CustomerService::SORTS)],
-            'include_churned' => ['sometimes'],
+            'include_inactive' => ['sometimes'],
             'health_lt' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:101'],
             'renewal_within_days' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:730'],
             'inactive_days' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:3650'],

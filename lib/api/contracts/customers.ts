@@ -10,9 +10,9 @@ export type CustomerEngineSlug = "b2b_market_entry" | "membership" | "paid_progr
 
 export type CustomerEngine = "B2B Market Entry" | "Membership" | "Paid Programmes";
 
-export type CustomerStatusSlug = "onboarding" | "active" | "renewal_due" | "at_risk" | "churned";
+export type CustomerStatusSlug = "onboarding" | "active" | "renewal_due" | "at_risk" | "inactive";
 
-export type CustomerStatus = "Onboarding" | "Active" | "Renewal due" | "At risk" | "Churned";
+export type CustomerStatus = "Onboarding" | "Active" | "Renewal due" | "At risk" | "Inactive";
 
 export const ENGINE_LABELS: Record<CustomerEngineSlug, CustomerEngine> = {
   b2b_market_entry: "B2B Market Entry",
@@ -27,10 +27,11 @@ export const STATUS_LABELS: Record<CustomerStatusSlug, CustomerStatus> = {
   active: "Active",
   renewal_due: "Renewal due",
   at_risk: "At risk",
-  churned: "Churned",
+  /** Nothing live any more (memberships ended, no recent purchase or activity). */
+  inactive: "Inactive",
 };
 
-export const STATUS_SLUGS: CustomerStatusSlug[] = ["active", "renewal_due", "onboarding", "at_risk", "churned"];
+export const STATUS_SLUGS: CustomerStatusSlug[] = ["active", "renewal_due", "onboarding", "at_risk", "inactive"];
 
 export function engineSlugFromLabel(label: CustomerEngine): CustomerEngineSlug {
   return (Object.keys(ENGINE_LABELS) as CustomerEngineSlug[]).find((slug) => ENGINE_LABELS[slug] === label) ?? "b2b_market_entry";
@@ -157,7 +158,7 @@ export interface CustomersListFilters {
   owner_id?: number;
   q?: string;
   sort?: string;
-  include_churned?: boolean;
+  include_inactive?: boolean;
   page?: number;
   per_page?: number;
 }
@@ -167,7 +168,6 @@ export interface CustomersOverview {
   total_customers: { value: number; delta_percent: number | null; new_this_period: number };
   active_accounts: { value: number; delta_percent: number | null; share_percent: number };
   avg_lifetime_value: { value_gbp: number; delta_percent: number | null };
-  churn_rate: { value_percent: number; previous_percent: number; delta_points: number; churned_this_period: number };
   status_counts: Record<CustomerStatusSlug, number>;
   engine_counts: { all: number } & Record<CustomerEngineSlug, number>;
   engines: Array<{ slug: CustomerEngineSlug; label: string; color: string }>;

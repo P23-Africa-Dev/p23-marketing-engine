@@ -63,7 +63,7 @@ class CustomerService
     }
 
     /**
-     * @param  array<string, mixed>  $filters  engine, status, country, owner_id, q, include_churned, ids
+     * @param  array<string, mixed>  $filters  engine, status, country, owner_id, q, include_inactive, ids
      * @param  array<int, string>  $except  filter keys to ignore (for facets)
      */
     public function filter(User $user, array $filters, array $except = []): Builder
@@ -79,8 +79,8 @@ class CustomerService
         if ($has('status')) {
             $statuses = array_values(array_intersect(CustomerStatus::values(), (array) (is_array($filters['status']) ? $filters['status'] : explode(',', (string) $filters['status']))));
             $query->whereIn('customers.status', $statuses ?: ['__none__']);
-        } elseif (! filter_var($filters['include_churned'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
-            $query->where('customers.status', '!=', CustomerStatus::CHURNED->value);
+        } elseif (! filter_var($filters['include_inactive'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+            $query->where('customers.status', '!=', CustomerStatus::INACTIVE->value);
         }
 
         if ($has('country')) {
@@ -178,7 +178,7 @@ class CustomerService
                 ->where('status', '!=', EngagementStatus::CANCELLED->value))->count();
         }
 
-        $statusCounts = $this->filter($user, array_merge($filters, ['include_churned' => true]), ['status'])
+        $statusCounts = $this->filter($user, array_merge($filters, ['include_inactive' => true]), ['status'])
             ->toBase()->selectRaw('customers.status as status, count(*) as aggregate')->groupBy('customers.status')
             ->pluck('aggregate', 'status');
         $statuses = [];

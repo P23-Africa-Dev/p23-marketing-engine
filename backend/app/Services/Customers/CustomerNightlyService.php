@@ -44,7 +44,7 @@ class CustomerNightlyService
                 $customer = $this->health->refresh($customer, $now);
                 $stats['customers']++;
 
-                if ($customer->status === CustomerStatus::CHURNED->value) {
+                if ($customer->status === CustomerStatus::INACTIVE->value) {
                     continue;
                 }
 

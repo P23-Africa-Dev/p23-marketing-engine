@@ -104,7 +104,7 @@ vi.mock("@/hooks/use-customers", () => ({
             at_risk: 1,
             renewal_due: 0,
             onboarding: 0,
-            churned: 0,
+            inactive: 0,
           },
           countries: ["Kenya", "Nigeria"],
         },
@@ -122,7 +122,6 @@ vi.mock("@/hooks/use-customers", () => ({
       total_customers: { value: 2, new_this_period: 1, delta_percent: 9.6 },
       active_accounts: { value: 1, share_percent: 50, delta_percent: 6.1 },
       avg_lifetime_value: { value_gbp: 39900, delta_percent: 4.3 },
-      churn_rate: { value_percent: 2.4, delta_points: -0.8 },
       engine_counts: {
         all: 2,
         b2b_market_entry: 1,

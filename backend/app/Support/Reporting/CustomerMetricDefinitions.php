@@ -29,7 +29,7 @@ final class CustomerMetricDefinitions
         return [
             'customers.total' => [
                 'what' => 'Customers P23 has now.'.$mine,
-                'how' => 'Every customer except churned ones. A lead becomes a customer when a deal is won in the CRM or a paid website purchase arrives.',
+                'how' => 'Every customer except inactive ones (nothing live any more). A lead becomes a customer when a deal is won in the CRM or a paid website purchase arrives.',
                 'note' => "The change compares with the number {$periodDays} days ago. \"Converted\" counts customers who became customers in the last {$periodDays} days.",
             ],
             'customers.engines' => [
@@ -39,18 +39,13 @@ final class CustomerMetricDefinitions
             ],
             'customers.active' => [
                 'what' => 'Customers in good standing.',
-                'how' => 'Onboarding, Active and Renewal due customers. At-risk and churned customers are not counted.',
+                'how' => 'Onboarding, Active and Renewal due customers. At-risk and inactive customers are not counted.',
                 'note' => "The share is of all current customers. The change compares with the daily snapshot from {$periodDays} days ago (not shown to staff, whose list is their own).",
             ],
             'customers.avgLtv' => [
                 'what' => 'What an average customer has bought from P23 so far.',
-                'how' => 'Mean lifetime value of current (non-churned) customers. Lifetime value = the sum of their live deals; cancelled deals are left out. Shown in pounds, converted from other currencies.',
+                'how' => 'Mean lifetime value of current customers (inactive ones left out). Lifetime value = the sum of their live deals; cancelled deals are left out. Shown in pounds, converted from other currencies.',
                 'note' => "The change compares with the daily snapshot from {$periodDays} days ago.",
-            ],
-            'customers.churn' => [
-                'what' => 'How many customers P23 lost.',
-                'how' => "Customers who churned in the last {$periodDays} days ÷ customers P23 had {$periodDays} days ago.",
-                'note' => "Lower is better. The change is in percentage points against the {$periodDays} days before. A customer churns when nothing is live any more: memberships end more than {$grace} days ago, and no one-off purchase or activity in {$oneOff} days.",
             ],
             'customers.atRisk' => [
                 'what' => 'Customers whose health has dropped.',
@@ -70,7 +65,7 @@ final class CustomerMetricDefinitions
             'customers.col.health' => self::health($atRisk),
             'customers.col.status' => [
                 'what' => 'Where the customer stands, worked out daily.',
-                'how' => "Checked in this order: Churned (nothing live), Renewal due (term ends within {$renewal} days), At risk (health below {$atRisk}), Onboarding (first {$onboarding} days, or onboarding steps still open), otherwise Active.",
+                'how' => "Checked in this order: Inactive (nothing live: memberships ended more than {$grace} days ago, and no one-off purchase or activity in {$oneOff} days), Renewal due (term ends within {$renewal} days), At risk (health below {$atRisk}), Onboarding (first {$onboarding} days, or onboarding steps still open), otherwise Active.",
                 'note' => $rules,
             ],
             'customers.col.lastActivity' => [

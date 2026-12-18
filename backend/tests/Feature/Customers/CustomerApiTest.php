@@ -91,7 +91,7 @@ class CustomerApiTest extends CustomersTestCase
         $definitions = $this->getJson('/api/v1/customers/overview')->assertOk()->json('data.definitions');
 
         foreach ([
-            'customers.total', 'customers.engines', 'customers.active', 'customers.avgLtv', 'customers.churn',
+            'customers.total', 'customers.engines', 'customers.active', 'customers.avgLtv',
             'customers.atRisk', 'customers.renewalDue', 'customers.col.ltv', 'customers.col.health', 'customers.col.status',
             'customers.col.lastActivity', 'customers.accountLtv', 'customers.dealsWon', 'customers.openOpps', 'customers.health',
             'customers.activeEngines', 'customers.timeline', 'customers.contacts',
@@ -100,6 +100,9 @@ class CustomerApiTest extends CustomersTestCase
             $this->assertNotEmpty($definitions[$key]['how'] ?? null, $key);
         }
         $this->assertStringContainsString('below 72', $definitions['customers.atRisk']['how']);
+        // Churn is not tracked: no churn figure or hint is sent.
+        $this->assertArrayNotHasKey('customers.churn', $definitions);
+        $this->assertStringNotContainsStringIgnoringCase('churn', json_encode($this->getJson('/api/v1/customers/overview')->json('data')));
     }
 
     public function test_overview_kpis(): void
@@ -113,7 +116,6 @@ class CustomerApiTest extends CustomersTestCase
             ->assertJsonPath('data.total_customers.new_this_period', 2)
             ->assertJsonPath('data.active_accounts.value', 2)
             ->assertJsonPath('data.avg_lifetime_value.value_gbp', 5000)
-            ->assertJsonPath('data.churn_rate.value_percent', 0)
             ->assertJsonPath('data.engine_counts.paid_programmes', 2)
             ->assertJsonCount(3, 'data.engines');
     }

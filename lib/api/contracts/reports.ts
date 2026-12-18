@@ -77,7 +77,7 @@ export const SAVED_REPORTS: SavedReportItem[] = [
       { label: "NEW CUSTOMERS", value: "414" },
       { label: "CONVERSION", value: "18.7%" },
       { label: "QUALIFIED LEADS", value: "24,850" },
-      { label: "CHURN", value: "2.4%" },
+      { label: "ACTIVE ACCOUNTS", value: "312" },
     ],
   },
   {

@@ -81,7 +81,7 @@ class AutomationFallbackService
             AutomationEventRecorder::STATUS_CHANGED => match ($p['to'] ?? null) {
                 CustomerStatus::AT_RISK->value => "{$customer->name} is at risk (health {$customer->health_score}). Reach out and find out what has changed.",
                 CustomerStatus::RENEWAL_DUE->value => "{$customer->name} has a renewal coming up. Plan the renewal conversation.",
-                CustomerStatus::CHURNED->value => "{$customer->name} has churned. Consider a win-back call.",
+                CustomerStatus::INACTIVE->value => "{$customer->name} has become inactive (nothing live any more). Consider a win-back call.",
                 default => null,
             },
             AutomationEventRecorder::HEALTH_DROPPED => "{$customer->name} health fell to {$p['after']} (was {$p['before']}). Check in with the account.",

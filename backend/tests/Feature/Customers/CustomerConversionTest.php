@@ -66,7 +66,7 @@ class CustomerConversionTest extends CustomersTestCase
         $customer = Customer::query()->sole();
         $this->assertSame('cancelled', CustomerEngagement::query()->sole()->status);
         $this->assertSame(0.0, (float) $customer->lifetime_value_usd);
-        $this->assertSame('churned', $customer->status);
+        $this->assertSame('inactive', $customer->status);
 
         // Winning it again revives the same engagement.
         $this->winLead($lead['id']);

@@ -9,8 +9,8 @@ class CustomerMetricsDaily extends Model
     protected $table = 'customer_metrics_daily';
 
     protected $fillable = [
-        'organization_id', 'date', 'total', 'active', 'onboarding', 'renewal_due', 'at_risk', 'churned',
-        'new_customers', 'churned_today', 'total_ltv_usd', 'avg_ltv_usd', 'engine_counts',
+        'organization_id', 'date', 'total', 'active', 'onboarding', 'renewal_due', 'at_risk', 'inactive',
+        'new_customers', 'total_ltv_usd', 'avg_ltv_usd', 'engine_counts',
     ];
 
     protected function casts(): array

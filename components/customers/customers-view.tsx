@@ -135,7 +135,7 @@ function StatusBadge({
     "Renewal due": { bg: "#fef3c7", text: "#b45309", dot: "#d97706" },
     Onboarding: { bg: "#e0f2fe", text: "#0369a1", dot: "#0284c7" },
     "At risk": { bg: "#ffe4e6", text: "#be123c", dot: "#e11d48" },
-    Churned: { bg: "#e2e8f0", text: "#475569", dot: "#64748b" },
+    Inactive: { bg: "#e2e8f0", text: "#475569", dot: "#64748b" },
   };
   const s = styles[status];
   return (
@@ -302,7 +302,7 @@ export function CustomersView() {
           ? undefined
           : engineSlugFromLabel(activeEngineTab),
       status: statusFilter === "All" ? undefined : statusFilter,
-      include_churned: statusFilter === "churned" ? true : undefined,
+      include_inactive: statusFilter === "inactive" ? true : undefined,
       country: countryFilter === "All" ? undefined : countryFilter,
       q: debouncedQuery || undefined,
       page: currentPage,

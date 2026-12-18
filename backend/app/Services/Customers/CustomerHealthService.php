@@ -59,7 +59,7 @@ class CustomerHealthService
         if ($status !== $previous) {
             $customer->status = $status;
             $customer->status_changed_at = $now;
-            $customer->churned_at = $status === CustomerStatus::CHURNED->value ? $now : null;
+            $customer->inactive_at = $status === CustomerStatus::INACTIVE->value ? $now : null;
         }
 
         $previousScore = (int) $customer->getOriginal('health_score');
@@ -225,7 +225,7 @@ class CustomerHealthService
         };
 
         if ($live->isEmpty() || ! $live->contains($isLive)) {
-            return CustomerStatus::CHURNED->value;
+            return CustomerStatus::INACTIVE->value;
         }
 
         $window = $now->copy()->addDays((int) $health['renewal_window_days']);

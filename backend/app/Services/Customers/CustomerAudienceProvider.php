@@ -35,7 +35,7 @@ class CustomerAudienceProvider
             ['key' => 'new_members_quarter', 'label' => 'New members this quarter', 'description' => 'Membership customers who joined in the last 90 days', 'filters' => ['engine' => 'membership', 'since_days' => 90], 'trigger' => 'engagement.started', 'automation_type' => 'onboarding_welcome'],
             ['key' => 'onboarding', 'label' => 'Onboarding customers', 'description' => 'In their first 30 days or with open onboarding steps', 'filters' => ['status' => 'onboarding'], 'trigger' => 'engagement.started', 'automation_type' => 'onboarding_welcome'],
             ['key' => 'single_engine', 'label' => 'Single-engine customers', 'description' => 'Cross-sell audience: customers in only one engine', 'filters' => ['engine_count' => 1], 'trigger' => null, 'automation_type' => 'sequential_nurture'],
-            ['key' => 'churned', 'label' => 'Churned customers', 'description' => 'Win-back audience', 'filters' => ['status' => 'churned'], 'trigger' => null, 'automation_type' => 're_engagement_winback'],
+            ['key' => 'inactive', 'label' => 'Inactive customers', 'description' => 'Win-back audience: nothing live any more', 'filters' => ['status' => 'inactive'], 'trigger' => null, 'automation_type' => 're_engagement_winback'],
         ];
     }
 
