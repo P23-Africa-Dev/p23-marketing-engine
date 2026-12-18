@@ -21,7 +21,6 @@ import {
   TrendingUp,
   Users,
   X,
-  Zap,
 } from "lucide-react";
 import {
   ENGINE_LABELS,
@@ -30,7 +29,6 @@ import {
   STATUS_SLUGS,
   engineSlugFromLabel,
   formatDeltaPercent,
-  formatGbp,
   toCustomerRecord,
   type CustomerEngine,
   type CustomerEngineSlug,
@@ -538,8 +536,6 @@ export function CustomersView() {
   };
   const totalDelta = formatDeltaPercent(overview?.total_customers.delta_percent);
   const activeDelta = formatDeltaPercent(overview?.active_accounts.delta_percent);
-  const ltvDelta = formatDeltaPercent(overview?.avg_lifetime_value.delta_percent);
-  const churnDelta = overview?.churn_rate.delta_points ?? 0;
   const atRiskCount = facets?.statuses?.at_risk ?? 0;
   const renewalDueCount = facets?.statuses?.renewal_due ?? 0;
 
@@ -552,14 +548,6 @@ export function CustomersView() {
     activeAccounts: {
       formatted: (overview?.active_accounts.value ?? 0).toLocaleString("en-US"),
       subtext: `${overview?.active_accounts.share_percent ?? 0}% of all customers`,
-    },
-    avgLifetimeValue: {
-      formatted: formatGbp(overview?.avg_lifetime_value.value_gbp ?? 0),
-      subtext: "across all engines",
-    },
-    churnRate: {
-      formatted: `${overview?.churn_rate.value_percent ?? 0}%`,
-      subtext: "last 30 days · lower is better",
     },
     engineCounts: {
       all: overview?.engine_counts.all ?? 0,
@@ -1074,82 +1062,31 @@ export function CustomersView() {
             </div>
           </section>
 
-          {/* Right: 2 Stacked Dark #09232d KPI Bars */}
-          <div className="flex flex-col justify-between gap-3">
-            <section
-              data-testid="kpi-active-accounts"
-              className="flex-1 rounded-[18px] border border-[#294f5d]/40 bg-[#09232d] px-5 py-4 flex items-center justify-between gap-3 shadow-[var(--exec-dark-card-shadow)]"
-            >
-              <div className="min-w-0">
-                <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-white/65">
-                  <TrendingUp className="w-3.5 h-3.5 text-[#2ae9c9]" />
-                  Active Accounts
-                  {hint("customers.active", "Active Accounts")}
-                </span>
-                <div className="mt-1 flex items-baseline gap-2">
-                  <strong className="text-[26px] font-bold text-white leading-none tabular-nums">
-                    {metrics.activeAccounts.formatted}
-                  </strong>
-                  <span className="text-[11.5px] text-white/55 tabular-nums">
-                    {metrics.activeAccounts.subtext}
-                  </span>
-                </div>
-              </div>
+          {/* Right: Active Accounts Dark #09232d KPI Card */}
+          <section
+            data-testid="kpi-active-accounts"
+            className="rounded-[22px] border border-[#294f5d]/40 bg-[#09232d] p-5 sm:p-6 flex flex-col justify-between gap-4 min-h-[212px] shadow-[var(--exec-dark-card-shadow)]"
+          >
+            <div className="flex items-center justify-between gap-3">
+              <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-white/75">
+                <TrendingUp className="w-4 h-4 text-[#2ae9c9]" />
+                Active Accounts
+                {hint("customers.active", "Active Accounts")}
+              </span>
               <span className="inline-flex items-center rounded-full bg-[#b8f78e] px-2.5 py-0.5 text-[11px] font-bold text-[#022228] tabular-nums shrink-0">
                 {activeDelta.arrow} {activeDelta.text}
               </span>
-            </section>
-
-            <div className="grid grid-cols-2 gap-3 flex-1">
-              <section
-                data-testid="kpi-avg-ltv"
-                className="rounded-[18px] border border-[#294f5d]/40 bg-[#09232d] px-4 py-3.5 flex flex-col justify-between shadow-[var(--exec-dark-card-shadow)]"
-              >
-                <div className="flex items-center justify-between gap-1">
-                  <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-white/65">
-                    <Zap className="w-3 h-3 text-[#b8f78e]" />
-                    Avg. LTV
-                    {hint("customers.avgLtv", "Avg. LTV")}
-                  </span>
-                  <span className="text-[10px] font-bold text-[#2ae9c9] tabular-nums">
-                    {ltvDelta.arrow} {ltvDelta.text}
-                  </span>
-                </div>
-                <strong className="mt-1.5 text-[22px] font-bold text-white leading-none tabular-nums">
-                  {metrics.avgLifetimeValue.formatted}
-                </strong>
-                <span className="mt-1 text-[10.5px] text-white/55">
-                  {metrics.avgLifetimeValue.subtext}
-                </span>
-              </section>
-
-              <section
-                data-testid="kpi-churn-rate"
-                className="rounded-[18px] border border-[#294f5d]/40 bg-[#09232d] px-4 py-3.5 flex flex-col justify-between shadow-[var(--exec-dark-card-shadow)]"
-              >
-                <div className="flex items-center justify-between gap-1">
-                  <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-white/65">
-                    Churn Rate
-                    {hint("customers.churn", "Churn Rate")}
-                  </span>
-                  <span
-                    className="text-[10px] font-bold text-[#b8f78e] tabular-nums"
-                    title="Change vs the previous 30 days, in percentage points"
-                  >
-                    {churnDelta === 0
-                      ? "0 pts"
-                      : `${churnDelta > 0 ? "↑" : "↓"} ${Math.abs(churnDelta)} pts`}
-                  </span>
-                </div>
-                <strong className="mt-1.5 text-[22px] font-bold text-white leading-none tabular-nums">
-                  {metrics.churnRate.formatted}
-                </strong>
-                <span className="mt-1 text-[10.5px] text-white/55">
-                  {metrics.churnRate.subtext}
-                </span>
-              </section>
             </div>
-          </div>
+
+            <div>
+              <strong className="block text-[36px] sm:text-[42px] font-bold text-white leading-none tracking-tight tabular-nums">
+                {metrics.activeAccounts.formatted}
+              </strong>
+              <p className="mt-2 text-[12.5px] font-medium text-white/60 tabular-nums">
+                {metrics.activeAccounts.subtext}
+              </p>
+            </div>
+          </section>
         </div>
 
         {/* Row 2: Master-Detail Workspace (Directory and independently scrolling inspector) */}
