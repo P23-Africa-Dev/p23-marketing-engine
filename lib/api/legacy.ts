@@ -201,3 +201,90 @@ export function declineLegacyBrn(id: number) {
 export function deleteLegacyBrn(id: number) {
   return marketingRequest<{ message: string }>({ method: "DELETE", path: `/legacy/brn/${id}` });
 }
+
+// ---- Readiness assessments ---------------------------------------------------
+
+/** The website's four readiness tiers, lowest first (tier_name is stored in English). */
+export const READINESS_TIERS = [
+  { id: "tier1", name: "Early Exploration" },
+  { id: "tier2", name: "Building Momentum" },
+  { id: "tier3", name: "Almost Market-Ready" },
+  { id: "tier4", name: "Ready to Execute" },
+] as const;
+
+export type ReadinessTierId = (typeof READINESS_TIERS)[number]["id"];
+
+export type LegacyAssessmentCategory = {
+  id: number | null;
+  title: string | null;
+  score: number | null;
+  band: "red" | "amber" | "green" | string | null;
+  headline: string | null;
+  next_step: string | null;
+};
+
+export type LegacyAssessment = {
+  id: number;
+  full_name: string | null;
+  email: string | null;
+  phone: string | null;
+  company_name: string | null;
+  role: string | null;
+  industry: string | null;
+  target_markets: string[];
+  total_score: number | null;
+  /** 42, or 36 when category 5 was marked not applicable. */
+  max_score: number | null;
+  percentage: number | null;
+  cat5_na: boolean;
+  tier_id: ReadinessTierId | string | null;
+  tier_name: string | null;
+  biggest_risk_category: string | null;
+  locale: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+  synced_at: string | null;
+  // detail only
+  website?: string | null;
+  expansion_plans?: string | null;
+  category_scores?: Array<LegacyAssessmentCategory | null>;
+  answers?: Record<string, number>;
+  visitor_id?: string | null;
+  visit_session_id?: string | null;
+  ip_address?: string | null;
+  user_agent?: string | null;
+};
+
+export type AssessmentFilters = {
+  tier?: ReadinessTierId | "";
+  search?: string;
+  date_from?: string;
+  date_to?: string;
+  page?: number;
+  per_page?: number;
+};
+
+export type AssessmentStats = {
+  total: number;
+  today: number;
+  this_week: number;
+  this_month: number;
+  average_percentage: number | null;
+  by_tier: Array<{ id: ReadinessTierId; name: string; count: number }>;
+};
+
+export function listLegacyAssessments(filters: AssessmentFilters) {
+  return marketingRequest<Paginated<LegacyAssessment>>({ path: "/legacy/assessments", query: filters });
+}
+
+export async function getLegacyAssessmentStats(): Promise<AssessmentStats> {
+  return (await marketingRequest<{ data: AssessmentStats }>({ path: "/legacy/assessments/stats" })).data;
+}
+
+export async function getLegacyAssessment(id: number): Promise<LegacyAssessment> {
+  return (await marketingRequest<{ data: LegacyAssessment }>({ path: `/legacy/assessments/${id}` })).data;
+}
+
+export function exportLegacyAssessments(filters: Omit<AssessmentFilters, "page" | "per_page">) {
+  return marketingDownload("/legacy/assessments/export", filters, "readiness-assessments.csv");
+}

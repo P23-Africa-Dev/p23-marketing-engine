@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class WhatsAppSetting extends Model
 {
     /** Legacy intake resources that can trigger the welcome message. */
-    public const GREETING_SOURCES = ['contact_submissions', 'consultation_applications', 'brn_submissions'];
+    public const GREETING_SOURCES = ['contact_submissions', 'quiz_submissions', 'consultation_applications', 'brn_submissions'];
 
     /** Lead fields a template variable can be filled from. */
     public const VARIABLE_FIELDS = ['first_name', 'full_name', 'company', 'enquiry_topic', 'rep_first_name'];

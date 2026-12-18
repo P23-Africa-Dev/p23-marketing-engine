@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
  * 2. else by its visitor id: that visitor's latest session started before the form was sent;
  * 3. else by IP address: the latest session from the same IP that started in
  *    the 24 hours before the form was sent (only contact and consultation
- *    forms record the IP).
+ *    forms and readiness assessments record the IP).
  *
  * A lead that matches nothing is stored as unmatched (source "unknown") and
  * reported as such — never guessed. Matching is re-tried for recent leads
@@ -27,6 +27,7 @@ class LeadVisitMatcher
     /** Mirror table of each website resource that creates leads. */
     private const TABLES = [
         'contact_submissions' => 'legacy_contact_submissions',
+        'quiz_submissions' => 'legacy_quiz_submissions',
         'consultation_applications' => 'legacy_consultation_applications',
         'brn_submissions' => 'legacy_brn_submissions',
         'seats' => 'legacy_seats',

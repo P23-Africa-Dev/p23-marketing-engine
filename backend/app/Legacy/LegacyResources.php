@@ -18,6 +18,7 @@ use App\Models\Legacy\LegacyEventUpdateHistory;
 use App\Models\Legacy\LegacyModel;
 use App\Models\Legacy\LegacyPageVisit;
 use App\Models\Legacy\LegacyPlaybookDownload;
+use App\Models\Legacy\LegacyQuizSubmission;
 use App\Models\Legacy\LegacySalesBookDownload;
 use App\Models\Legacy\LegacyScheduledSession;
 use App\Models\Legacy\LegacySeat;
@@ -69,6 +70,9 @@ final class LegacyResources
         'chat_messages' => ['model' => LegacyChatMessage::class, 'push' => true],
 
         'brn_submissions' => ['model' => LegacyBrnSubmission::class, 'push' => true],
+
+        // Finished readiness assessments (the website keeps unfinished ones in quiz_drafts, not bridged).
+        'quiz_submissions' => ['model' => LegacyQuizSubmission::class, 'push' => true],
 
         'page_visits' => ['model' => LegacyPageVisit::class, 'push' => false],
         'clicks' => ['model' => LegacyClick::class, 'push' => false],

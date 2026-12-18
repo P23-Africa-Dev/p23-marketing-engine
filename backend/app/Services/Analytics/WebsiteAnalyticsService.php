@@ -242,6 +242,7 @@ class WebsiteAnalyticsService
 
         return [
             'contact' => $in('legacy_contact_submissions', 'submitted_at', fn ($q) => $q->whereNotNull('submitted_at')),
+            'quiz' => $in('legacy_quiz_submissions', 'legacy_created_at'),
             'consultation' => $in('legacy_consultation_applications', 'submitted_at', fn ($q) => $q->whereNotNull('submitted_at')),
             'brn' => $in('legacy_brn_submissions', 'legacy_created_at'),
             'playbook' => $in('legacy_playbook_downloads', 'legacy_created_at'),

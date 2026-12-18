@@ -246,7 +246,7 @@ class LegacySyncTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.enabled', true)
             ->assertJsonPath('data.has_errors', false)
-            ->assertJsonCount(19, 'data.resources')
+            ->assertJsonCount(20, 'data.resources')
             ->assertJsonFragment(['resource' => 'contact_submissions', 'records' => 1]);
     }
 }

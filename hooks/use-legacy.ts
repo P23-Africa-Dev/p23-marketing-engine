@@ -7,13 +7,17 @@ import {
   declineLegacyBrn,
   deleteLegacyBrn,
   deleteLegacyContact,
+  getLegacyAssessment,
+  getLegacyAssessmentStats,
   getLegacyBrn,
   getLegacyBrnStats,
   getLegacyContact,
   getLegacyContactStats,
   getLegacySyncStatus,
+  listLegacyAssessments,
   listLegacyBrn,
   listLegacyContacts,
+  type AssessmentFilters,
   type BrnFilters,
   type BrnTier,
   type ContactFilters,
@@ -32,6 +36,10 @@ export const legacyKeys = {
   brnList: (filters: BrnFilters) => [...legacyKeys.brn(), "list", filters] as const,
   brnStats: () => [...legacyKeys.brn(), "stats"] as const,
   brnDetail: (id: number) => [...legacyKeys.brn(), "detail", id] as const,
+  assessments: () => [...legacyKeys.all, "assessments"] as const,
+  assessmentList: (filters: AssessmentFilters) => [...legacyKeys.assessments(), "list", filters] as const,
+  assessmentStats: () => [...legacyKeys.assessments(), "stats"] as const,
+  assessment: (id: number) => [...legacyKeys.assessments(), "detail", id] as const,
 };
 
 /** Don't retry auth/permission/validation errors. */
@@ -153,5 +161,30 @@ export function useDeleteLegacyBrn() {
   return useMutation({
     mutationFn: (id: number) => deleteLegacyBrn(id),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: legacyKeys.brn() }),
+  });
+}
+
+// ---- Readiness assessments -----------------------------------------------------
+
+export function useLegacyAssessments(filters: AssessmentFilters, enabled = true) {
+  return useQuery({
+    queryKey: legacyKeys.assessmentList(filters),
+    queryFn: () => listLegacyAssessments(filters),
+    placeholderData: keepPreviousData,
+    enabled,
+    retry,
+  });
+}
+
+export function useLegacyAssessmentStats(enabled = true) {
+  return useQuery({ queryKey: legacyKeys.assessmentStats(), queryFn: getLegacyAssessmentStats, enabled, retry });
+}
+
+export function useLegacyAssessment(id: number | null) {
+  return useQuery({
+    queryKey: legacyKeys.assessment(id ?? 0),
+    queryFn: () => getLegacyAssessment(id as number),
+    enabled: id !== null,
+    retry,
   });
 }

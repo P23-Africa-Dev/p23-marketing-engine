@@ -12,7 +12,7 @@ type LegacyLinkItem = {
   processed_at: string | null;
 };
 
-type LegacyResource = "contact_submissions" | "consultation_applications" | "brn_submissions";
+type LegacyResource = "contact_submissions" | "quiz_submissions" | "consultation_applications" | "brn_submissions";
 
 /**
  * Where a website record went in the sales system (CRM lead and/or customer),

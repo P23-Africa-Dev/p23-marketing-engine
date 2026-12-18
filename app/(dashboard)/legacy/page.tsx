@@ -6,6 +6,7 @@ import {
   ArrowRight,
   CalendarDays,
   CheckCircle2,
+  ClipboardCheck,
   Download,
   Inbox,
   MessagesSquare,
@@ -22,7 +23,12 @@ import {
   timeAgo,
   type SurfaceVariant,
 } from "@/components/legacy/legacy-ui";
-import { useLegacyBrnStats, useLegacyContactStats, useLegacySyncStatus } from "@/hooks/use-legacy";
+import {
+  useLegacyAssessmentStats,
+  useLegacyBrnStats,
+  useLegacyContactStats,
+  useLegacySyncStatus,
+} from "@/hooks/use-legacy";
 import {
   useLegacyConsultationStats,
   useLegacyEbookStats,
@@ -212,6 +218,7 @@ const RESOURCE_LABELS: Record<string, string> = {
   sales_book_downloads: "Sales book downloads",
   ultimate_funding_downloads: "Funding guide downloads",
   contact_submissions: "Contact submissions",
+  quiz_submissions: "Readiness assessments",
   consultation_applications: "Consultations",
   brn_submissions: "BRN applications",
   page_visits: "Page visits",
@@ -222,6 +229,7 @@ export default function LegacyOverviewPage() {
   const { canReviewApplications } = useLegacyAccess();
   const contacts = useLegacyContactStats(canReviewApplications);
   const brn = useLegacyBrnStats(canReviewApplications);
+  const assessments = useLegacyAssessmentStats(canReviewApplications);
   const events = useLegacyEventStats();
   const ebooks = useLegacyEbookStats();
   const consultations = useLegacyConsultationStats(canReviewApplications);
@@ -295,7 +303,7 @@ export default function LegacyOverviewPage() {
       </div>
 
       {canReviewApplications ? (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           <OverviewCard
             icon={Inbox}
             title="Contact submissions"
@@ -351,10 +359,38 @@ export default function LegacyOverviewPage() {
               variant="mint"
             />
           </OverviewCard>
+
+          <OverviewCard
+            icon={ClipboardCheck}
+            title="Readiness assessments"
+            href="/legacy/assessments"
+            linkLabel="Open"
+            variant="violet"
+            cols={3}
+          >
+            <SummaryTile
+              label="This week"
+              value={assessments.data?.this_week ?? 0}
+              loading={assessments.isLoading}
+              variant="violet"
+            />
+            <SummaryTile
+              label="Average"
+              value={assessments.data?.average_percentage != null ? `${assessments.data.average_percentage}%` : "—"}
+              loading={assessments.isLoading}
+              variant="violet"
+            />
+            <SummaryTile
+              label="Total"
+              value={(assessments.data?.total ?? 0).toLocaleString()}
+              loading={assessments.isLoading}
+              variant="violet"
+            />
+          </OverviewCard>
         </div>
       ) : (
         <Card variant="sky" className="p-5 text-[13px] font-medium">
-          Contacts, consultations and BRN applications are available to admins and supervisors.
+          Contacts, consultations, BRN applications and readiness assessments are available to admins and supervisors.
         </Card>
       )}
 

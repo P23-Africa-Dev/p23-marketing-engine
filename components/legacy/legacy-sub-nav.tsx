@@ -5,6 +5,7 @@ import { useRouter, usePathname } from "next/navigation";
 import {
   BookOpen,
   CalendarDays,
+  ClipboardCheck,
   Download,
   Globe2,
   Inbox,
@@ -30,6 +31,7 @@ const SECTIONS: NavItem[] = [
   { href: "/legacy/contacts", label: "Contacts", icon: Inbox, access: "reviewers" },
   { href: "/legacy/consultations", label: "Consultations", icon: MessagesSquare, access: "reviewers" },
   { href: "/legacy/brn", label: "BRN", icon: Network, access: "reviewers" },
+  { href: "/legacy/assessments", label: "Assessments", icon: ClipboardCheck, access: "reviewers" },
   { href: "/legacy/clicks", label: "Click Reports", icon: MousePointerClick },
   { href: "/legacy/expansion", label: "Expansion Guide", icon: Globe2, access: "admin" },
 ];

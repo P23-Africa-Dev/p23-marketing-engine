@@ -110,7 +110,7 @@ return [
         // Legacy resources the intake processes; remove one to switch it off.
         'resources' => array_values(array_filter(array_map('trim', explode(',', (string) env(
             'CUSTOMERS_LEGACY_INTAKE_RESOURCES',
-            'contact_submissions,consultation_applications,consultation_payments,scheduled_sessions,brn_submissions,ultimate_funding_downloads,seats,event_feedback,playbook_downloads,sales_book_downloads',
+            'contact_submissions,quiz_submissions,consultation_applications,consultation_payments,scheduled_sessions,brn_submissions,ultimate_funding_downloads,seats,event_feedback,playbook_downloads,sales_book_downloads',
         ))))),
         // $50 Funding Directory buyers become CRM leads, not customers, unless enabled.
         'funding_directory_creates_customer' => (bool) env('CUSTOMERS_FUNDING_DIRECTORY_CREATES_CUSTOMER', false),

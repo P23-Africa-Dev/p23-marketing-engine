@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\Legacy\ConsultationController;
 use App\Http\Controllers\Api\Legacy\ContactSubmissionController;
 use App\Http\Controllers\Api\Legacy\EbookController;
 use App\Http\Controllers\Api\Legacy\EventController;
+use App\Http\Controllers\Api\Legacy\QuizSubmissionController;
 use App\Http\Controllers\Api\Legacy\ResourceHubController;
 use App\Http\Controllers\Api\Legacy\SyncStatusController;
 use App\Http\Controllers\Api\Legacy\WebhookController;
@@ -168,6 +169,14 @@ Route::prefix('legacy')->name('legacy.')->group(function () {
             Route::post('/{brn}/approve', [BrnSubmissionController::class, 'approve'])->whereNumber('brn')->name('approve');
             Route::post('/{brn}/decline', [BrnSubmissionController::class, 'decline'])->whereNumber('brn')->name('decline');
             Route::delete('/{brn}', [BrnSubmissionController::class, 'destroy'])->whereNumber('brn')->name('destroy');
+        });
+
+        // Applications › Readiness assessments — admin|supervisor; read-only.
+        Route::middleware('role:admin|supervisor')->prefix('assessments')->name('assessments.')->group(function () {
+            Route::get('/', [QuizSubmissionController::class, 'index'])->name('index');
+            Route::get('/stats', [QuizSubmissionController::class, 'stats'])->name('stats');
+            Route::get('/export', [QuizSubmissionController::class, 'export'])->name('export');
+            Route::get('/{assessment}', [QuizSubmissionController::class, 'show'])->whereNumber('assessment')->name('show');
         });
 
         // Content › Events — any staff role (same as the old dashboard).

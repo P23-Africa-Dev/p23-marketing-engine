@@ -93,7 +93,7 @@ return [
     'general_engine_label' => 'General',
 
     // CRM leads that came in through a website form.
-    'website_capture_methods' => ['website_form', 'consultation_form', 'website_purchase', 'brn_form', 'event_seat'],
+    'website_capture_methods' => ['website_form', 'quiz_form', 'consultation_form', 'website_purchase', 'brn_form', 'event_seat'],
 
     // Answers to "How did you hear about us?" that name a social platform.
     'social_referral_answers' => [
@@ -109,6 +109,7 @@ return [
      */
     'completed_actions' => [
         'contact' => ['label' => 'Contact enquiry sent', 'target' => 'Contact page form', 'tag' => 'B2B Market Entry', 'route' => 'Contact_Page'],
+        'quiz' => ['label' => 'Readiness assessment completed', 'target' => 'Market Entry Readiness Assessment', 'tag' => 'B2B Market Entry', 'route' => 'Quiz_Start_Page'],
         'consultation' => ['label' => 'Consultation application', 'target' => 'Consultation booking flow', 'tag' => 'Paid Programmes', 'route' => null],
         'brn' => ['label' => 'NOEL / BRN membership application', 'target' => 'NOEL interest form', 'tag' => 'Membership', 'route' => 'NOEL_Form_Page'],
         'playbook' => ['label' => "Founders' Playbook download", 'target' => 'Playbook download form (site-wide)', 'tag' => 'Lead Magnet', 'route' => null],

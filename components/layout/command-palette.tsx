@@ -43,6 +43,15 @@ const QUICK_ROUTES: QuickRouteItem[] = [
     featureFlag: "legacy",
   },
   {
+    id: "nav-legacy-assessments",
+    title: "Legacy · Readiness Assessments",
+    subtitle: "African Market Entry Readiness Assessments: score, tier and biggest risk",
+    href: "/legacy/assessments",
+    category: "Navigation",
+    icon: <Archive size={16} />,
+    featureFlag: "legacy",
+  },
+  {
     id: "nav-legacy-brn",
     title: "Legacy · BRN Applications",
     subtitle: "NOEL54 business network applications — approve or decline",

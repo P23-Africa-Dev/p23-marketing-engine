@@ -21,6 +21,7 @@ export type LeadSourceOption = {
 
 export const LEAD_SOURCES: LeadSourceOption[] = [
   { key: "website_contact", label: "Website · Contact form", manual: false, group: "website" },
+  { key: "website_assessment", label: "Website · Readiness assessment", manual: false, group: "website" },
   { key: "website_consultation", label: "Website · Consultation", manual: false, group: "website" },
   { key: "funding_directory", label: "Website · Funding Directory", manual: false, group: "website" },
   { key: "website_other", label: "Website · Other", manual: true, group: "website" },

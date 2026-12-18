@@ -121,6 +121,7 @@ class SettingsRegistry
                         'key' => 'customers.intake.resources', 'type' => 'multiselect',
                         'options' => [
                             ['value' => 'contact_submissions', 'label' => 'Contact enquiries'],
+                            ['value' => 'quiz_submissions', 'label' => 'Readiness assessments'],
                             ['value' => 'consultation_applications', 'label' => 'Consultation applications'],
                             ['value' => 'consultation_payments', 'label' => 'Consultation payments'],
                             ['value' => 'scheduled_sessions', 'label' => 'Scheduled sessions'],

@@ -36,7 +36,7 @@ return [
         'event_sources' => ['event', 'events'],
         'partnership_capture_methods' => ['brn_form'],
         'partnership_sources' => ['noel54', 'partner', 'partners', 'partnership'],
-        'website_capture_methods' => ['website_form', 'consultation_form', 'website_purchase'],
+        'website_capture_methods' => ['website_form', 'quiz_form', 'consultation_form', 'website_purchase'],
         'website_sources' => ['website', 'funding_directory'],
     ],
 

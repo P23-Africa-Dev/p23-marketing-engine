@@ -35,6 +35,7 @@ import { EmailPanel } from "@/components/crm/email/email-panel";
 import { WhatsAppPanel } from "@/components/crm/whatsapp/whatsapp-panel";
 import { ActivityComposer } from "@/components/crm/activities/activity-composer";
 import { ActivityTimeline } from "@/components/crm/activities/activity-timeline";
+import { LeadReadinessCard } from "@/components/crm/lead-readiness-card";
 import { useAuthStore } from "@/store/auth";
 import { useCrmUiStore } from "@/store/crm-ui";
 import { getActiveCompanyContext } from "@/lib/company-context";
@@ -1032,6 +1033,8 @@ export function LeadProfileDrawer() {
                   <h3 className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
                     Deal &amp; Qualification
                   </h3>
+
+                  {!isEditing && <LeadReadinessCard meta={lead.meta} />}
 
                   {isEditing && draft ? (
                     <div className="space-y-3">

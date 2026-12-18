@@ -18,6 +18,7 @@ use App\Models\Legacy\LegacyEvent;
 use App\Models\Legacy\LegacyEventFeedback;
 use App\Models\Legacy\LegacyModel;
 use App\Models\Legacy\LegacyPlaybookDownload;
+use App\Models\Legacy\LegacyQuizSubmission;
 use App\Models\Legacy\LegacySalesBookDownload;
 use App\Models\Legacy\LegacyScheduledSession;
 use App\Models\Legacy\LegacySeat;
@@ -38,7 +39,8 @@ use Throwable;
  * Brings the old P23 Africa website's records into the sales system. The
  * legacy_* mirror stays read-only; legacy_links records where each record went.
  *
- *  intent     contact forms, consultation applications, pending BRN → CRM lead
+ *  intent     contact forms, readiness assessments, consultation
+ *             applications, pending BRN                              → CRM lead
  *  purchase   paid consultation, approved BRN                       → customer + engagement
  *  signal     event seats/feedback, ebook downloads by customers    → customer timeline (health)
  *
@@ -54,6 +56,7 @@ class LegacyIntakeService
         'consultation_payments' => LegacyConsultationPayment::class,
         'scheduled_sessions' => LegacyScheduledSession::class,
         'brn_submissions' => LegacyBrnSubmission::class,
+        'quiz_submissions' => LegacyQuizSubmission::class,
         'ultimate_funding_downloads' => LegacyUltimateFundingDownload::class,
         'seats' => LegacySeat::class,
         'event_feedback' => LegacyEventFeedback::class,
@@ -143,6 +146,7 @@ class LegacyIntakeService
             'consultation_payments' => $this->consultationPayment($record),
             'scheduled_sessions' => $this->scheduledSession($record),
             'brn_submissions' => $this->brn($record),
+            'quiz_submissions' => $this->readinessAssessment($record),
             'ultimate_funding_downloads' => $this->fundingDirectory($record),
             'seats' => $this->seat($record),
             'event_feedback' => $this->feedback($record),
@@ -165,6 +169,7 @@ class LegacyIntakeService
             'brn_submissions' => $record->status === 'approved' && $record->tier
                 ? ($link?->customer_engagement_id ? 'unchanged' : 'would_create_customer')
                 : ($record->status === 'declined' ? 'skipped' : ($link ? 'unchanged' : 'would_create_lead')),
+            'quiz_submissions' => blank($record->email) ? 'skipped' : ($link ? 'unchanged' : 'would_create_lead'),
             'ultimate_funding_downloads' => ! $record->payment_completed ? 'skipped' : ($link ? 'unchanged' : 'would_create_lead'),
             'seats' => blank($record->email) ? 'skipped' : ($this->contactByEmail($record->email)
                 ? ($link ? 'unchanged' : 'would_add_signal')
@@ -245,6 +250,97 @@ class LegacyIntakeService
         }
 
         return $outcome;
+    }
+
+    /**
+     * A finished African Market Entry Readiness Assessment. The tier sets the
+     * priority (the readier the company, the closer it is to buying market
+     * entry work); the score, tier and biggest risk go on the lead as
+     * meta.readiness_assessment (latest assessment wins) and in the activity.
+     */
+    private function readinessAssessment(LegacyQuizSubmission $q): string
+    {
+        if (blank($q->email)) {
+            return $this->skip('quiz_submissions', $q->legacy_id, 'no email');
+        }
+
+        $markets = $q->markets();
+        $score = $q->scoreLabel();
+        $tier = $q->tier_name ?: (LegacyQuizSubmission::TIERS[$q->tier_id] ?? null);
+        [$priority, $hot] = match ($q->tier_id) {
+            'tier4' => ['high', true],
+            'tier3' => ['high', false],
+            'tier2' => ['medium', false],
+            default => ['low', false],
+        };
+        $headline = trim(implode(' · ', array_filter([
+            $score ? 'Score '.$score : null,
+            $tier,
+            $q->biggest_risk_category ? 'Biggest risk: '.$q->biggest_risk_category : null,
+        ])));
+
+        [$lead, $outcome] = $this->intakeLead('quiz_submissions', $q->legacy_id, [
+            'name' => $q->full_name ?: Str::before((string) $q->email, '@'),
+            'email' => $q->email,
+            'phone' => filled($q->phone) ? trim((string) $q->phone) : null,
+            'company_name' => $q->company_name,
+            'website' => $q->website,
+            'position' => $q->role,
+            'industry' => $q->industry,
+            'location' => $markets !== [] ? implode(', ', array_slice($markets, 0, 3)) : null,
+            'source' => 'website',
+            'capture_method' => 'quiz_form',
+            'channel' => 'website',
+            'priority' => $priority,
+            'is_hot' => $hot,
+            'hot_trigger_reason' => $hot ? 'Readiness assessment: '.($tier ?? 'top tier').($score ? ' ('.$score.')' : '') : null,
+            'engine' => 'b2b_market_entry',
+            'summary' => Str::limit(trim(implode("\n\n", array_filter([
+                $headline !== '' ? 'Readiness assessment: '.$headline.'.' : null,
+                $q->expansion_plans ? trim((string) $q->expansion_plans) : null,
+            ]))), 4900, ''),
+            'meta' => array_filter([
+                'legacy' => ['resource' => 'quiz_submissions', 'id' => $q->legacy_id],
+                'expansion_markets' => $markets,
+                'readiness_assessment' => $this->assessmentMeta($q),
+            ], fn ($v) => $v !== null && $v !== []),
+        ], [
+            'title' => 'Readiness assessment completed',
+            'description' => $headline !== '' ? $headline : null,
+            'happened_at' => $q->legacy_created_at,
+        ]);
+
+        // A lead that already existed (another form, an earlier assessment) still
+        // shows the latest assessment, without touching what a rep has edited.
+        $meta = (array) $lead->meta;
+        $current = $meta['readiness_assessment'] ?? null;
+        $incoming = $this->assessmentMeta($q);
+        if (! is_array($current) || (string) ($current['submitted_at'] ?? '') <= (string) ($incoming['submitted_at'] ?? '')) {
+            if ($current != $incoming) {
+                $meta['readiness_assessment'] = $incoming;
+                $lead->forceFill(['meta' => $meta])->saveQuietly();
+            }
+        }
+
+        return $outcome;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function assessmentMeta(LegacyQuizSubmission $q): array
+    {
+        return [
+            'legacy_id' => $q->legacy_id,
+            'total_score' => $q->total_score,
+            'max_score' => $q->max_score,
+            'percentage' => $q->percentage,
+            'tier_id' => $q->tier_id,
+            'tier_name' => $q->tier_name,
+            'biggest_risk_category' => $q->biggest_risk_category,
+            'cat5_na' => (bool) $q->cat5_na,
+            'submitted_at' => $q->legacy_created_at?->toIso8601String(),
+        ];
     }
 
     private function consultationApplication(LegacyConsultationApplication $a): string
@@ -774,6 +870,7 @@ class LegacyIntakeService
         $user->notify(new NewWebsiteLeadNotification($lead, match ($resource) {
             'consultation_applications' => 'consultation application',
             'brn_submissions' => 'NOEL54 membership application',
+            'quiz_submissions' => 'readiness assessment',
             'ultimate_funding_downloads' => 'Funding Directory buyer',
             'seats' => 'event seat booking',
             default => 'website enquiry',

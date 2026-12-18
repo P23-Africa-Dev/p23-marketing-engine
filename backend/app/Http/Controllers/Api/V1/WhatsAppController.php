@@ -174,6 +174,7 @@ class WhatsAppController extends Controller
             ])->values(),
             'sources' => [
                 ['key' => 'contact_submissions', 'label' => 'Contact form'],
+                ['key' => 'quiz_submissions', 'label' => 'Readiness assessment'],
                 ['key' => 'consultation_applications', 'label' => 'Consultation application'],
                 ['key' => 'brn_submissions', 'label' => 'NOEL54 membership application'],
             ],
