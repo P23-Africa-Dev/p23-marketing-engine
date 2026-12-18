@@ -260,7 +260,8 @@ function WorkspaceSettingsScreen({ focusSection }: { focusSection?: WorkspaceSet
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { companyId } = useSettingsAccess();
-  const { isMember } = useCurrentUser();
+  const { isMember, user: currentUser } = useCurrentUser();
+  const canManageSocial = currentUser?.can_manage_social === true;
   const guard = useUnsavedGuard();
   const [pending, setPending] = useState<SectionId | null>(null);
 
@@ -271,10 +272,10 @@ function WorkspaceSettingsScreen({ focusSection }: { focusSection?: WorkspaceSet
       GROUPS.filter((group) => !(group.sensitive && isMember))
         .map((group) => ({
           ...group,
-          sections: group.sections.filter((section) => (section.id !== "crm" || companyId != null) && (section.id !== "social-accounts" || !isMember)),
+          sections: group.sections.filter((section) => (section.id !== "crm" || companyId != null) && (section.id !== "social-accounts" || !isMember || canManageSocial)),
         }))
         .filter((group) => group.sections.length > 0),
-    [companyId, isMember],
+    [companyId, isMember, canManageSocial],
   );
 
   const requested = searchParams.get(SECTION_PARAM) ?? focusSection ?? "profile";

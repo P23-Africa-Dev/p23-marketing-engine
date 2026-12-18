@@ -3,6 +3,7 @@
 namespace App\Services\SocialAccounts;
 
 use App\Models\Social\SocialAccount;
+use App\Models\Social\SocialAppCredential;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
@@ -19,12 +20,41 @@ class SocialOAuth
 {
     public const STATE_MINUTES = 10;
 
-    /** @return array<string, mixed> */
+    /** Optional per-provider settings that can also be saved in Settings. */
+    public const OPTION_KEYS = [
+        'meta' => ['config_id', 'graph_version'],
+        'linkedin' => ['api_version'],
+    ];
+
+    /**
+     * The provider's settings. App keys saved in Settings → Social accounts
+     * win over the env file's; `source` says which is in use (settings,
+     * server or none). Read fresh each time so queue workers pick up new keys.
+     *
+     * @return array<string, mixed>
+     */
     public static function provider(string $provider): array
     {
         $cfg = config("social_accounts.providers.{$provider}");
         if (! is_array($cfg)) {
             throw ValidationException::withMessages(['provider' => ['Unknown provider.']]);
+        }
+
+        $saved = SocialAppCredential::where('provider', $provider)->first();
+        if ($saved) {
+            $cfg['client_id'] = $saved->client_id;
+            $cfg['client_secret'] = $saved->client_secret;
+            foreach (self::OPTION_KEYS[$provider] ?? [] as $option) {
+                $value = trim((string) ($saved->options[$option] ?? ''));
+                if ($value !== '') {
+                    $cfg[$option] = $value;
+                } elseif ($option === 'config_id') {
+                    $cfg[$option] = null;
+                }
+            }
+            $cfg['source'] = 'settings';
+        } else {
+            $cfg['source'] = trim((string) $cfg['client_id']) !== '' && trim((string) $cfg['client_secret']) !== '' ? 'server' : 'none';
         }
 
         return $cfg;
@@ -42,7 +72,7 @@ class SocialOAuth
     {
         $cfg = self::provider($provider);
         if (! self::configured($provider)) {
-            throw ValidationException::withMessages(['provider' => ["{$cfg['label']} is not set up yet: add its app keys to the server (see the setup guide)."]]);
+            throw ValidationException::withMessages(['provider' => ["{$cfg['label']} is not set up yet: open Set up in Settings → Social accounts and paste its app keys."]]);
         }
 
         $nonce = (string) Str::uuid();

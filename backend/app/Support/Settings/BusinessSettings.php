@@ -216,7 +216,8 @@ class BusinessSettings
         $labels = collect(SettingsRegistry::fields())->map(fn ($f) => $f['label']);
 
         return BusinessSettingChange::query()->with('user:id,name')
-            ->when($groupId, fn ($q) => $q->where('group', $groupId))
+            // Social app key and assignment changes are shown on the Social accounts page instead.
+            ->when($groupId, fn ($q) => $q->where('group', $groupId), fn ($q) => $q->whereNotIn('group', ['social_apps', 'social_setup']))
             ->latest('id')->limit($limit)->get()
             ->map(fn (BusinessSettingChange $c) => [
                 'id' => $c->id,

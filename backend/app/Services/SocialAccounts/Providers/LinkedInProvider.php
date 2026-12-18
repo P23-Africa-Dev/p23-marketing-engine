@@ -3,6 +3,7 @@
 namespace App\Services\SocialAccounts\Providers;
 
 use App\Models\Social\SocialAccount;
+use App\Services\SocialAccounts\SocialOAuth;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Http;
 
@@ -15,7 +16,7 @@ class LinkedInProvider extends SocialProvider
     private function get(string $pathAndQuery, string $token): array
     {
         return $this->ok(Http::timeout(30)->acceptJson()->withToken($token)->withHeaders([
-            'LinkedIn-Version' => (string) config('social_accounts.providers.linkedin.api_version'),
+            'LinkedIn-Version' => (string) SocialOAuth::provider('linkedin')['api_version'],
             'X-Restli-Protocol-Version' => '2.0.0',
         ])->get(self::API.$pathAndQuery), 'LinkedIn');
     }

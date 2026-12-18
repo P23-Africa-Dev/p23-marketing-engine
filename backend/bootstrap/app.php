@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureCanManageSocial;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\ResolveOrganization;
 use Illuminate\Auth\AuthenticationException;
@@ -27,6 +28,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'permission' => PermissionMiddleware::class,
             'role_or_permission' => RoleOrPermissionMiddleware::class,
             'active' => EnsureUserIsActive::class,
+            'social.manage' => EnsureCanManageSocial::class,
             'org.resolve' => ResolveOrganization::class,
         ]);
 

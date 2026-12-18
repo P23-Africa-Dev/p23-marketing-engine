@@ -16,6 +16,8 @@ export type CurrentUser = {
   email: string;
   role: MemberRole;
   avatar_url?: string | null;
+  /** Admins, or a member an admin asked to set up social media. */
+  can_manage_social?: boolean;
 };
 
 export const CURRENT_USER_QUERY_KEY = ["auth", "me"] as const;
@@ -106,6 +108,7 @@ export function useCurrentUser() {
           email: data?.email || "",
           role,
           avatar_url: data?.avatar_url || data?.avatar,
+          can_manage_social: data?.can_manage_social === true,
         };
       } catch (err) {
         if (err instanceof TypeError) {

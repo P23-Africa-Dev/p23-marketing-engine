@@ -10,7 +10,16 @@ Once a platform is connected, **Analytics → Social media** and that platform's
 
 Until then, those cards show "—". Website visits and leads from social media are measured either way.
 
-**How it works:** for each platform you create a developer app once and give its keys to the server. An admin then clicks **Connect** in Settings and signs in with P23's account. The connection is read-only: nothing is ever posted. Tokens are stored encrypted, and **Disconnect** removes the account and its figures.
+**How it works:** it's all done in the app, at **Settings → Social accounts**. For each platform:
+1. Click **Set up**. A pop-up walks through creating the platform's developer app, with direct links and **Copy** buttons for the callback URL, permissions and P23's website and policy links.
+2. Paste the app's two keys and click **Save and check**. The platform is asked straight away whether the keys are right.
+3. Click **Connect** and sign in with P23's account. The last 90 days of figures arrive in a minute or two, and update daily after that.
+
+The connection is read-only: nothing is ever posted. Keys and sign-ins are stored encrypted, and the secret is never shown again. **Manage keys** changes or removes them later; changing to a different app asks the connected accounts to **Reconnect**, keeping their figures. **Disconnect** removes an account and its figures.
+
+**Handing it to someone else:** an admin can pick a team member under **Who sets this up**, with an optional note. They're emailed a link and can then do the whole setup (save keys, connect, sync, disconnect) until an admin removes them. Only admins can assign people.
+
+The steps below are the same as in the pop-up, for reference.
 
 ---
 
@@ -55,12 +64,12 @@ Each platform must have its callback URL registered **exactly** as written, incl
 | X | `https://api.marketing.p23africa.com/api/v1/social-accounts/oauth/x/callback` |
 | TikTok | `https://api.marketing.p23africa.com/api/v1/social-accounts/oauth/tiktok/callback` |
 
-Settings → Social accounts also shows these URLs on every platform that isn't set up yet.
+The **Set up** pop-up shows each URL with a **Copy** button.
 
 ### Who should do it
 
 - Use P23's own business accounts. The person who clicks **Connect** must be an **admin** of the Facebook Page, the LinkedIn Page and the YouTube channel. For X and TikTok, sign in as the P23 account itself.
-- Only admins of the Marketing Engine can see **Settings → Social accounts**.
+- Admins of the Marketing Engine can see **Settings → Social accounts**, plus any team member an admin assigned the setup to.
 
 ### Policy URLs some platforms ask for
 
@@ -90,11 +99,7 @@ The server already has a Google sign-in app (`GOOGLE_MAIL_CLIENT_ID`, used for G
    - **In production:** nothing to do.
    - **Testing:** add the Google account you will connect with under **Test users**. Google then expires the connection every 7 days, so publish the app (**Publish app**) to avoid reconnecting every week.
    - **Warning screen:** the YouTube scopes are "sensitive". Until Google verifies the app, the consent screen may say the app is unverified. For P23's own account you can click **Advanced → Continue**. If the server's Gmail app is already verified, you'll be asked to submit the new scopes for verification.
-6. **Server keys:** none needed if you reused the Gmail app. To use a separate Google app instead, create a **Web application** OAuth client and add to `env/marketing.env`:
-   ```
-   YOUTUBE_CLIENT_ID=…
-   YOUTUBE_CLIENT_SECRET=…
-   ```
+6. **Keys:** if the server already uses a Google app for Gmail, YouTube uses it automatically (the row says "keys in the server settings"). To use a separate Google app, create a **Web application** OAuth client and paste its **Client ID** and **Client secret** in **Set up → Paste the keys**.
 7. **Connect.** At https://marketing.p23africa.com/settings/social-accounts, YouTube → **Connect**.
    - Sign in with the Google account that owns or manages P23's channel.
    - If the channel is a Brand Account, pick the channel when Google asks.
@@ -141,19 +146,9 @@ One Meta app and one connection cover both.
 7. **App roles → Roles:** add, as Administrator or Developer, every person who might click **Connect**.
 8. Optional: create a **Configuration** under Facebook Login for Business with the permissions above, and copy its **Configuration ID**. If one is set, it replaces the permission list.
 
-### 2c. Server keys
+### 2c. Keys
 
-Add to `env/marketing.env`:
-
-```
-META_APP_ID=…
-META_APP_SECRET=…
-# Optional:
-META_LOGIN_CONFIG_ID=…
-META_GRAPH_VERSION=v27.0
-```
-
-The code defaults to Graph API v24.0, which is still supported. v27.0 is the latest (see https://developers.facebook.com/docs/graph-api/changelog/).
+In **Set up → Paste the keys**, paste the **App ID** and **App secret**. Optionally add the login **Configuration ID** and a **Graph API version**: blank uses v24.0, which is still supported; v27.0 is the latest (see https://developers.facebook.com/docs/graph-api/changelog/).
 
 ### 2d. Connect
 
@@ -196,13 +191,7 @@ Overview: https://learn.microsoft.com/en-us/linkedin/marketing/community-managem
    - `rw_organization_admin`
    - `r_organization_followers`
 6. **Copy the keys.** On the **Auth** tab, copy the **Client ID** and **Primary Client Secret**.
-7. **Server keys:** add to `env/marketing.env`:
-   ```
-   LINKEDIN_CLIENT_ID=…
-   LINKEDIN_CLIENT_SECRET=…
-   LINKEDIN_API_VERSION=202611
-   ```
-   202611 is the current LinkedIn API version; see https://learn.microsoft.com/en-us/linkedin/marketing/versioning. LinkedIn retires each version after about a year. When syncs start failing with a version error, set this to a newer version from that page.
+7. **Keys:** in **Set up → Paste the keys**, paste the **Client ID** and **Primary Client Secret**. The optional **API version** defaults to 202611, which is the current LinkedIn API version (see https://learn.microsoft.com/en-us/linkedin/marketing/versioning). LinkedIn retires each version after about a year: when syncs fail with a version error, enter a newer one there.
 8. **Connect.** At https://marketing.p23africa.com/settings/social-accounts, click **LinkedIn → Connect** and sign in as a **P23 Page admin**.
 
 **What you'll see:**
@@ -218,7 +207,7 @@ X now charges per API call, with prepaid credits and no subscription. Reading yo
 
 Pricing: https://docs.x.com/x-api/getting-started/pricing. Overview: https://docs.x.com/x-api/getting-started/about-x-api
 
-1. **Sign up as P23's X account.** Go to https://developer.x.com/ and sign up for developer access **while logged in as P23's X account**. This makes P23's own posts count as Owned Reads.
+1. **Sign up as P23's X account.** Go to the developer console at https://console.x.com/ and sign up for developer access **while logged in as P23's X account**. This makes P23's own posts count as Owned Reads.
 2. **Add credits.** In the developer console, add a payment method and a small credit balance, for example $5.
 3. **Create the app.** Create a project and app, for example "P23 Marketing Engine".
 4. **Set up user authentication.** In the app's **User authentication settings**, click **Set up** and choose:
@@ -229,11 +218,7 @@ Pricing: https://docs.x.com/x-api/getting-started/pricing. Overview: https://doc
 
    Click **Save**.
 5. **Copy the keys.** Copy the **OAuth 2.0 Client ID** and **Client Secret**. These are not the API Key/Secret or the Bearer Token.
-6. **Server keys:** add to `env/marketing.env`:
-   ```
-   X_CLIENT_ID=…
-   X_CLIENT_SECRET=…
-   ```
+6. **Keys:** in **Set up → Paste the keys**, paste the **OAuth 2.0 Client ID** and **Client Secret**.
 7. **Connect.** At https://marketing.p23africa.com/settings/social-accounts, click **X → Connect**, signed in to X as P23, and authorize the app.
 
 **What you'll see:**
@@ -267,11 +252,7 @@ Pricing: https://docs.x.com/x-api/getting-started/pricing. Overview: https://doc
    - Before approval, the app's **Sandbox** can be used: add P23's TikTok account as a **target user** in the sandbox, then use the sandbox keys.
    - Whether TikTok's current sandbox allows these scopes isn't confirmed here; if it refuses, wait for approval.
 6. **Copy the keys.** From the app's page (or its sandbox), copy the **Client key** and **Client secret**.
-7. **Server keys:** add to `env/marketing.env`:
-   ```
-   TIKTOK_CLIENT_KEY=…
-   TIKTOK_CLIENT_SECRET=…
-   ```
+7. **Keys:** in **Set up → Paste the keys**, paste the **Client key** and **Client secret**.
 8. **Connect.** At https://marketing.p23africa.com/settings/social-accounts, click **TikTok → Connect**, signed in to TikTok as P23, and authorize the app.
 
 **What you'll see:**
@@ -281,26 +262,13 @@ Pricing: https://docs.x.com/x-api/getting-started/pricing. Overview: https://doc
 
 ---
 
-## Putting the keys on the server
+## Optional: keys in the server settings instead
 
-The keys go in the Marketing Engine's env file on the droplet, never in the code repository.
+Keys can still go in the server's env file (`env/marketing.env` on the droplet), for example to share the Gmail Google app with YouTube. Keys saved in Settings always win over them, and **Remove saved keys** falls back to them. The variables are `META_APP_ID`/`META_APP_SECRET`, `YOUTUBE_CLIENT_ID`/`YOUTUBE_CLIENT_SECRET`, `LINKEDIN_CLIENT_ID`/`LINKEDIN_CLIENT_SECRET`, `X_CLIENT_ID`/`X_CLIENT_SECRET` and `TIKTOK_CLIENT_KEY`/`TIKTOK_CLIENT_SECRET`. After editing, recreate the marketing containers:
 
-1. Connect to the droplet:
-   ```
-   ssh -i ~/.ssh/p23_marketing_deploy root@144.126.227.55
-   ```
-2. Edit the env file:
-   ```
-   cd /opt/factory
-   cp env/marketing.env env/marketing.env.bak-$(date +%Y%m%d%H%M)
-   nano env/marketing.env
-   ```
-   Paste the lines for the platform(s) you set up at the end of the file and save.
-3. Recreate the four marketing containers so they read the new keys. Nothing else on the droplet is touched:
-   ```
-   docker compose up -d --force-recreate --no-deps marketing-php marketing-queue marketing-scheduler marketing-engine-queue
-   ```
-4. Reload https://marketing.p23africa.com/settings/social-accounts. The platform now shows **Connect** instead of "Not set up on the server".
+```
+docker compose up -d --force-recreate --no-deps marketing-php marketing-queue marketing-scheduler marketing-engine-queue
+```
 
 ---
 
@@ -341,7 +309,8 @@ docker exec factory-marketing-php-1 php artisan social-accounts:sync --now
 | Problem | Likely cause and fix |
 |---|---|
 | "redirect_uri mismatch", or the platform rejects the redirect | The callback URL in the platform app doesn't match exactly. Copy it again from the table above, with `https` and no trailing slash. |
-| "Not set up on the server" after adding keys | The containers weren't recreated, or a variable name is misspelled. Repeat the server step. |
+| **Save and check** says the keys weren't recognised | The ID and secret are from different apps, are incomplete, or (X) are the API Key rather than the OAuth 2.0 Client ID. Copy both again from the same app. |
+| A platform shows **Reconnect needed** after changing keys | Expected: the accounts were connected through the old app. Click **Reconnect**. |
 | Meta: no Instagram account appears | Instagram isn't a Professional account, or isn't linked to the Page. Or you didn't select it during **Connect**. Connect again and select both. |
 | Meta: "No account was shared" | The signed-in person isn't an admin of the Page, or isn't in the Meta app's roles. |
 | LinkedIn: 403 errors | Community Management API not approved yet, or the person connecting isn't a Page admin. |

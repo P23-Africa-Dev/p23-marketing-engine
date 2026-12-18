@@ -4,6 +4,7 @@ namespace App\Services\SocialAccounts\Providers;
 
 use App\Models\Social\SocialAccount;
 use App\Services\SocialAccounts\SocialApiException;
+use App\Services\SocialAccounts\SocialOAuth;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Http;
 
@@ -12,7 +13,7 @@ class MetaProvider extends SocialProvider
 {
     private function graph(): string
     {
-        return 'https://graph.facebook.com/'.config('social_accounts.providers.meta.graph_version');
+        return 'https://graph.facebook.com/'.SocialOAuth::provider('meta')['graph_version'];
     }
 
     private function get(string $path, array $query, string $token): array

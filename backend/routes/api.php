@@ -370,7 +370,6 @@ Route::middleware(['auth:sanctum', 'active', 'role:admin|supervisor|staff', 'org
         Route::get('/activity', 'activity')->name('activity');
     });
 
-    // Settings → Connected social accounts (P23's own pages and channels); admins only.
     // Settings → Business rules: read by everyone, changed by admins.
     Route::prefix('settings/rules')->name('settings.rules.')->controller(BusinessRuleSettingsController::class)->group(function () {
         Route::get('/', 'index')->name('index');
@@ -381,8 +380,16 @@ Route::middleware(['auth:sanctum', 'active', 'role:admin|supervisor|staff', 'org
         });
     });
 
-    Route::prefix('social-accounts')->name('social-accounts.')->middleware('role:admin')->controller(SocialAccountController::class)->group(function () {
+    // Admins, plus any team member an admin assigned the social setup to.
+    Route::prefix('social-accounts')->name('social-accounts.')->middleware('social.manage')->controller(SocialAccountController::class)->group(function () {
         Route::get('/', 'index')->name('index');
+        Route::put('/apps/{provider}', 'saveApp')->whereIn('provider', ['meta', 'google', 'linkedin', 'x', 'tiktok'])->middleware('throttle:20,1')->name('apps.save');
+        Route::delete('/apps/{provider}', 'removeApp')->whereIn('provider', ['meta', 'google', 'linkedin', 'x', 'tiktok'])->name('apps.remove');
+        Route::middleware('role:admin')->group(function () {
+            Route::get('/assignees', 'assignees')->name('assignees.index');
+            Route::post('/assignees', 'assign')->middleware('throttle:20,1')->name('assignees.store');
+            Route::delete('/assignees/{user}', 'unassign')->name('assignees.destroy');
+        });
         Route::get('/oauth/{provider}/authorize', 'authorize')->whereIn('provider', ['meta', 'google', 'linkedin', 'x', 'tiktok'])->middleware('throttle:api')->name('oauth.authorize');
         Route::post('/{account}/sync', 'sync')->middleware('throttle:20,1')->name('sync');
         Route::delete('/{account}', 'destroy')->name('destroy');

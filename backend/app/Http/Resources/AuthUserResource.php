@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Models\User;
 use App\Support\Roles;
+use App\Support\Social\SocialSetupAccess;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -34,6 +35,8 @@ class AuthUserResource extends JsonResource
             'role' => $role,
             'roles' => $this->getRoleNames()->values(),
             'organization_role' => Roles::toOrganizationRole($role),
+            // Admins, or a member an admin asked to set up social media.
+            'can_manage_social' => SocialSetupAccess::canManage($this->resource),
             'last_login_at' => $this->last_login_at?->toIso8601String(),
         ];
     }

@@ -2,11 +2,17 @@
 
 import { useEffect, useState } from "react";
 import { formatDistanceToNow } from "date-fns";
-import { AlertTriangle, ExternalLink, Loader2, Plug, RefreshCw, Unplug } from "lucide-react";
+import { AlertTriangle, ExternalLink, KeyRound, Loader2, Mail, Plug, RefreshCw, Unplug, UserPlus, Wand2 } from "lucide-react";
 import { toast } from "sonner";
 import { SettingsSectionCard } from "@/components/settings/settings-section-card";
+import { InfoHint } from "@/components/dashboard/executive/widgets/info-hint";
+import { SocialSetupModal } from "@/components/settings/organization/social-setup-modal";
+import { SETUP_GUIDES } from "@/lib/social/setup-guides";
 import {
+  useAssignSocialSetup,
   useConnectSocialProvider,
+  useSocialSetupAssignees,
+  useUnassignSocialSetup,
   useDisconnectSocialAccount,
   useSocialAccounts,
   useSyncSocialAccount,
@@ -131,37 +137,73 @@ function AccountRow({ account }: { account: ConnectedSocialAccount }) {
   );
 }
 
-function ProviderRow({ provider, accounts }: { provider: SocialProvider; accounts: ConnectedSocialAccount[] }) {
+function providerStatus(provider: SocialProvider, accounts: ConnectedSocialAccount[]) {
+  if (accounts.some((a) => a.status === "reconnect")) return { label: "Reconnect needed", className: "bg-amber-50 text-amber-700" };
+  if (accounts.length) return { label: "Connected", className: "bg-emerald-50 text-emerald-700" };
+  if (provider.configured) return { label: "Ready to connect", className: "bg-sky-50 text-sky-700" };
+  return { label: "Not set up", className: "bg-gray-100 text-gray-500" };
+}
+
+function ProviderRow({
+  provider,
+  accounts,
+  onSetUp,
+}: {
+  provider: SocialProvider;
+  accounts: ConnectedSocialAccount[];
+  onSetUp: () => void;
+}) {
   const connect = useConnectSocialProvider();
   const needsReconnect = accounts.some((a) => a.status === "reconnect");
+  const status = providerStatus(provider, accounts);
+  const guide = SETUP_GUIDES[provider.key];
 
   return (
     <div className="rounded-xl border border-black/5 p-4" data-testid={`social-provider-${provider.key}`}>
       <div className="flex flex-wrap items-center gap-3">
-        <div className="flex flex-col">
+        <div className="flex min-w-0 flex-col">
           <span className="text-sm font-semibold text-gray-800">{provider.label}</span>
-          <span className="text-xs text-gray-500">{provider.platforms.map((p) => PLATFORM_LABEL[p] ?? p).join(" & ")}</span>
+          <span className="text-xs text-gray-500">
+            {provider.platforms.map((p) => PLATFORM_LABEL[p] ?? p).join(" & ")}
+            {provider.configured && provider.source === "server" ? " · keys in the server settings" : ""}
+          </span>
         </div>
-        {provider.configured ? (
+        <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${status.className}`} data-testid="provider-status">
+          {status.label}
+        </span>
+        <div className="ml-auto flex flex-wrap gap-2">
           <button
             type="button"
-            onClick={() => connect.mutate(provider.key, { onError: (e) => toast.error(e.message) })}
-            disabled={connect.isPending}
-            className="ml-auto inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#0b252c] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#123842] disabled:opacity-60"
+            onClick={onSetUp}
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold ${
+              provider.configured ? "border border-black/10 text-gray-700 hover:bg-gray-50" : "bg-[#0b252c] text-white hover:bg-[#123842]"
+            }`}
           >
-            {connect.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plug className="h-3.5 w-3.5" />}
-            {needsReconnect ? "Reconnect" : accounts.length ? "Connect again" : "Connect"}
+            {provider.configured ? <KeyRound className="h-3.5 w-3.5" /> : <Wand2 className="h-3.5 w-3.5" />}
+            {provider.configured ? "Manage keys" : "Set up"}
           </button>
-        ) : (
-          <span className="ml-auto rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-semibold text-gray-500">
-            Not set up on the server
-          </span>
-        )}
+          {provider.configured && (
+            <button
+              type="button"
+              onClick={() => connect.mutate(provider.key, { onError: (e) => toast.error(e.message) })}
+              disabled={connect.isPending}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#0b252c] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#123842] disabled:opacity-60"
+            >
+              {connect.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plug className="h-3.5 w-3.5" />}
+              {needsReconnect ? "Reconnect" : accounts.length ? "Connect again" : "Connect"}
+            </button>
+          )}
+        </div>
       </div>
       {!provider.configured && (
         <p className="mt-2 text-xs text-gray-500">
-          Needs the app keys in the server settings (see the setup guide). Callback URL to register:{" "}
-          <code className="break-all rounded bg-gray-50 px-1 py-0.5 text-[11px] text-gray-700">{provider.callbackUrl}</code>
+          {guide.facts.time} · {guide.facts.cost}. Set up walks you through creating the app and pasting its two keys.
+        </p>
+      )}
+      {provider.check?.status === "warning" && provider.check.message && (
+        <p className="mt-2 flex items-start gap-1.5 text-xs text-amber-700">
+          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          <span>{provider.check.message}</span>
         </p>
       )}
       {accounts.length > 0 && (
@@ -175,16 +217,128 @@ function ProviderRow({ provider, accounts }: { provider: SocialProvider; account
   );
 }
 
+/** Admins hand the setup to a team member, who is emailed a link. */
+function AssignSetupCard() {
+  const { data, isLoading } = useSocialSetupAssignees();
+  const assign = useAssignSocialSetup();
+  const unassign = useUnassignSocialSetup();
+  const [userId, setUserId] = useState("");
+  const [note, setNote] = useState("");
+
+  return (
+    <div className="rounded-xl border border-black/5 bg-gray-50/60 p-4" data-testid="social-setup-assign">
+      <div className="flex items-center gap-1.5">
+        <UserPlus className="h-4 w-4 text-gray-500" />
+        <span className="text-sm font-semibold text-gray-800">Who sets this up</span>
+        <InfoHint
+          id="social-setup-assign"
+          label="Who sets this up"
+          definition={{
+            what: "Admins can do the setup, or hand it to a team member.",
+            how: "The member is emailed a link to this page and can then create the apps, save keys, connect, sync and disconnect. Only admins can assign or remove people.",
+            note: "Remove them once the setup is done; their access ends straight away.",
+          }}
+        />
+      </div>
+      <p className="mt-1 text-xs text-gray-500">Rather not do it yourself? Ask a team member: they get an email with a link to this page and every step.</p>
+      {isLoading ? (
+        <Loader2 className="mt-2 h-4 w-4 animate-spin text-gray-400" />
+      ) : (
+        <>
+          {(data?.assignees.length ?? 0) > 0 && (
+            <ul className="mt-3 flex flex-col gap-2">
+              {data!.assignees.map((a) => (
+                <li key={a.userId} className="flex flex-wrap items-center gap-2 rounded-lg bg-white px-3 py-2 text-xs" data-testid={`social-assignee-${a.userId}`}>
+                  <span className="font-semibold text-gray-800">{a.name}</span>
+                  <span className="text-gray-500">{a.email}</span>
+                  <span className="text-gray-400">· asked by {a.assignedBy ?? "an admin"} {ago(a.assignedAt)}</span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      unassign.mutate(a.userId, { onSuccess: (d) => toast.success(d.message ?? "Removed."), onError: (e) => toast.error(e.message) })
+                    }
+                    disabled={unassign.isPending}
+                    className="ml-auto cursor-pointer font-semibold text-gray-500 hover:text-red-600"
+                  >
+                    Remove
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {(data?.candidates.length ?? 0) > 0 ? (
+            <form
+              className="mt-3 flex flex-col gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!userId) return;
+                assign.mutate(
+                  { user_id: Number(userId), ...(note.trim() ? { note: note.trim() } : {}) },
+                  {
+                    onSuccess: (d) => {
+                      toast.success(d.message ?? "Assigned and emailed.");
+                      setUserId("");
+                      setNote("");
+                    },
+                    onError: (e) => toast.error(e.message),
+                  },
+                );
+              }}
+            >
+              <select
+                value={userId}
+                onChange={(e) => setUserId(e.target.value)}
+                aria-label="Team member"
+                className="rounded-lg border border-black/10 bg-white px-3 py-2 text-sm"
+              >
+                <option value="">Choose a team member…</option>
+                {data!.candidates.map((c) => (
+                  <option key={c.userId} value={c.userId}>
+                    {c.name} ({c.email})
+                  </option>
+                ))}
+              </select>
+              <textarea
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                maxLength={1000}
+                rows={2}
+                placeholder="Optional note for the email, e.g. which accounts to connect"
+                className="rounded-lg border border-black/10 bg-white px-3 py-2 text-sm"
+              />
+              <button
+                type="submit"
+                disabled={!userId || assign.isPending}
+                className="inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-lg bg-[#0b252c] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#123842] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {assign.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Mail className="h-3.5 w-3.5" />}
+                Assign and email
+              </button>
+            </form>
+          ) : (
+            !data?.assignees.length && <p className="mt-2 text-xs text-gray-500">Invite team members in Settings → Team first.</p>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
 export function SocialAccountsPanel() {
   useOAuthResult();
   const { data, isLoading, error } = useSocialAccounts();
+  const [setupKey, setSetupKey] = useState<SocialProvider["key"] | null>(null);
+  const setupProvider = data?.providers.find((p) => p.key === setupKey) ?? null;
 
   return (
     <SettingsSectionCard
       title="Connected social accounts"
       description={DESCRIPTION}
       scope="organization"
-      info={{ what: "P23's own social accounts, connected read-only so Analytics shows their views, engagement, followers and posts.", how: "History fetched, nightly re-fetch and posts kept are under Business rules → Traffic sources. Setup steps: docs/social-accounts-setup.md." }}
+      info={{
+        what: "P23's own social accounts, connected read-only so Analytics shows their views, engagement, followers and posts.",
+        how: "For each platform: Set up (create a developer app, paste its two keys), then Connect and sign in. History fetched, nightly re-fetch and posts kept are under Business rules → Traffic sources.",
+      }}
     >
       {isLoading ? (
         <div className="flex items-center gap-2 text-sm text-gray-500">
@@ -194,8 +348,20 @@ export function SocialAccountsPanel() {
         <p className="text-sm text-gray-600">{error.message}</p>
       ) : (
         <div className="flex flex-col gap-3">
+          {data?.assignedToMe && (
+            <p className="rounded-xl border border-sky-100 bg-sky-50 px-3 py-2 text-[13px] text-sky-800" data-testid="assigned-to-me">
+              {data.assignedToMe.by ?? "An admin"} asked you to set up P23&apos;s social media.
+              {data.assignedToMe.note ? ` Their note: “${data.assignedToMe.note}”` : ""} Start with Set up on each platform below.
+            </p>
+          )}
+          {data?.canAssign && <AssignSetupCard />}
           {data?.providers.map((p) => (
-            <ProviderRow key={p.key} provider={p} accounts={data.accounts.filter((a) => a.provider === p.key)} />
+            <ProviderRow
+              key={p.key}
+              provider={p}
+              accounts={data.accounts.filter((a) => a.provider === p.key)}
+              onSetUp={() => setSetupKey(p.key)}
+            />
           ))}
           <p className="text-xs text-gray-500">
             Figures are fetched once a day (the last 7 days, as platforms revise recent numbers) and on first connect
@@ -203,6 +369,13 @@ export function SocialAccountsPanel() {
             period.
           </p>
         </div>
+      )}
+      {setupProvider && (
+        <SocialSetupModal
+          provider={setupProvider}
+          connectedCount={data?.accounts.filter((a) => a.provider === setupProvider.key).length ?? 0}
+          onClose={() => setSetupKey(null)}
+        />
       )}
     </SettingsSectionCard>
   );

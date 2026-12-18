@@ -6,13 +6,21 @@ import { SocialAccountsPanel } from "./social-accounts-panel";
 const connect = vi.fn();
 const sync = vi.fn();
 const disconnect = vi.fn();
+const assign = vi.fn();
+const unassign = vi.fn();
 let data: SocialAccountsData;
+let assignees: { assignees: { userId: number; name: string; email: string; note: null; assignedBy: string; assignedAt: string }[]; candidates: { userId: number; name: string; email: string }[] };
 
 vi.mock("@/hooks/use-social-accounts", () => ({
   useSocialAccounts: () => ({ data, isLoading: false, error: null }),
   useConnectSocialProvider: () => ({ mutate: connect, isPending: false }),
   useSyncSocialAccount: () => ({ mutate: sync, isPending: false }),
   useDisconnectSocialAccount: () => ({ mutate: disconnect, isPending: false }),
+  useSocialSetupAssignees: () => ({ data: assignees, isLoading: false }),
+  useAssignSocialSetup: () => ({ mutate: assign, isPending: false }),
+  useUnassignSocialSetup: () => ({ mutate: unassign, isPending: false }),
+  useSaveSocialApp: () => ({ mutate: vi.fn(), isPending: false }),
+  useRemoveSocialApp: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
 vi.mock("@/components/settings/settings-section-card", () => ({
@@ -47,17 +55,26 @@ beforeEach(() => {
       { key: "x", label: "X (Twitter)", platforms: ["x"], configured: false, callbackUrl: "https://api.test/api/v1/social-accounts/oauth/x/callback" },
     ],
     accounts: [account()],
+    canAssign: true,
+    assignedToMe: null,
   };
+  assignees = { assignees: [], candidates: [{ userId: 9, name: "Sam", email: "sam@p23.test" }] };
 });
 
 describe("SocialAccountsPanel", () => {
-  it("offers Connect only where the server has the app keys, and shows the callback URL otherwise", () => {
+  it("offers Set up where there are no keys, and opens the guided pop-up", () => {
     render(<SocialAccountsPanel />);
 
     const x = screen.getByTestId("social-provider-x");
-    expect(within(x).getByText("Not set up on the server")).toBeTruthy();
-    expect(within(x).getByText("https://api.test/api/v1/social-accounts/oauth/x/callback")).toBeTruthy();
-    expect(within(x).queryByRole("button")).toBeNull();
+    expect(within(x).getByTestId("provider-status").textContent).toBe("Not set up");
+    expect(within(x).queryByRole("button", { name: /Connect/ })).toBeNull();
+    fireEvent.click(within(x).getByRole("button", { name: /Set up/ }));
+    const modal = screen.getByTestId("social-setup-x");
+    expect(within(modal).getByText("Set up X")).toBeTruthy();
+    // Starts at "Before you start" for a platform with no keys.
+    expect(within(modal).getByText("What Analytics will show")).toBeTruthy();
+
+    expect(within(screen.getByTestId("social-provider-meta")).getByTestId("provider-status").textContent).toBe("Connected");
 
     fireEvent.click(within(screen.getByTestId("social-provider-meta")).getByRole("button", { name: /Connect again/ }));
     expect(connect).toHaveBeenCalledWith("meta", expect.anything());
@@ -82,7 +99,7 @@ describe("SocialAccountsPanel", () => {
     data.accounts = [account({ status: "reconnect", lastError: "Meta: Error validating access token" })];
     render(<SocialAccountsPanel />);
 
-    expect(screen.getByText("Reconnect needed")).toBeTruthy();
+    expect(screen.getAllByText("Reconnect needed")).toHaveLength(2);
     expect(screen.getByText("Meta: Error validating access token")).toBeTruthy();
     expect(screen.getByRole("button", { name: /^Reconnect$/ })).toBeTruthy();
     expect((screen.getByRole("button", { name: /Sync now/ }) as HTMLButtonElement).disabled).toBe(true);
@@ -92,5 +109,31 @@ describe("SocialAccountsPanel", () => {
     data.accounts = [account({ lastSyncedAt: null })];
     render(<SocialAccountsPanel />);
     expect(screen.getByText("Fetching figures…")).toBeTruthy();
+  });
+
+  it("lets admins assign a team member with a note, and remove them", () => {
+    render(<SocialAccountsPanel />);
+    const card = screen.getByTestId("social-setup-assign");
+    const submit = within(card).getByRole("button", { name: /Assign and email/ }) as HTMLButtonElement;
+    expect(submit.disabled).toBe(true);
+    fireEvent.change(within(card).getByLabelText("Team member"), { target: { value: "9" } });
+    fireEvent.change(within(card).getByPlaceholderText(/Optional note/), { target: { value: "Connect our pages" } });
+    fireEvent.click(submit);
+    expect(assign).toHaveBeenCalledWith({ user_id: 9, note: "Connect our pages" }, expect.anything());
+  });
+
+  it("lists assignees for admins to remove", () => {
+    assignees = { assignees: [{ userId: 9, name: "Sam", email: "sam@p23.test", note: null, assignedBy: "Ada", assignedAt: new Date().toISOString() }], candidates: [] };
+    render(<SocialAccountsPanel />);
+    fireEvent.click(within(screen.getByTestId("social-assignee-9")).getByRole("button", { name: "Remove" }));
+    expect(unassign).toHaveBeenCalledWith(9, expect.anything());
+  });
+
+  it("tells an assigned member who asked them, without the assign card", () => {
+    data.canAssign = false;
+    data.assignedToMe = { by: "Ada", note: "Please do this week", at: null };
+    render(<SocialAccountsPanel />);
+    expect(screen.getByTestId("assigned-to-me").textContent).toContain("Ada asked you to set up P23's social media. Their note: “Please do this week”");
+    expect(screen.queryByTestId("social-setup-assign")).toBeNull();
   });
 });
