@@ -1,12 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import Image from "next/image";
-import { AnimatePresence, motion } from "framer-motion";
 import { Smartphone, X } from "lucide-react";
 import { usePwaInstall } from "@/hooks/use-pwa-install";
-import { isPhoneDevice } from "@/lib/pwa/device";
+import { isPhoneDevice, MOBILE_MAX_WIDTH } from "@/lib/pwa/device";
 import { IosInstallSteps } from "@/components/pwa/ios-install-steps";
 
 const DISMISS_KEY = "p23-install-banner-dismissed-until";
@@ -35,104 +34,149 @@ function snooze() {
   }
 }
 
-/**
- * Install prompt for phones (Factory-style bottom card, P23 colours).
- * Android/Chrome: one-tap install. iOS Safari: Add to Home Screen steps.
- */
+const OPEN_INSTALL = "p23:open-install";
+const MOBILE_MEDIA_QUERY = `(max-width: ${MOBILE_MAX_WIDTH}px)`;
+
+function subscribeNarrowViewport(onStoreChange: () => void) {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return () => {};
+  }
+  const mql = window.matchMedia(MOBILE_MEDIA_QUERY);
+  mql.addEventListener("change", onStoreChange);
+  return () => mql.removeEventListener("change", onStoreChange);
+}
+
+function getNarrowViewportSnapshot() {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return false;
+  }
+  return window.matchMedia(MOBILE_MEDIA_QUERY).matches;
+}
+
+function useIsNarrowViewport() {
+  return useSyncExternalStore(
+    subscribeNarrowViewport,
+    getNarrowViewportSnapshot,
+    () => false,
+  );
+}
+
+export function LoginInstallButton() {
+  const { ready, isInstalled, isIos, canPrompt, promptInstall } = usePwaInstall();
+  const isNarrow = useIsNarrowViewport();
+  if (!ready || isInstalled || !(isPhoneDevice() || isIos || isNarrow)) return null;
+
+  return (
+    <button
+      type="button"
+      className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#09232d] px-5 text-sm font-semibold text-white cursor-pointer hover:bg-[#0d3240] transition-colors"
+      onClick={() => {
+        if (canPrompt) void promptInstall();
+        else window.dispatchEvent(new Event(OPEN_INSTALL));
+      }}
+    >
+      <Smartphone size={17} aria-hidden /> Install App
+    </button>
+  );
+}
+
 export function PwaInstallBanner() {
   const pathname = usePathname();
-  const { ready, isInstalled, canPrompt, needsIosInstructions, promptInstall } = usePwaInstall();
-  const [visible, setVisible] = useState(false);
+  const { ready, isInstalled, isIos, canPrompt, promptInstall } = usePwaInstall();
+  const isNarrow = useIsNarrowViewport();
+  const isMobile = isPhoneDevice() || isIos || isNarrow;
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [accepted, setAccepted] = useState(false);
 
   useEffect(() => {
-    if (!ready) return;
-    const eligible =
-      isPhoneDevice() &&
-      !isInstalled &&
-      !isSnoozed() &&
-      !pathname?.startsWith("/install") &&
-      (canPrompt || needsIosInstructions);
-    // Give the page a moment before sliding the card in.
-    const timer = window.setTimeout(() => setVisible(eligible), eligible ? 1500 : 0);
-    return () => window.clearTimeout(timer);
-  }, [ready, isInstalled, canPrompt, needsIosInstructions, pathname]);
+    const modal = dialog.current;
+    if (!modal || !ready || isInstalled || accepted || !isMobile || pathname === "/install")
+      return;
+    const open = () => {
+      if (!modal.open) modal.showModal();
+    };
+    // A manual request remains available even after dismissing the automatic prompt.
+    window.addEventListener(OPEN_INSTALL, open);
+    const timer =
+      !isSnoozed() && (pathname === "/login" || canPrompt || isIos)
+        ? window.setTimeout(open, 1500)
+        : undefined;
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener(OPEN_INSTALL, open);
+      if (modal.open) modal.close();
+    };
+  }, [ready, isInstalled, accepted, isMobile, canPrompt, isIos, pathname]);
 
   function dismiss() {
     snooze();
-    setVisible(false);
+    dialog.current?.close();
   }
 
   async function install() {
-    const accepted = await promptInstall();
-    if (accepted) setVisible(false);
+    if (await promptInstall()) setAccepted(true);
+    else dismiss();
   }
 
   return (
-    <AnimatePresence>
-      {visible ? (
-        <div className="p23-install-banner pointer-events-none fixed inset-x-0 bottom-0 z-[10040] flex justify-center p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-          <motion.div
-            role="dialog"
-            aria-label="Install P23 Marketing Engine"
-            initial={{ opacity: 0, y: 100, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 100, scale: 0.95 }}
-            transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-            className="pointer-events-auto relative flex w-full max-w-md flex-col gap-4 overflow-hidden rounded-3xl border border-white/10 bg-[#0A1D25]/95 p-5 text-white shadow-2xl backdrop-blur-xl"
+    <dialog
+      ref={dialog}
+      aria-label="Install P23 Marketing Engine"
+      onCancel={dismiss}
+      onClick={(e) => {
+        if (e.target === dialog.current) dismiss();
+      }}
+      className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-md rounded-3xl bg-[#09232d] text-white shadow-2xl backdrop:bg-black/50"
+    >
+      <div className="relative flex flex-col gap-4 p-5">
+        <button
+          type="button"
+          onClick={dismiss}
+          aria-label="Close"
+          className="absolute right-2 top-2 p-3 text-white/70"
+        >
+          <X size={18} />
+        </button>
+        <div className="flex items-center gap-3 pr-6">
+          <Image
+            src="/icons/icon-192.png?v=5"
+            unoptimized
+            alt="P23 Africa"
+            width={52}
+            height={52}
+            className="rounded-xl"
+          />
+          <h2 className="font-bold">Install P23 Marketing Engine</h2>
+        </div>
+        <p className="text-sm text-white/80">Open your dashboard and leads directly from your home screen.</p>
+        {!canPrompt &&
+          (isIos ? (
+            <IosInstallSteps />
+          ) : (
+            <p className="text-sm text-white/80">
+              Open your browser menu (⋮) and choose <strong>Install app</strong> or{" "}
+              <strong>Add to Home screen</strong>.
+            </p>
+          ))}
+        <div className="flex gap-3">
+          <button
+            type="button"
+            onClick={dismiss}
+            className="h-11 flex-1 rounded-full border border-white/25 text-sm font-semibold"
           >
-            <div className="pointer-events-none absolute -left-24 -top-24 h-48 w-48 rounded-full bg-[#75ADAF]/10 blur-3xl" />
+            Maybe later
+          </button>
+          {canPrompt && (
             <button
               type="button"
-              onClick={dismiss}
-              aria-label="Close"
-              className="absolute right-3 top-3 rounded-full p-2 text-white/50 transition-colors hover:bg-white/5 hover:text-white"
+              onClick={install}
+              className="h-11 flex-1 rounded-full bg-[#2ae9c9] text-sm font-bold text-[#09232d]"
             >
-              <X size={16} />
+              Install App
             </button>
-
-            <div className="flex items-start gap-4 pr-8">
-              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-gradient-to-tr from-[#113948] to-[#0A1D25] shadow-md">
-                <Image src="/brand/p23-africa-mark-v2.png" alt="" width={36} height={36} />
-              </div>
-              <div className="min-w-0">
-                <p className="flex items-center gap-1.5 text-sm font-bold leading-tight">
-                  Install P23 Marketing
-                  <span className="rounded-full border border-[#75ADAF]/25 bg-[#75ADAF]/10 px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-[#75ADAF]">
-                    App
-                  </span>
-                </p>
-                <p className="mt-1 text-xs leading-relaxed text-white/60">
-                  Add P23 to your home screen for full-screen access to leads, signals and your dashboard.
-                </p>
-              </div>
-            </div>
-
-            <div className="border-t border-white/5" />
-
-            {canPrompt ? (
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={dismiss}
-                  className="h-11 flex-1 rounded-2xl border border-white/10 text-xs font-semibold text-white/70 transition-all hover:bg-white/5 hover:text-white"
-                >
-                  Maybe later
-                </button>
-                <button
-                  type="button"
-                  onClick={install}
-                  className="flex h-11 flex-1 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#75ADAF] to-[#66989A] text-xs font-extrabold text-[#0A1D25] shadow-lg shadow-[#75ADAF]/15 transition-all active:scale-[0.98]"
-                >
-                  <Smartphone size={14} />
-                  Install now
-                </button>
-              </div>
-            ) : (
-              <IosInstallSteps />
-            )}
-          </motion.div>
+          )}
         </div>
-      ) : null}
-    </AnimatePresence>
+      </div>
+    </dialog>
   );
 }

@@ -23,9 +23,9 @@ export function InstallView() {
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- browser-only device info
-    setIsPhone(isPhoneDevice());
+    setIsPhone(isPhoneDevice() || isIos);
     setInstallUrl(getMobileInstallUrl());
-  }, []);
+  }, [isIos]);
 
   // Arriving from the landing page with ?install=true fires the native prompt right away.
   useEffect(() => {
@@ -40,7 +40,7 @@ export function InstallView() {
     <div className="p23-mobile-canvas flex min-h-screen flex-col items-center justify-center px-6 py-12 text-white">
       <div className="w-full max-w-md text-center">
         <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-[26px] border border-[#75ADAF]/30 bg-[#75ADAF]/10">
-          <Image src="/brand/p23-africa-mark-v2.png" alt="" width={52} height={52} priority />
+          <Image unoptimized src="/icons/icon-192.png?v=5" alt="" width={52} height={52} priority />
         </div>
         <p className="mt-6 text-[11px] font-bold uppercase tracking-[0.16em] text-[#75ADAF]">P23 Marketing Engine</p>
         <h1 className="mt-2 text-[26px] font-bold leading-tight">Take P23 with you</h1>

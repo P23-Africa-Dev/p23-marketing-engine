@@ -35,7 +35,7 @@ type QuickRouteItem = {
 const QUICK_ROUTES: QuickRouteItem[] = [
   {
     id: "nav-legacy-contacts",
-    title: "Legacy · Contact Submissions",
+    title: "Back Office · Contact Submissions",
     subtitle: "Enquiries from the P23 Africa website contact form",
     href: "/legacy/contacts",
     category: "Navigation",
@@ -44,7 +44,7 @@ const QUICK_ROUTES: QuickRouteItem[] = [
   },
   {
     id: "nav-legacy-assessments",
-    title: "Legacy · Readiness Assessments",
+    title: "Back Office · Readiness Assessments",
     subtitle: "African Market Entry Readiness Assessments: score, tier and biggest risk",
     href: "/legacy/assessments",
     category: "Navigation",
@@ -53,7 +53,7 @@ const QUICK_ROUTES: QuickRouteItem[] = [
   },
   {
     id: "nav-legacy-brn",
-    title: "Legacy · BRN Applications",
+    title: "Back Office · BRN Applications",
     subtitle: "NOEL54 business network applications — approve or decline",
     href: "/legacy/brn",
     category: "Navigation",

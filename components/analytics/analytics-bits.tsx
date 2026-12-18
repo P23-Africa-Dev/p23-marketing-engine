@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowDownRight, ArrowUpRight, Loader2 } from "lucide-react";
+import { AnalyticsSkeleton } from "./analytics-skeleton";
+import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 
 /**
  * Change vs the previous period. Up = green/neutral, down = red, and "—" when
@@ -41,31 +42,31 @@ export function DeltaPill({ delta, tone = "bar" }: { delta: number | null; tone?
 }
 
 /** Shown in place of the cards while the first load runs, or when it fails. */
-export function AnalyticsStatus({ error, onRetry }: { error?: string | null; onRetry?: () => void }) {
+export function AnalyticsStatus({
+  error,
+  onRetry,
+  platform,
+}: {
+  platform?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
+}) {
+  if (!error) return <AnalyticsSkeleton platform={platform} />;
   return (
     <div
-      data-testid={error ? "analytics-error" : "analytics-loading"}
+      data-testid="analytics-error"
       className="flex min-h-[420px] flex-col items-center justify-center gap-3 rounded-[22px] border border-white/10 bg-[#09232d]/70 text-center text-white/75"
     >
-      {error ? (
-        <>
-          <p className="text-[14px] font-semibold text-white">Couldn&apos;t load analytics</p>
-          <p className="max-w-md text-[12.5px] text-white/60">{error}</p>
-          {onRetry && (
-            <button
-              type="button"
-              onClick={onRetry}
-              className="se-primary mt-1 inline-flex items-center gap-2 px-4 py-1.5 text-[12px] font-bold cursor-pointer"
-            >
-              Try again
-            </button>
-          )}
-        </>
-      ) : (
-        <>
-          <Loader2 className="h-7 w-7 animate-spin text-[#2ae9c9]" />
-          <span className="text-[13px]">Loading measured data…</span>
-        </>
+      <p className="text-[14px] font-semibold text-white">Couldn&apos;t load analytics</p>
+      <p className="max-w-md text-[12.5px] text-white/60">{error}</p>
+      {onRetry && (
+        <button
+          type="button"
+          onClick={onRetry}
+          className="se-primary mt-1 inline-flex items-center gap-2 px-4 py-1.5 text-[12px] font-bold cursor-pointer"
+        >
+          Try again
+        </button>
       )}
     </div>
   );

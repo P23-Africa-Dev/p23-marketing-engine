@@ -47,6 +47,7 @@ import { InfoHint } from "@/components/dashboard/executive/widgets/info-hint";
 import { getPaginationPages } from "@/components/ui/prospect-pagination";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { MetricDefinitionsContext, type MetricKey } from "@/lib/dashboard/metric-definitions";
+import { ChartSkeleton } from "./analytics-skeleton";
 import { AnalyticsStatus, DeltaPill } from "./analytics-bits";
 import { SocialPlatformView } from "./social-platform-view";
 import "./analytics.css";
@@ -651,9 +652,7 @@ export function AnalyticsView() {
                     </BarChart>
                   </ResponsiveContainer>
                 ) : (
-                  <div className="h-[305px] flex items-center justify-center text-sm text-white/55">
-                    Loading measured data…
-                  </div>
+                  <ChartSkeleton />
                 )}
               </div>
             </div>

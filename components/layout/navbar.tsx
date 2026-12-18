@@ -126,7 +126,7 @@ export function Navbar({ inMobileApp = false }: { inMobileApp?: boolean } = {}) 
         if (token) {
           await logoutFromSalesEngine(token);
         }
-        // Also revoke a Legacy workspace token, if one was connected.
+        // Also revoke a Back Office workspace token, if one was connected.
         await logoutFromMarketingEngine();
       }
     } catch {
@@ -414,7 +414,7 @@ export function Navbar({ inMobileApp = false }: { inMobileApp?: boolean } = {}) 
                         className="w-full flex items-center gap-3 px-3 py-2 rounded-xl opacity-85 hover:opacity-100 hover:bg-current/5 transition-colors text-xs font-medium"
                       >
                         <Archive size={14} className="text-[#2ae9c9]" />
-                        <span className="flex-1">Legacy</span>
+                        <span className="flex-1">Back Office</span>
                         <span className="text-[10px] opacity-50">P23 website</span>
                       </Link>
                     )}
@@ -578,7 +578,7 @@ export function Navbar({ inMobileApp = false }: { inMobileApp?: boolean } = {}) 
                       className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs font-semibold opacity-80 hover:opacity-100 hover:bg-current/5 transition-colors"
                     >
                       <Archive size={15} />
-                      <span>Legacy</span>
+                      <span>Back Office</span>
                     </Link>
                   )}
                   <Link

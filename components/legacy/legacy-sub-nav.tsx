@@ -48,12 +48,12 @@ export function LegacySubNav() {
   const CurrentIcon = current?.icon ?? LayoutGrid;
 
   return (
-    <nav aria-label="Legacy sections" className="legacy-nav">
+    <nav aria-label="Back Office sections" className="legacy-nav">
       <div className="legacy-width">
         <div className="legacy-select-wrap">
           <CurrentIcon size={15} className="text-[#2ae9c9] shrink-0" aria-hidden />
           <SearchableSelect
-            aria-label="Legacy section"
+            aria-label="Back Office section"
             variant="enterprise"
             className="legacy-select min-w-0"
             value={pathname}

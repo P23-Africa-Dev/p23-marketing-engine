@@ -13,14 +13,14 @@
  * Bump VERSION on any change to this file.
  */
 
-const VERSION = "v1";
+const VERSION = "v2";
 const STATIC_CACHE = `p23-static-${VERSION}`;
 const PAGE_CACHE = `p23-pages-${VERSION}`;
 const API_CACHE = `p23-api-${VERSION}`;
 const CURRENT_CACHES = [STATIC_CACHE, PAGE_CACHE, API_CACHE];
 
 const OFFLINE_URL = "/offline.html";
-const PRECACHE = [OFFLINE_URL, "/manifest.webmanifest", "/brand/p23-africa-mark-v2.png"];
+const PRECACHE = [OFFLINE_URL, "/manifest.webmanifest", "/icons/icon-192.png?v=5"];
 
 /** Never cache these (auth/session state must always be live). */
 const NO_CACHE_PATTERNS = [/\/auth\//, /\/login/, /\/logout/, /\/register/, /\/password/, /\/otp/, /\/me\b/];

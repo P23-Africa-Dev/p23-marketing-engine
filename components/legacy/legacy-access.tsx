@@ -34,7 +34,7 @@ export function useLegacyAccess(): LegacyAccess {
 }
 
 /**
- * Ensures there is a Marketing Engine session before rendering the Legacy
+ * Ensures there is a Marketing Engine session before rendering the Back Office
  * workspace. With the default Sales Engine login, the user connects once here.
  */
 export function LegacyAccessGate({ children }: { children: ReactNode }) {
@@ -61,7 +61,7 @@ export function LegacyAccessGate({ children }: { children: ReactNode }) {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-28 text-[#09232d] gap-2.5 text-[13px] font-medium">
-        <Loader2 size={16} className="animate-spin text-[#0d9488]" /> Loading Legacy workspace…
+        <Loader2 size={16} className="animate-spin text-[#0d9488]" /> Loading Back Office workspace…
       </div>
     );
   }
@@ -91,7 +91,7 @@ export function LegacyAccessGate({ children }: { children: ReactNode }) {
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 border border-amber-200">
             <ShieldAlert className="text-amber-600" size={24} />
           </div>
-          <h2 className="mt-4 text-[18px] font-bold text-[#09232d]">No Legacy access yet</h2>
+          <h2 className="mt-4 text-[18px] font-bold text-[#09232d]">No Back Office access yet</h2>
           <p className="mt-2 text-[13px] text-[#64748b] leading-relaxed">
             Your Marketing Engine account ({user.email}) has no role. Ask an administrator to give you the admin,
             supervisor or staff role.
@@ -125,7 +125,7 @@ function ConnectCard() {
       const session = await loginWithMarketingEngine(email.trim(), password);
       queryClient.setQueryData(legacyKeys.me(), session.user);
       await queryClient.invalidateQueries({ queryKey: legacyKeys.all });
-      toast.success("Connected to the Legacy workspace.");
+      toast.success("Connected to the Back Office workspace.");
     } catch (err) {
       setError(err instanceof MarketingApiError ? err.message : "Could not sign in. Please try again.");
     } finally {
@@ -156,7 +156,7 @@ function ConnectCard() {
                 P23 Africa Website
               </p>
               <h2 className="text-[17px] font-bold text-white leading-tight">
-                Connect the Legacy workspace
+                Connect the Back Office workspace
               </h2>
             </div>
           </div>
