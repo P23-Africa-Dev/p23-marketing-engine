@@ -7,7 +7,6 @@ import {
   stripMobilePrefix,
   toMobilePath,
 } from "@/lib/pwa/mobile-routes";
-import { AUTH_TOKEN_COOKIE } from "@/lib/auth/session";
 
 /**
  * Device routing for the mobile PWA.
@@ -62,13 +61,6 @@ function route(request: NextRequest): NextResponse {
     return hasMobileScreen(pathname) || pathname === "/"
       ? withDeviceHeaders(NextResponse.next())
       : NextResponse.next();
-  }
-
-  // Phone, signed in, on the marketing landing page → open the app.
-  if (pathname === "/" && request.cookies.get(AUTH_TOKEN_COOKIE)?.value) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/dashboard";
-    return withDeviceHeaders(NextResponse.redirect(url));
   }
 
   if (hasMobileScreen(pathname)) {

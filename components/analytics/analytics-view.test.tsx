@@ -175,6 +175,7 @@ function platformData(platform: SocialPlatformSlug, range: AnalyticsDateRange): 
 }
 
 const state = vi.hoisted(() => ({
+  pending: false,
   fail: false,
   websiteRows: null as ChannelAnalyticsSnapshot["reportTable"]["rows"] | null,
   refresh: vi.fn(),
@@ -183,6 +184,7 @@ const state = vi.hoisted(() => ({
 
 vi.mock("@/hooks/use-channel-analytics", () => ({
   useChannelAnalytics: (channel: AnalyticsChannel, range: AnalyticsDateRange) => {
+    if (state.pending) return { data: undefined, isError: false };
     if (state.fail) {
       return { data: undefined, isError: true, error: new Error("Couldn't reach the server."), refetch: vi.fn() };
     }
@@ -194,7 +196,7 @@ vi.mock("@/hooks/use-channel-analytics", () => ({
     return { data, isError: false, error: null, refetch: vi.fn() };
   },
   useSocialPlatformAnalytics: (platform: SocialPlatformSlug, range: AnalyticsDateRange) => ({
-    data: platformData(platform, range),
+    data: state.pending ? undefined : platformData(platform, range),
     isError: false,
     error: null,
     refetch: vi.fn(),
@@ -211,6 +213,7 @@ function pickOption(label: string, optionLabel: string) {
 describe("AnalyticsView (measured website & social data)", () => {
   beforeEach(() => {
     mockPush.mockClear();
+    state.pending = false;
     state.fail = false;
     state.websiteRows = null;
     state.refresh.mockReset().mockResolvedValue(website("30d"));
@@ -326,6 +329,24 @@ describe("AnalyticsView (measured website & social data)", () => {
     fireEvent.click(screen.getByTestId("toggle-website-channel"));
     expect(screen.queryByTestId("analytics-social-subnav")).toBeNull();
     expect(screen.getByText("Website Traffic & Conversion Analytics")).toBeDefined();
+  });
+
+  it("keeps navigation available while each analytics report loads", () => {
+    state.pending = true;
+    render(<AnalyticsView />);
+    const checkLoading = () => {
+      expect(screen.getByRole("status", { name: "Loading analytics" })).toBeDefined();
+      expect(screen.queryByTestId("analytics-error")).toBeNull();
+      expect(screen.queryByTestId("platform-hero-kpi")).toBeNull();
+    };
+    checkLoading();
+    fireEvent.click(screen.getByTestId("toggle-social-channel"));
+    checkLoading();
+    for (const platform of ["linkedin", "x", "instagram", "youtube", "tiktok", "facebook"]) {
+      fireEvent.click(screen.getByTestId("analytics-subnav-" + platform));
+      expect(screen.getByTestId("platform-analytics-" + platform)).toBeDefined();
+      checkLoading();
+    }
   });
 
   it("shows an error, never sample figures, when the API fails", () => {

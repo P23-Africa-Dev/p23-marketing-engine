@@ -30,6 +30,7 @@ import { downloadAnalyticsReport, useSocialPlatformAnalytics } from "@/hooks/use
 import { InfoHint } from "@/components/dashboard/executive/widgets/info-hint";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { MetricDefinitionsContext } from "@/lib/dashboard/metric-definitions";
+import { ChartSkeleton } from "./analytics-skeleton";
 import { AnalyticsStatus, DeltaPill } from "./analytics-bits";
 
 const FUNNEL_THEMES = [
@@ -137,7 +138,7 @@ export function SocialPlatformView({
           className="inline-flex w-fit items-center gap-1.5 rounded-full border border-[#2ae9c9]/25 bg-white/[0.06] px-3 py-1 text-[11px] font-semibold text-[#2ae9c9]"
         >
           <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-          <span>{snapshot?.apiSource ?? "Loading…"}</span>
+          {snapshot ? <span>{snapshot.apiSource}</span> : <span className="h-3 w-32 rounded bg-white/15 motion-safe:animate-pulse" />}
         </span>
 
         <div className="flex flex-wrap items-center justify-end gap-2.5">
@@ -204,7 +205,7 @@ export function SocialPlatformView({
       </div>
 
       {!snapshot ? (
-        <AnalyticsStatus
+        <AnalyticsStatus platform
           error={query.isError ? query.error.message : null}
           onRetry={() => void query.refetch()}
         />
@@ -340,9 +341,7 @@ export function SocialPlatformView({
                   </BarChart>
                 </ResponsiveContainer>
               ) : (
-                <div className="h-[305px] flex items-center justify-center text-sm text-white/55">
-                  Loading measured data…
-                </div>
+                <ChartSkeleton />
               )}
             </div>
           </div>

@@ -1,5 +1,5 @@
-import SalesEngineHome from "@/components/landing/sales-engine-home";
+import { redirect } from "next/navigation";
 
 export default function Home() {
-  return <SalesEngineHome />;
+  redirect("/login");
 }

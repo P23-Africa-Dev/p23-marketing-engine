@@ -421,7 +421,7 @@ export function TranslationsEditor({
  */
 export function FormModal({
   isOpen,
-  eyebrow = "P23 Africa · Legacy",
+  eyebrow = "P23 Africa · Back Office",
   title,
   subtitle,
   onClose,

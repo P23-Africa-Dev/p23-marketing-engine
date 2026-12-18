@@ -241,7 +241,7 @@ export default function LegacyOverviewPage() {
     <>
       <PageHeader
         eyebrow="P23 AFRICA · WEBSITE HUB"
-        title="Legacy workspace"
+        title="Back Office workspace"
         description="Manage website content, review applications and monitor live record synchronization across P23 Africa."
       />
 

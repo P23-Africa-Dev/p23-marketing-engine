@@ -41,10 +41,11 @@ export function usePwaInstall() {
     try {
       await event.prompt();
       const { outcome } = await event.userChoice;
-      clearCapturedInstallPrompt();
       return outcome === "accepted";
     } catch {
       return false;
+    } finally {
+      clearCapturedInstallPrompt();
     }
   }, []);
 

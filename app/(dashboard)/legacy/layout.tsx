@@ -4,7 +4,7 @@ import { LegacyAccessGate } from "@/components/legacy/legacy-access";
 import { LegacySubNav } from "@/components/legacy/legacy-sub-nav";
 
 export const metadata: Metadata = {
-  title: "Legacy · P23 Africa website",
+  title: "Back Office · P23 Africa website",
 };
 
 export default function LegacyLayout({ children }: { children: React.ReactNode }) {
