@@ -11,6 +11,12 @@ Schedule::command('legacy:reconcile')
     ->withoutOverlapping(30)
     ->when(fn () => (bool) config('legacy.enabled'));
 
+// Website forms left unfinished become CRM leads after the abandon delay (Settings).
+Schedule::command('legacy:abandoned-drafts')
+    ->everyFifteenMinutes()
+    ->withoutOverlapping(30)
+    ->when(fn () => (bool) config('legacy.enabled'));
+
 Schedule::command('legacy:reconcile --prune-missing')
     ->dailyAt('03:15')
     ->withoutOverlapping(60)

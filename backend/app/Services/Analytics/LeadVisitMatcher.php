@@ -28,6 +28,8 @@ class LeadVisitMatcher
     private const TABLES = [
         'contact_submissions' => 'legacy_contact_submissions',
         'quiz_submissions' => 'legacy_quiz_submissions',
+        'quiz_drafts' => 'legacy_quiz_drafts',
+        'contact_drafts' => 'legacy_contact_drafts',
         'consultation_applications' => 'legacy_consultation_applications',
         'brn_submissions' => 'legacy_brn_submissions',
         'seats' => 'legacy_seats',

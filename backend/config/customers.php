@@ -110,8 +110,16 @@ return [
         // Legacy resources the intake processes; remove one to switch it off.
         'resources' => array_values(array_filter(array_map('trim', explode(',', (string) env(
             'CUSTOMERS_LEGACY_INTAKE_RESOURCES',
-            'contact_submissions,quiz_submissions,consultation_applications,consultation_payments,scheduled_sessions,brn_submissions,ultimate_funding_downloads,seats,event_feedback,playbook_downloads,sales_book_downloads',
+            'contact_submissions,quiz_submissions,quiz_drafts,contact_drafts,consultation_applications,consultation_payments,scheduled_sessions,brn_submissions,ultimate_funding_downloads,seats,event_feedback,playbook_downloads,sales_book_downloads',
         ))))),
+        // An unfinished assessment or contact form with an email becomes a CRM
+        // lead once nobody has touched it for this many hours (and no finished
+        // form with that email arrived).
+        'draft_abandon_hours' => (int) env('CUSTOMERS_DRAFT_ABANDON_HOURS', 24),
+        // Readiness assessment tier → lead priority / hot flag. Tiers in
+        // neither list get medium priority, except tier1 (low).
+        'assessment_high_tiers' => ['tier3', 'tier4'],
+        'assessment_hot_tiers' => ['tier4'],
         // $50 Funding Directory buyers become CRM leads, not customers, unless enabled.
         'funding_directory_creates_customer' => (bool) env('CUSTOMERS_FUNDING_DIRECTORY_CREATES_CUSTOMER', false),
         // Contact form budget routing (GBP), mirroring the old site's config/contact.php.

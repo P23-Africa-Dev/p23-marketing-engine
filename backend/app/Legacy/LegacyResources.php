@@ -9,6 +9,7 @@ use App\Models\Legacy\LegacyChatMessage;
 use App\Models\Legacy\LegacyClick;
 use App\Models\Legacy\LegacyConsultationApplication;
 use App\Models\Legacy\LegacyConsultationPayment;
+use App\Models\Legacy\LegacyContactDraft;
 use App\Models\Legacy\LegacyContactSubmission;
 use App\Models\Legacy\LegacyEvent;
 use App\Models\Legacy\LegacyEventClick;
@@ -18,6 +19,7 @@ use App\Models\Legacy\LegacyEventUpdateHistory;
 use App\Models\Legacy\LegacyModel;
 use App\Models\Legacy\LegacyPageVisit;
 use App\Models\Legacy\LegacyPlaybookDownload;
+use App\Models\Legacy\LegacyQuizDraft;
 use App\Models\Legacy\LegacyQuizSubmission;
 use App\Models\Legacy\LegacySalesBookDownload;
 use App\Models\Legacy\LegacyScheduledSession;
@@ -71,8 +73,11 @@ final class LegacyResources
 
         'brn_submissions' => ['model' => LegacyBrnSubmission::class, 'push' => true],
 
-        // Finished readiness assessments (the website keeps unfinished ones in quiz_drafts, not bridged).
+        // Finished readiness assessments.
         'quiz_submissions' => ['model' => LegacyQuizSubmission::class, 'push' => true],
+        // Unfinished assessments and contact forms, saved step by step.
+        'quiz_drafts' => ['model' => LegacyQuizDraft::class, 'push' => true],
+        'contact_drafts' => ['model' => LegacyContactDraft::class, 'push' => true],
 
         'page_visits' => ['model' => LegacyPageVisit::class, 'push' => false],
         'clicks' => ['model' => LegacyClick::class, 'push' => false],

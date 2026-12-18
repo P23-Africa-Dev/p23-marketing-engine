@@ -28,6 +28,7 @@ final class LeadOrigin
     public const ORIGINS = [
         'website_contact' => ['label' => 'Website · Contact form', 'group' => 'website', 'manual' => false, 'how' => 'Sent the contact form on p23africa.com.'],
         'website_assessment' => ['label' => 'Website · Readiness assessment', 'group' => 'website', 'manual' => false, 'how' => 'Completed the African Market Entry Readiness Assessment on p23africa.com.'],
+        'website_unfinished' => ['label' => 'Website · Unfinished form', 'group' => 'website', 'manual' => false, 'how' => 'Started the readiness assessment or contact form on p23africa.com, left an email, but did not finish. Becomes the finished form\'s source if they complete it later.'],
         'website_consultation' => ['label' => 'Website · Consultation', 'group' => 'website', 'manual' => false, 'how' => 'Applied for a consultation on p23africa.com.'],
         'funding_directory' => ['label' => 'Website · Funding Directory', 'group' => 'website', 'manual' => false, 'how' => 'Bought Funding Directory access on p23africa.com.'],
         'website_other' => ['label' => 'Website · Other', 'group' => 'website', 'manual' => true, 'how' => 'Came through the website, recorded by hand or in an import.'],
@@ -53,6 +54,7 @@ final class LeadOrigin
         'website_form' => 'website_contact',
         'consultation_form' => 'website_consultation',
         'quiz_form' => 'website_assessment',
+        'website_form_draft' => 'website_unfinished',
         'website_purchase' => 'funding_directory',
         'brn_form' => 'noel54',
         'event_seat' => 'event',
@@ -68,6 +70,7 @@ final class LeadOrigin
         'contact_form' => 'website_contact', 'website_contact' => 'website_contact',
         'consultation' => 'website_consultation', 'website_consultation' => 'website_consultation',
         'readiness_assessment' => 'website_assessment', 'website_assessment' => 'website_assessment',
+        'unfinished_form' => 'website_unfinished', 'website_unfinished' => 'website_unfinished',
         'funding_directory' => 'funding_directory',
         'noel54' => 'noel54', 'brn' => 'noel54',
         'whatsapp' => 'whatsapp',

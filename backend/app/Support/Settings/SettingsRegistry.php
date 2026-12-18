@@ -122,6 +122,8 @@ class SettingsRegistry
                         'options' => [
                             ['value' => 'contact_submissions', 'label' => 'Contact enquiries'],
                             ['value' => 'quiz_submissions', 'label' => 'Readiness assessments'],
+                            ['value' => 'quiz_drafts', 'label' => 'Unfinished readiness assessments'],
+                            ['value' => 'contact_drafts', 'label' => 'Unfinished contact forms'],
                             ['value' => 'consultation_applications', 'label' => 'Consultation applications'],
                             ['value' => 'consultation_payments', 'label' => 'Consultation payments'],
                             ['value' => 'scheduled_sessions', 'label' => 'Scheduled sessions'],
@@ -135,6 +137,24 @@ class SettingsRegistry
                         'label' => 'Website forms that create leads',
                         'hint' => ['what' => 'Which website records become CRM leads or customers.',
                             'how' => 'Untick one (for example playbook downloads) to stop it creating leads. The records are still mirrored and counted in Analytics.'],
+                    ],
+                    [
+                        'key' => 'customers.intake.draft_abandon_hours', 'type' => 'int', 'min' => 1, 'max' => 720, 'unit' => 'hours',
+                        'label' => 'Unfinished form becomes a lead after',
+                        'hint' => ['what' => 'A readiness assessment or contact form left unfinished, with an email, becomes a CRM lead ("Website · Unfinished form") once nobody has touched it for this long.',
+                            'how' => 'Shorter means faster follow-up but more leads that would have finished on their own. If they finish later, the finished form updates the same lead. Switch it off by unticking the unfinished forms above.'],
+                    ],
+                    [
+                        'key' => 'customers.intake.assessment_high_tiers', 'type' => 'multiselect', 'options' => [['value' => 'tier1', 'label' => 'Early Exploration'], ['value' => 'tier2', 'label' => 'Building Momentum'], ['value' => 'tier3', 'label' => 'Almost Market-Ready'], ['value' => 'tier4', 'label' => 'Ready to Execute']],
+                        'label' => 'Readiness tiers given high priority',
+                        'hint' => ['what' => 'Readiness assessment leads in these tiers get high priority. Others get medium, and Early Exploration low.',
+                            'how' => 'The readier the company, the closer it is to buying market-entry work. Applies to assessments that arrive after saving.'],
+                    ],
+                    [
+                        'key' => 'customers.intake.assessment_hot_tiers', 'type' => 'multiselect', 'options' => [['value' => 'tier1', 'label' => 'Early Exploration'], ['value' => 'tier2', 'label' => 'Building Momentum'], ['value' => 'tier3', 'label' => 'Almost Market-Ready'], ['value' => 'tier4', 'label' => 'Ready to Execute']],
+                        'label' => 'Readiness tiers flagged hot',
+                        'hint' => ['what' => 'Readiness assessment leads in these tiers are flagged Hot as soon as they land.',
+                            'how' => 'Add Almost Market-Ready to put more assessment leads on the Hot filter. Applies to assessments that arrive after saving.'],
                     ],
                     [
                         'key' => 'customers.intake.assign_roles', 'type' => 'multiselect', 'ordered' => true, 'options' => $roles, 'minItems' => 1,

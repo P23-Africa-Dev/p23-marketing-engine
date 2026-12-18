@@ -7,6 +7,8 @@ import {
   declineLegacyBrn,
   deleteLegacyBrn,
   deleteLegacyContact,
+  getIncompleteForm,
+  getIncompleteStats,
   getLegacyAssessment,
   getLegacyAssessmentStats,
   getLegacyBrn,
@@ -14,10 +16,13 @@ import {
   getLegacyContact,
   getLegacyContactStats,
   getLegacySyncStatus,
+  listIncompleteForms,
   listLegacyAssessments,
   listLegacyBrn,
   listLegacyContacts,
   type AssessmentFilters,
+  type IncompleteFilters,
+  type IncompleteForm,
   type BrnFilters,
   type BrnTier,
   type ContactFilters,
@@ -40,6 +45,7 @@ export const legacyKeys = {
   assessmentList: (filters: AssessmentFilters) => [...legacyKeys.assessments(), "list", filters] as const,
   assessmentStats: () => [...legacyKeys.assessments(), "stats"] as const,
   assessment: (id: number) => [...legacyKeys.assessments(), "detail", id] as const,
+  incomplete: (form: IncompleteForm) => [...legacyKeys.all, "incomplete", form] as const,
 };
 
 /** Don't retry auth/permission/validation errors. */
@@ -184,6 +190,31 @@ export function useLegacyAssessment(id: number | null) {
   return useQuery({
     queryKey: legacyKeys.assessment(id ?? 0),
     queryFn: () => getLegacyAssessment(id as number),
+    enabled: id !== null,
+    retry,
+  });
+}
+
+// ---- Unfinished website forms ---------------------------------------------------
+
+export function useIncompleteForms(form: IncompleteForm, filters: IncompleteFilters, enabled = true) {
+  return useQuery({
+    queryKey: [...legacyKeys.incomplete(form), "list", filters],
+    queryFn: () => listIncompleteForms(form, filters),
+    placeholderData: keepPreviousData,
+    enabled,
+    retry,
+  });
+}
+
+export function useIncompleteStats(form: IncompleteForm, enabled = true) {
+  return useQuery({ queryKey: [...legacyKeys.incomplete(form), "stats"], queryFn: () => getIncompleteStats(form), enabled, retry });
+}
+
+export function useIncompleteForm(form: IncompleteForm, id: number | null) {
+  return useQuery({
+    queryKey: [...legacyKeys.incomplete(form), "detail", id ?? 0],
+    queryFn: () => getIncompleteForm(form, id as number),
     enabled: id !== null,
     retry,
   });

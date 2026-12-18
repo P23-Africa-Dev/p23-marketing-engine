@@ -93,7 +93,7 @@ return [
     'general_engine_label' => 'General',
 
     // CRM leads that came in through a website form.
-    'website_capture_methods' => ['website_form', 'quiz_form', 'consultation_form', 'website_purchase', 'brn_form', 'event_seat'],
+    'website_capture_methods' => ['website_form', 'quiz_form', 'website_form_draft', 'consultation_form', 'website_purchase', 'brn_form', 'event_seat'],
 
     // Answers to "How did you hear about us?" that name a social platform.
     'social_referral_answers' => [

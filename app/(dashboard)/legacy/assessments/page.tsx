@@ -16,6 +16,7 @@ import {
 import { toast } from "sonner";
 import { LegacyDestination } from "@/components/legacy/legacy-destination";
 import { useLegacyAccess } from "@/components/legacy/legacy-access";
+import { FinishedIncompleteTabs, IncompleteFormsPanel } from "@/components/legacy/incomplete-forms-panel";
 import {
   Card,
   DetailField,
@@ -69,6 +70,7 @@ function initials(name?: string | null, email?: string | null): string {
 }
 
 export default function LegacyAssessmentsPage() {
+  const [tab, setTab] = useState<"finished" | "incomplete">("finished");
   const { canReviewApplications } = useLegacyAccess();
   const [filters, setFilters] = useState<AssessmentFilters>({ page: 1, per_page: 20 });
   const [searchInput, setSearchInput] = useState("");
@@ -132,171 +134,181 @@ export default function LegacyAssessmentsPage() {
         title="Readiness assessments"
         description="Finished African Market Entry Readiness Assessments from the website. Each one also becomes a CRM lead."
         actions={
-          <button type="button" onClick={onExport} disabled={exporting} className={secondaryButtonClass}>
-            {exporting ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
-            Export CSV
-          </button>
+          tab === "finished" ? (
+            <button type="button" onClick={onExport} disabled={exporting} className={secondaryButtonClass}>
+              {exporting ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
+              Export CSV
+            </button>
+          ) : undefined
         }
       />
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <StatCard
-          variant="hero"
-          icon={ClipboardCheck}
-          label="Assessments"
-          value={(stats.data?.total ?? 0).toLocaleString()}
-          hint={`${stats.data?.today ?? 0} today`}
-          loading={stats.isLoading}
-        />
-        <StatCard
-          variant="dark"
-          icon={Gauge}
-          label="Average score"
-          value={stats.data?.average_percentage != null ? `${stats.data.average_percentage}%` : "—"}
-          hint="Of the maximum score"
-          loading={stats.isLoading}
-        />
-        <StatCard
-          variant="amber"
-          icon={Rocket}
-          label="Market-ready"
-          value={readyCount.toLocaleString()}
-          hint="Almost Market-Ready or Ready to Execute"
-          loading={stats.isLoading}
-        />
-        <StatCard
-          variant="violet"
-          icon={CalendarDays}
-          label="This month"
-          value={(stats.data?.this_month ?? 0).toLocaleString()}
-          hint={`${stats.data?.this_week ?? 0} this week`}
-          loading={stats.isLoading}
-        />
-      </div>
+      <FinishedIncompleteTabs value={tab} onChange={setTab} />
 
-      <Card className="p-4 sm:p-5">
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-[minmax(240px,1fr)_210px_150px_150px_auto] gap-2.5 items-center pb-4 border-b border-[#09232d]/[0.07]">
-          <div className="relative sm:col-span-2 md:col-span-4 xl:col-span-1 min-w-0">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#64748b]" size={15} />
-            <input
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Search name, company, email, industry, risk…"
-              aria-label="Search assessments"
-              className={`${inputClass} pl-10`}
+      {tab === "incomplete" ? (
+        <IncompleteFormsPanel form="assessments" />
+      ) : (
+        <>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <StatCard
+              variant="hero"
+              icon={ClipboardCheck}
+              label="Assessments"
+              value={(stats.data?.total ?? 0).toLocaleString()}
+              hint={`${stats.data?.today ?? 0} today`}
+              loading={stats.isLoading}
+            />
+            <StatCard
+              variant="dark"
+              icon={Gauge}
+              label="Average score"
+              value={stats.data?.average_percentage != null ? `${stats.data.average_percentage}%` : "—"}
+              hint="Of the maximum score"
+              loading={stats.isLoading}
+            />
+            <StatCard
+              variant="amber"
+              icon={Rocket}
+              label="Market-ready"
+              value={readyCount.toLocaleString()}
+              hint="Almost Market-Ready or Ready to Execute"
+              loading={stats.isLoading}
+            />
+            <StatCard
+              variant="violet"
+              icon={CalendarDays}
+              label="This month"
+              value={(stats.data?.this_month ?? 0).toLocaleString()}
+              hint={`${stats.data?.this_week ?? 0} this week`}
+              loading={stats.isLoading}
             />
           </div>
-          <SearchableSelect
-            aria-label="Tier"
-            value={filters.tier ?? ""}
-            onChange={(value) => update({ tier: (value || undefined) as AssessmentFilters["tier"] })}
-            options={[
-              { value: "", label: "All tiers" },
-              ...READINESS_TIERS.map((t) => ({ value: t.id, label: t.name })),
-            ]}
-            className={inputClass}
-          />
-          <input
-            type="date"
-            aria-label="From date"
-            value={filters.date_from ?? ""}
-            onChange={(e) => update({ date_from: e.target.value || undefined })}
-            className={inputClass}
-          />
-          <input
-            type="date"
-            aria-label="To date"
-            value={filters.date_to ?? ""}
-            onChange={(e) => update({ date_to: e.target.value || undefined })}
-            className={inputClass}
-          />
-          {hasFilters && (
-            <button
-              type="button"
-              onClick={() => {
-                setSearchInput("");
-                setFilters({ page: 1, per_page: filters.per_page });
-              }}
-              className="text-[12px] font-bold text-[#0d9488] hover:underline whitespace-nowrap px-2 cursor-pointer"
-            >
-              Clear
-            </button>
-          )}
-        </div>
 
-        <div className="mt-3 overflow-x-auto">
-          {list.isError ? (
-            <ErrorState
-              title="Could not load assessments"
-              description={errorMessage(list.error, "Please try again.")}
-              onRetry={() => void list.refetch()}
-            />
-          ) : list.isLoading ? (
-            <div className="space-y-2 py-2">
-              {Array.from({ length: 6 }).map((_, i) => (
-                <div key={i} className="h-14 rounded-2xl bg-slate-100 animate-pulse" />
-              ))}
+          <Card className="p-4 sm:p-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-[minmax(240px,1fr)_210px_150px_150px_auto] gap-2.5 items-center pb-4 border-b border-[#09232d]/[0.07]">
+              <div className="relative sm:col-span-2 md:col-span-4 xl:col-span-1 min-w-0">
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#64748b]" size={15} />
+                <input
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
+                  placeholder="Search name, company, email, industry, risk…"
+                  aria-label="Search assessments"
+                  className={`${inputClass} pl-10`}
+                />
+              </div>
+              <SearchableSelect
+                aria-label="Tier"
+                value={filters.tier ?? ""}
+                onChange={(value) => update({ tier: (value || undefined) as AssessmentFilters["tier"] })}
+                options={[
+                  { value: "", label: "All tiers" },
+                  ...READINESS_TIERS.map((t) => ({ value: t.id, label: t.name })),
+                ]}
+                className={inputClass}
+              />
+              <input
+                type="date"
+                aria-label="From date"
+                value={filters.date_from ?? ""}
+                onChange={(e) => update({ date_from: e.target.value || undefined })}
+                className={inputClass}
+              />
+              <input
+                type="date"
+                aria-label="To date"
+                value={filters.date_to ?? ""}
+                onChange={(e) => update({ date_to: e.target.value || undefined })}
+                className={inputClass}
+              />
+              {hasFilters && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchInput("");
+                    setFilters({ page: 1, per_page: filters.per_page });
+                  }}
+                  className="text-[12px] font-bold text-[#0d9488] hover:underline whitespace-nowrap px-2 cursor-pointer"
+                >
+                  Clear
+                </button>
+              )}
             </div>
-          ) : rows.length === 0 ? (
-            <EmptyState
-              icon={ClipboardCheck}
-              title="No readiness assessments"
-              description={hasFilters ? "Nothing matches these filters." : "Finished assessments from the website will appear here automatically."}
-            />
-          ) : (
-            <table className="w-full min-w-[960px] border-collapse">
-              <thead>
-                <tr className="border-b border-[#09232d]/[0.07] text-left">
-                  <th className="py-3 px-3">Name</th>
-                  <th className="py-3 px-3">Company</th>
-                  <th className="py-3 px-3">Score</th>
-                  <th className="py-3 px-3">Tier</th>
-                  <th className="py-3 px-3">Biggest risk</th>
-                  <th className="py-3 px-3 text-right">Received</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#09232d]/[0.06]">
-                {rows.map((a) => (
-                  <tr key={a.id} onClick={() => setOpenId(a.id)} className="cursor-pointer transition-colors hover:bg-[#f4f9f8]">
-                    <td className="px-3 py-3">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-sky-100 text-[11px] font-bold text-sky-700">
-                          {initials(a.full_name, a.email)}
-                        </span>
-                        <div className="min-w-0">
-                          <div className="text-[13px] font-bold text-[#09232d] truncate">{a.full_name || "—"}</div>
-                          <div className="text-[11.5px] text-[#64748b] truncate max-w-[220px]" title={a.email ?? undefined}>
-                            {a.email || "—"}
+
+            <div className="mt-3 overflow-x-auto">
+              {list.isError ? (
+                <ErrorState
+                  title="Could not load assessments"
+                  description={errorMessage(list.error, "Please try again.")}
+                  onRetry={() => void list.refetch()}
+                />
+              ) : list.isLoading ? (
+                <div className="space-y-2 py-2">
+                  {Array.from({ length: 6 }).map((_, i) => (
+                    <div key={i} className="h-14 rounded-2xl bg-slate-100 animate-pulse" />
+                  ))}
+                </div>
+              ) : rows.length === 0 ? (
+                <EmptyState
+                  icon={ClipboardCheck}
+                  title="No readiness assessments"
+                  description={hasFilters ? "Nothing matches these filters." : "Finished assessments from the website will appear here automatically."}
+                />
+              ) : (
+                <table className="w-full min-w-[960px] border-collapse">
+                  <thead>
+                    <tr className="border-b border-[#09232d]/[0.07] text-left">
+                      <th className="py-3 px-3">Name</th>
+                      <th className="py-3 px-3">Company</th>
+                      <th className="py-3 px-3">Score</th>
+                      <th className="py-3 px-3">Tier</th>
+                      <th className="py-3 px-3">Biggest risk</th>
+                      <th className="py-3 px-3 text-right">Received</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#09232d]/[0.06]">
+                    {rows.map((a) => (
+                      <tr key={a.id} onClick={() => setOpenId(a.id)} className="cursor-pointer transition-colors hover:bg-[#f4f9f8]">
+                        <td className="px-3 py-3">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-sky-100 text-[11px] font-bold text-sky-700">
+                              {initials(a.full_name, a.email)}
+                            </span>
+                            <div className="min-w-0">
+                              <div className="text-[13px] font-bold text-[#09232d] truncate">{a.full_name || "—"}</div>
+                              <div className="text-[11.5px] text-[#64748b] truncate max-w-[220px]" title={a.email ?? undefined}>
+                                {a.email || "—"}
+                              </div>
+                            </div>
                           </div>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-3 py-3 text-[12.5px] text-[#475569]">{a.company_name || "—"}</td>
-                    <td className="px-3 py-3 text-[12.5px] font-semibold text-[#09232d] whitespace-nowrap">{scoreLabel(a)}</td>
-                    <td className="px-3 py-3">
-                      <TierPill tierId={a.tier_id} name={a.tier_name} />
-                    </td>
-                    <td className="px-3 py-3 text-[12.5px] text-[#475569] max-w-[240px] truncate" title={a.biggest_risk_category ?? undefined}>
-                      {a.biggest_risk_category || "—"}
-                    </td>
-                    <td className="px-3 py-3 text-[12px] text-[#475569] text-right whitespace-nowrap">
-                      {formatDateTime(a.created_at)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </div>
+                        </td>
+                        <td className="px-3 py-3 text-[12.5px] text-[#475569]">{a.company_name || "—"}</td>
+                        <td className="px-3 py-3 text-[12.5px] font-semibold text-[#09232d] whitespace-nowrap">{scoreLabel(a)}</td>
+                        <td className="px-3 py-3">
+                          <TierPill tierId={a.tier_id} name={a.tier_name} />
+                        </td>
+                        <td className="px-3 py-3 text-[12.5px] text-[#475569] max-w-[240px] truncate" title={a.biggest_risk_category ?? undefined}>
+                          {a.biggest_risk_category || "—"}
+                        </td>
+                        <td className="px-3 py-3 text-[12px] text-[#475569] text-right whitespace-nowrap">
+                          {formatDateTime(a.created_at)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
 
-        <TablePagination
-          result={list.data}
-          fetching={list.isFetching}
-          onPageChange={(page) => setFilters((f) => ({ ...f, page }))}
-        />
-      </Card>
+            <TablePagination
+              result={list.data}
+              fetching={list.isFetching}
+              onPageChange={(page) => setFilters((f) => ({ ...f, page }))}
+            />
+          </Card>
 
-      <AssessmentDrawer id={openId} onClose={() => setOpenId(null)} />
+          <AssessmentDrawer id={openId} onClose={() => setOpenId(null)} />
+        </>
+      )}
     </>
   );
 }

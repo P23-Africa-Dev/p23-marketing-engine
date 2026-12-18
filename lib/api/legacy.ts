@@ -288,3 +288,56 @@ export async function getLegacyAssessment(id: number): Promise<LegacyAssessment>
 export function exportLegacyAssessments(filters: Omit<AssessmentFilters, "page" | "per_page">) {
   return marketingDownload("/legacy/assessments/export", filters, "readiness-assessments.csv");
 }
+
+// ---- Unfinished website forms (Incomplete tabs) ------------------------------
+
+export type IncompleteForm = "assessments" | "contacts";
+
+export type IncompleteFormRow = {
+  id: number;
+  name: string | null;
+  email: string | null;
+  phone: string | null;
+  company: string | null;
+  status: "in_progress" | "submitted" | null;
+  reachedStep: number;
+  totalSteps: number;
+  lastActivityAt: string | null;
+  startedAt: string | null;
+  followedUpAt: string | null;
+  /** The CRM lead it became once abandoned (or merged into). */
+  lead: { id: number; name: string | null } | null;
+  questionsAnswered?: number;
+  fields?: Array<{ label: string; value: string }>;
+};
+
+export type IncompleteFilters = {
+  page?: number;
+  per_page?: number;
+  search?: string;
+  status?: "in_progress" | "submitted" | "all";
+};
+
+export type IncompleteStats = {
+  in_progress: number;
+  with_email: number;
+  this_week: number;
+  became_leads: number;
+  abandon_hours: number;
+};
+
+export function listIncompleteForms(form: IncompleteForm, filters: IncompleteFilters) {
+  return marketingRequest<Paginated<IncompleteFormRow>>({ path: `/legacy/${form}/incomplete`, query: filters });
+}
+
+export async function getIncompleteStats(form: IncompleteForm): Promise<IncompleteStats> {
+  return (await marketingRequest<{ data: IncompleteStats }>({ path: `/legacy/${form}/incomplete/stats` })).data;
+}
+
+export async function getIncompleteForm(form: IncompleteForm, id: number): Promise<IncompleteFormRow> {
+  return (await marketingRequest<{ data: IncompleteFormRow }>({ path: `/legacy/${form}/incomplete/${id}` })).data;
+}
+
+export function exportIncompleteForms(form: IncompleteForm, filters: Omit<IncompleteFilters, "page" | "per_page">) {
+  return marketingDownload(`/legacy/${form}/incomplete/export`, filters, `incomplete-${form}.csv`);
+}

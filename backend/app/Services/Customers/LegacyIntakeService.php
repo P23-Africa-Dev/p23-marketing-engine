@@ -13,11 +13,13 @@ use App\Models\Customers\LegacyLink;
 use App\Models\Legacy\LegacyBrnSubmission;
 use App\Models\Legacy\LegacyConsultationApplication;
 use App\Models\Legacy\LegacyConsultationPayment;
+use App\Models\Legacy\LegacyContactDraft;
 use App\Models\Legacy\LegacyContactSubmission;
 use App\Models\Legacy\LegacyEvent;
 use App\Models\Legacy\LegacyEventFeedback;
 use App\Models\Legacy\LegacyModel;
 use App\Models\Legacy\LegacyPlaybookDownload;
+use App\Models\Legacy\LegacyQuizDraft;
 use App\Models\Legacy\LegacyQuizSubmission;
 use App\Models\Legacy\LegacySalesBookDownload;
 use App\Models\Legacy\LegacyScheduledSession;
@@ -28,6 +30,7 @@ use App\Models\User;
 use App\Notifications\NewWebsiteLeadNotification;
 use App\Services\Crm\CrmLeadService;
 use App\Services\WhatsApp\WhatsAppLeadGreeter;
+use App\Support\Crm\LeadOrigin;
 use App\Support\OrgContext;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -44,8 +47,9 @@ use Throwable;
  *  purchase   paid consultation, approved BRN                       → customer + engagement
  *  signal     event seats/feedback, ebook downloads by customers    → customer timeline (health)
  *
- * Drafts, page visits, clicks and IP / user-agent / keystroke data are never
- * copied. Every mapper is idempotent: re-running it changes nothing.
+ * Unfinished assessments and contact forms become a lead only once abandoned
+ * (see unfinishedForm). Page visits, clicks and IP / user-agent / keystroke
+ * data are never copied. Every mapper is idempotent: re-running it changes nothing.
  */
 class LegacyIntakeService
 {
@@ -57,12 +61,17 @@ class LegacyIntakeService
         'scheduled_sessions' => LegacyScheduledSession::class,
         'brn_submissions' => LegacyBrnSubmission::class,
         'quiz_submissions' => LegacyQuizSubmission::class,
+        'quiz_drafts' => LegacyQuizDraft::class,
+        'contact_drafts' => LegacyContactDraft::class,
         'ultimate_funding_downloads' => LegacyUltimateFundingDownload::class,
         'seats' => LegacySeat::class,
         'event_feedback' => LegacyEventFeedback::class,
         'playbook_downloads' => LegacyPlaybookDownload::class,
         'sales_book_downloads' => LegacySalesBookDownload::class,
     ];
+
+    /** Capture method of leads made from abandoned website forms. */
+    public const UNFINISHED_CAPTURE = 'website_form_draft';
 
     private bool $dryRun = false;
 
@@ -147,6 +156,7 @@ class LegacyIntakeService
             'scheduled_sessions' => $this->scheduledSession($record),
             'brn_submissions' => $this->brn($record),
             'quiz_submissions' => $this->readinessAssessment($record),
+            'quiz_drafts', 'contact_drafts' => $this->unfinishedForm($resource, $record),
             'ultimate_funding_downloads' => $this->fundingDirectory($record),
             'seats' => $this->seat($record),
             'event_feedback' => $this->feedback($record),
@@ -170,6 +180,7 @@ class LegacyIntakeService
                 ? ($link?->customer_engagement_id ? 'unchanged' : 'would_create_customer')
                 : ($record->status === 'declined' ? 'skipped' : ($link ? 'unchanged' : 'would_create_lead')),
             'quiz_submissions' => blank($record->email) ? 'skipped' : ($link ? 'unchanged' : 'would_create_lead'),
+            'quiz_drafts', 'contact_drafts' => $link ? 'unchanged' : ($this->abandoned($record) && ! $this->finishedLater($resource, $record) ? 'would_create_lead' : 'waiting'),
             'ultimate_funding_downloads' => ! $record->payment_completed ? 'skipped' : ($link ? 'unchanged' : 'would_create_lead'),
             'seats' => blank($record->email) ? 'skipped' : ($this->contactByEmail($record->email)
                 ? ($link ? 'unchanged' : 'would_add_signal')
@@ -267,12 +278,11 @@ class LegacyIntakeService
         $markets = $q->markets();
         $score = $q->scoreLabel();
         $tier = $q->tier_name ?: (LegacyQuizSubmission::TIERS[$q->tier_id] ?? null);
-        [$priority, $hot] = match ($q->tier_id) {
-            'tier4' => ['high', true],
-            'tier3' => ['high', false],
-            'tier2' => ['medium', false],
-            default => ['low', false],
-        };
+        // Settings → Business rules → Website lead intake.
+        $tierId = (string) $q->tier_id;
+        $priority = in_array($tierId, (array) config('customers.intake.assessment_high_tiers', []), true)
+            ? 'high' : ($tierId === 'tier1' || $tierId === '' ? 'low' : 'medium');
+        $hot = in_array($tierId, (array) config('customers.intake.assessment_hot_tiers', []), true);
         $headline = trim(implode(' · ', array_filter([
             $score ? 'Score '.$score : null,
             $tier,
@@ -757,10 +767,20 @@ class LegacyIntakeService
                 $lead->forceFill($fill)->saveQuietly();
             }
             $this->escalate($lead, $attributes);
+            // They finished a form they had abandoned: the lead takes the finished form's source.
+            if ($lead->capture_method === self::UNFINISHED_CAPTURE && ($attributes['capture_method'] ?? null) !== self::UNFINISHED_CAPTURE) {
+                $lead->forceFill([
+                    'source' => $attributes['source'] ?? $lead->source,
+                    'capture_method' => $attributes['capture_method'] ?? null,
+                    'channel' => $attributes['channel'] ?? $lead->channel,
+                    'origin' => LeadOrigin::resolve($attributes['source'] ?? $lead->source, $attributes['capture_method'] ?? null),
+                ])->saveQuietly();
+                $finishedDraft = true;
+            }
             if (! $lead->assigned_to_user_id && ($owner = $customer?->owner_user_id ?? $this->assigner->next($this->org->id)?->id)) {
                 $lead->forceFill(['assigned_to_user_id' => $owner])->saveQuietly();
             }
-            $activity['title'] = 'New website enquiry: '.$activity['title'];
+            $activity['title'] = (! empty($finishedDraft) ? 'Finished the form: ' : 'New website enquiry: ').$activity['title'];
         } else {
             $lead = new CrmLead;
             $lead->forceFill(array_merge($attributes, [
@@ -836,6 +856,159 @@ class LegacyIntakeService
      *
      * @param  array<string, mixed>  $attributes
      */
+    /**
+     * Legacy ids of unfinished forms that are due to become leads: still in
+     * progress, with an email, untouched for the abandon delay, not yet linked.
+     *
+     * @return list<int>
+     */
+    public function abandonedDraftIds(string $resource): array
+    {
+        if (! in_array($resource, ['quiz_drafts', 'contact_drafts'], true) || ! in_array($resource, $this->enabledResources(), true)) {
+            return [];
+        }
+        $cutoff = now()->subHours(max(1, (int) config('customers.intake.draft_abandon_hours', 24)));
+
+        return self::MODELS[$resource]::query()
+            ->where('status', 'in_progress')
+            ->whereNotNull('email')->where('email', '!=', '')
+            ->whereRaw('COALESCE(last_activity_at, legacy_updated_at, legacy_created_at) <= ?', [$cutoff->format('Y-m-d H:i:s')])
+            ->whereNotIn('legacy_id', LegacyLink::query()->where('legacy_resource', $resource)->select('legacy_id'))
+            ->orderBy('legacy_id')->limit(500)->pluck('legacy_id')->map(fn ($id) => (int) $id)->all();
+    }
+
+    private function abandoned(LegacyModel $draft): bool
+    {
+        $last = $draft->last_activity_at ?? $draft->legacy_updated_at ?? $draft->legacy_created_at;
+
+        return $draft->status === 'in_progress' && filled($draft->email)
+            && $last !== null && $last->lte(now()->subHours(max(1, (int) config('customers.intake.draft_abandon_hours', 24))));
+    }
+
+    /** A finished form from the same visitor arrived after the draft started. */
+    private function finishedLater(string $resource, LegacyModel $draft): bool
+    {
+        $email = Str::lower(trim((string) $draft->email));
+        $since = $draft->legacy_created_at;
+
+        if ($resource === 'quiz_drafts') {
+            return LegacyQuizSubmission::query()
+                ->where(fn ($q) => $q->when(filled($draft->draft_key), fn ($w) => $w->where('draft_key', $draft->draft_key))
+                    ->orWhere(fn ($w) => $w->whereRaw('LOWER(email) = ?', [$email])
+                        ->when($since, fn ($x) => $x->where('legacy_created_at', '>=', $since))))
+                ->exists();
+        }
+
+        return LegacyContactSubmission::query()
+            ->where(fn ($q) => $q->when($draft->contact_submission_id, fn ($w) => $w->where('legacy_id', $draft->contact_submission_id))
+                ->orWhere(fn ($w) => $w->whereRaw('LOWER(email) = ?', [$email])->where('status', 'submitted')
+                    ->when($since, fn ($x) => $x->where('legacy_created_at', '>=', $since))))
+            ->exists();
+    }
+
+    /**
+     * An unfinished readiness assessment or contact form. Mirrored as it is
+     * saved; it becomes a low-priority lead ("Website · Unfinished form") only
+     * once abandoned with an email and never finished. If the visitor finishes
+     * later, the finished form merges into the same lead and upgrades its source.
+     */
+    private function unfinishedForm(string $resource, LegacyModel $draft): string
+    {
+        if ($this->link($resource, $draft->legacy_id)) {
+            return 'unchanged';
+        }
+        if ($draft->status === 'submitted') {
+            return $this->skip($resource, $draft->legacy_id, 'finished on the website');
+        }
+        if (! $this->abandoned($draft)) {
+            return 'waiting';
+        }
+        if ($this->finishedLater($resource, $draft)) {
+            return $this->skip($resource, $draft->legacy_id, 'finished on the website');
+        }
+
+        $isQuiz = $resource === 'quiz_drafts';
+        $answers = (array) $draft->answers;
+        $last = $draft->last_activity_at ?? $draft->legacy_updated_at ?? $draft->legacy_created_at;
+        $steps = $isQuiz ? LegacyQuizDraft::TOTAL_STEPS : LegacyContactDraft::TOTAL_STEPS;
+        $stopped = 'Stopped at step '.max(1, (int) $draft->reached_step).' of '.$steps;
+
+        if ($isQuiz) {
+            /** @var LegacyQuizDraft $draft */
+            $profile = $draft->profile();
+            $markets = array_values(array_filter(array_map('strval', (array) ($profile['target_markets'] ?? []))));
+            $answered = $draft->answeredQuestions();
+            $form = 'readiness assessment';
+            $detail = $stopped.($answered > 0 ? ', '.$answered.' of 14 questions answered' : '');
+            $attrs = [
+                'name' => $draft->full_name ?: Str::before((string) $draft->email, '@'),
+                'phone' => filled($draft->phone) ? trim((string) $draft->phone) : null,
+                'company_name' => $draft->company_name,
+                'website' => $profile['website'] ?? null,
+                'position' => $profile['role'] ?? null,
+                'industry' => $profile['industry'] ?? null,
+                'location' => $markets !== [] ? implode(', ', array_slice($markets, 0, 3)) : null,
+                'summary' => trim('Started the readiness assessment but did not finish ('.$detail.").\n\n".trim((string) ($profile['expansion_plans'] ?? ''))),
+                'meta' => ['expansion_markets' => $markets],
+            ];
+        } else {
+            /** @var LegacyContactDraft $draft */
+            $lines = [];
+            foreach (LegacyContactDraft::FIELD_LABELS as $field => $label) {
+                $value = $answers[$field] ?? null;
+                $value = is_array($value) ? implode(', ', array_filter(array_map('strval', $value))) : trim((string) $value);
+                if ($value !== '') {
+                    $lines[] = $label.': '.$value;
+                }
+            }
+            $markets = array_values(array_filter((array) ($answers['expansion_markets'] ?? [])));
+            $form = 'contact form';
+            $detail = $stopped;
+            $attrs = [
+                'name' => $draft->name ?: Str::before((string) $draft->email, '@'),
+                'phone' => $this->phone($draft->country_code, $draft->phone),
+                'company_name' => $draft->company_name,
+                'website' => $answers['company_website'] ?? null,
+                'position' => $answers['role'] ?? null,
+                'industry' => $answers['industry'] ?? null,
+                'location' => $markets !== [] ? implode(', ', array_slice(array_map('strval', $markets), 0, 3)) : null,
+                'summary' => trim('Started the contact form but did not send it ('.$detail.').'.($lines !== [] ? "\n\n".implode("\n", $lines) : '')),
+                'meta' => [
+                    'interests' => array_values(array_filter((array) ($answers['selected_services'] ?? []))),
+                    'expansion_markets' => $markets,
+                    'start_timeline' => $answers['start_timeline'] ?? null,
+                    'budget_range' => $answers['budget_range'] ?? null,
+                ],
+            ];
+        }
+
+        [, $outcome] = $this->intakeLead($resource, $draft->legacy_id, array_merge($attrs, [
+            'email' => $draft->email,
+            'source' => 'website',
+            'capture_method' => self::UNFINISHED_CAPTURE,
+            'channel' => 'website',
+            'priority' => 'low',
+            'is_hot' => false,
+            'engine' => 'b2b_market_entry',
+            'summary' => Str::limit((string) $attrs['summary'], 4900, ''),
+            'meta' => array_filter(array_merge($attrs['meta'], [
+                'legacy' => ['resource' => $resource, 'id' => $draft->legacy_id],
+                'unfinished_form' => [
+                    'form' => $isQuiz ? 'readiness_assessment' : 'contact_form',
+                    'reached_step' => (int) $draft->reached_step,
+                    'total_steps' => $steps,
+                    'last_activity_at' => $last?->toIso8601String(),
+                ],
+            ]), fn ($v) => $v !== null && $v !== []),
+        ]), [
+            'title' => 'Left the '.$form.' unfinished',
+            'description' => $detail,
+            'happened_at' => $last,
+        ]);
+
+        return $outcome;
+    }
+
     private function escalate(CrmLead $lead, array $attributes): void
     {
         $fill = [];

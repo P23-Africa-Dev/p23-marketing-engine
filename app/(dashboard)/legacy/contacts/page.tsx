@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useLegacyAccess } from "@/components/legacy/legacy-access";
+import { FinishedIncompleteTabs, IncompleteFormsPanel } from "@/components/legacy/incomplete-forms-panel";
 import {
   Card,
   DetailField,
@@ -72,6 +73,7 @@ function initials(name?: string | null, email?: string | null): string {
 }
 
 export default function LegacyContactsPage() {
+  const [tab, setTab] = useState<"finished" | "incomplete">("finished");
   const { canReviewApplications, isAdmin } = useLegacyAccess();
   const [filters, setFilters] = useState<ContactFilters>({ page: 1, per_page: 15 });
   const [searchInput, setSearchInput] = useState("");
@@ -161,208 +163,218 @@ export default function LegacyContactsPage() {
         title="Contact submissions"
         description="Enquiries sent through the P23 Africa website contact forms, including in-progress drafts."
         actions={
-          <button type="button" onClick={onExport} disabled={exporting} className={secondaryButtonClass}>
-            {exporting ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
-            Export CSV
-          </button>
+          tab === "finished" ? (
+            <button type="button" onClick={onExport} disabled={exporting} className={secondaryButtonClass}>
+              {exporting ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
+              Export CSV
+            </button>
+          ) : undefined
         }
       />
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <StatCard
-          variant="hero"
-          icon={Inbox}
-          label="Total contacts"
-          value={(stats.data?.total_contacts ?? 0).toLocaleString()}
-          hint="All website enquiries"
-          loading={stats.isLoading}
-        />
-        <StatCard
-          variant="dark"
-          icon={CheckCircle2}
-          label="Submitted"
-          value={(stats.data?.total_submitted ?? 0).toLocaleString()}
-          hint="Completed forms"
-          loading={stats.isLoading}
-        />
-        <StatCard
-          variant="amber"
-          icon={Clock}
-          label="Drafts"
-          value={(stats.data?.total_drafts ?? 0).toLocaleString()}
-          hint={`${stats.data?.active_drafts ?? 0} active in last 24h`}
-          loading={stats.isLoading}
-        />
-        <StatCard
-          variant="violet"
-          icon={CalendarDays}
-          label="This month"
-          value={(stats.data?.this_month_contacts ?? 0).toLocaleString()}
-          hint={`${stats.data?.today_contacts ?? 0} today`}
-          loading={stats.isLoading}
-        />
-      </div>
+      <FinishedIncompleteTabs value={tab} onChange={setTab} />
 
-      <Card className="p-4 sm:p-5">
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-[minmax(240px,1fr)_150px_190px_150px_150px_auto] gap-2.5 items-center pb-4 border-b border-[#09232d]/[0.07]">
-          <div className="relative sm:col-span-2 md:col-span-4 xl:col-span-1 min-w-0">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#64748b]" size={15} />
-            <input
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Search name, company, email, phone, message…"
-              aria-label="Search contacts"
-              className={`${inputClass} pl-10`}
-            />
-          </div>
-          <SearchableSelect
-            aria-label="Status"
-            value={filters.status ?? ""}
-            onChange={(value) => update({ status: (value || undefined) as ContactFilters["status"] })}
-            options={[
-              { value: "", label: "All statuses" },
-              { value: "submitted", label: "Submitted" },
-              { value: "draft", label: "Drafts" },
-            ]}
-            className={inputClass}
-          />
-          <SearchableSelect
-            aria-label="Service"
-            value={filters.service ?? ""}
-            onChange={(value) => update({ service: value || undefined })}
-            options={[
-              { value: "", label: "All services" },
-              ...(stats.data?.services ?? []).map((s) => ({ value: s, label: s })),
-            ]}
-            className={inputClass}
-          />
-          <input
-            type="date"
-            aria-label="From date"
-            value={filters.date_from ?? ""}
-            onChange={(e) => update({ date_from: e.target.value || undefined })}
-            className={inputClass}
-          />
-          <input
-            type="date"
-            aria-label="To date"
-            value={filters.date_to ?? ""}
-            onChange={(e) => update({ date_to: e.target.value || undefined })}
-            className={inputClass}
-          />
-          {hasFilters && (
-            <button
-              type="button"
-              onClick={() => {
-                setSearchInput("");
-                setFilters({ page: 1, per_page: filters.per_page });
-              }}
-              className="text-[12px] font-bold text-[#0d9488] hover:underline whitespace-nowrap px-2 cursor-pointer"
-            >
-              Clear
-            </button>
-          )}
-        </div>
-
-        {isAdmin && selected.length > 0 && (
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#09232d] px-4 py-2.5 text-white shadow-sm">
-            <span className="text-[12.5px] font-semibold">
-              <span className="text-[#2ae9c9] font-bold">{selected.length}</span> selected
-            </span>
-            <button type="button" onClick={() => setConfirm({ ids: selected })} className={dangerButtonClass}>
-              <Trash2 size={14} /> Delete selected
-            </button>
-          </div>
-        )}
-
-        <div className="mt-3 overflow-x-auto">
-          {list.isError ? (
-            <ErrorState
-              title="Could not load contacts"
-              description={errorMessage(list.error, "Please try again.")}
-              onRetry={() => void list.refetch()}
-            />
-          ) : list.isLoading ? (
-            <div className="space-y-2 py-2">
-              {Array.from({ length: 6 }).map((_, i) => (
-                <div key={i} className="h-14 rounded-2xl bg-slate-100 animate-pulse" />
-              ))}
-            </div>
-          ) : rows.length === 0 ? (
-            <EmptyState
+      {tab === "incomplete" ? (
+        <IncompleteFormsPanel form="contacts" />
+      ) : (
+        <>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <StatCard
+              variant="hero"
               icon={Inbox}
-              title="No contact submissions"
-              description={hasFilters ? "Nothing matches these filters." : "New website enquiries will appear here automatically."}
+              label="Total contacts"
+              value={(stats.data?.total_contacts ?? 0).toLocaleString()}
+              hint="All website enquiries"
+              loading={stats.isLoading}
             />
-          ) : (
-            <table className="w-full min-w-[880px] border-collapse">
-              <thead>
-                <tr className="border-b border-[#09232d]/[0.07] text-left">
-                  {isAdmin && (
-                    <th className="w-10 py-3 px-3">
-                      <input
-                        type="checkbox"
-                        aria-label="Select all on this page"
-                        checked={allSelected}
-                        onChange={() => setSelected(allSelected ? [] : rows.map((r) => r.id))}
-                        className="h-4 w-4 accent-[#0d9488]"
+            <StatCard
+              variant="dark"
+              icon={CheckCircle2}
+              label="Submitted"
+              value={(stats.data?.total_submitted ?? 0).toLocaleString()}
+              hint="Completed forms"
+              loading={stats.isLoading}
+            />
+            <StatCard
+              variant="amber"
+              icon={Clock}
+              label="Drafts"
+              value={(stats.data?.total_drafts ?? 0).toLocaleString()}
+              hint={`${stats.data?.active_drafts ?? 0} active in last 24h`}
+              loading={stats.isLoading}
+            />
+            <StatCard
+              variant="violet"
+              icon={CalendarDays}
+              label="This month"
+              value={(stats.data?.this_month_contacts ?? 0).toLocaleString()}
+              hint={`${stats.data?.today_contacts ?? 0} today`}
+              loading={stats.isLoading}
+            />
+          </div>
+
+          <Card className="p-4 sm:p-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-[minmax(240px,1fr)_150px_190px_150px_150px_auto] gap-2.5 items-center pb-4 border-b border-[#09232d]/[0.07]">
+              <div className="relative sm:col-span-2 md:col-span-4 xl:col-span-1 min-w-0">
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#64748b]" size={15} />
+                <input
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
+                  placeholder="Search name, company, email, phone, message…"
+                  aria-label="Search contacts"
+                  className={`${inputClass} pl-10`}
+                />
+              </div>
+              <SearchableSelect
+                aria-label="Status"
+                value={filters.status ?? ""}
+                onChange={(value) => update({ status: (value || undefined) as ContactFilters["status"] })}
+                options={[
+                  { value: "", label: "All statuses" },
+                  { value: "submitted", label: "Submitted" },
+                  { value: "draft", label: "Drafts" },
+                ]}
+                className={inputClass}
+              />
+              <SearchableSelect
+                aria-label="Service"
+                value={filters.service ?? ""}
+                onChange={(value) => update({ service: value || undefined })}
+                options={[
+                  { value: "", label: "All services" },
+                  ...(stats.data?.services ?? []).map((s) => ({ value: s, label: s })),
+                ]}
+                className={inputClass}
+              />
+              <input
+                type="date"
+                aria-label="From date"
+                value={filters.date_from ?? ""}
+                onChange={(e) => update({ date_from: e.target.value || undefined })}
+                className={inputClass}
+              />
+              <input
+                type="date"
+                aria-label="To date"
+                value={filters.date_to ?? ""}
+                onChange={(e) => update({ date_to: e.target.value || undefined })}
+                className={inputClass}
+              />
+              {hasFilters && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchInput("");
+                    setFilters({ page: 1, per_page: filters.per_page });
+                  }}
+                  className="text-[12px] font-bold text-[#0d9488] hover:underline whitespace-nowrap px-2 cursor-pointer"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+
+            {isAdmin && selected.length > 0 && (
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#09232d] px-4 py-2.5 text-white shadow-sm">
+                <span className="text-[12.5px] font-semibold">
+                  <span className="text-[#2ae9c9] font-bold">{selected.length}</span> selected
+                </span>
+                <button type="button" onClick={() => setConfirm({ ids: selected })} className={dangerButtonClass}>
+                  <Trash2 size={14} /> Delete selected
+                </button>
+              </div>
+            )}
+
+            <div className="mt-3 overflow-x-auto">
+              {list.isError ? (
+                <ErrorState
+                  title="Could not load contacts"
+                  description={errorMessage(list.error, "Please try again.")}
+                  onRetry={() => void list.refetch()}
+                />
+              ) : list.isLoading ? (
+                <div className="space-y-2 py-2">
+                  {Array.from({ length: 6 }).map((_, i) => (
+                    <div key={i} className="h-14 rounded-2xl bg-slate-100 animate-pulse" />
+                  ))}
+                </div>
+              ) : rows.length === 0 ? (
+                <EmptyState
+                  icon={Inbox}
+                  title="No contact submissions"
+                  description={hasFilters ? "Nothing matches these filters." : "New website enquiries will appear here automatically."}
+                />
+              ) : (
+                <table className="w-full min-w-[880px] border-collapse">
+                  <thead>
+                    <tr className="border-b border-[#09232d]/[0.07] text-left">
+                      {isAdmin && (
+                        <th className="w-10 py-3 px-3">
+                          <input
+                            type="checkbox"
+                            aria-label="Select all on this page"
+                            checked={allSelected}
+                            onChange={() => setSelected(allSelected ? [] : rows.map((r) => r.id))}
+                            className="h-4 w-4 accent-[#0d9488]"
+                          />
+                        </th>
+                      )}
+                      <th className="py-3 px-3">Name</th>
+                      <th className="py-3 px-3">Company</th>
+                      <th className="py-3 px-3">Email</th>
+                      <th className="py-3 px-3">Services</th>
+                      <th className="py-3 px-3">Status</th>
+                      <th className="py-3 px-3 text-right">Received</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#09232d]/[0.06]">
+                    {rows.map((c) => (
+                      <ContactRow
+                        key={c.id}
+                        contact={c}
+                        selectable={isAdmin}
+                        selected={selected.includes(c.id)}
+                        onToggle={() =>
+                          setSelected((ids) => (ids.includes(c.id) ? ids.filter((id) => id !== c.id) : [...ids, c.id]))
+                        }
+                        onOpen={() => setOpenId(c.id)}
                       />
-                    </th>
-                  )}
-                  <th className="py-3 px-3">Name</th>
-                  <th className="py-3 px-3">Company</th>
-                  <th className="py-3 px-3">Email</th>
-                  <th className="py-3 px-3">Services</th>
-                  <th className="py-3 px-3">Status</th>
-                  <th className="py-3 px-3 text-right">Received</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#09232d]/[0.06]">
-                {rows.map((c) => (
-                  <ContactRow
-                    key={c.id}
-                    contact={c}
-                    selectable={isAdmin}
-                    selected={selected.includes(c.id)}
-                    onToggle={() =>
-                      setSelected((ids) => (ids.includes(c.id) ? ids.filter((id) => id !== c.id) : [...ids, c.id]))
-                    }
-                    onOpen={() => setOpenId(c.id)}
-                  />
-                ))}
-              </tbody>
-            </table>
-          )}
-        </div>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
 
-        <TablePagination
-          result={list.data}
-          fetching={list.isFetching}
-          onPageChange={(page) => setFilters((f) => ({ ...f, page }))}
-        />
-      </Card>
+            <TablePagination
+              result={list.data}
+              fetching={list.isFetching}
+              onPageChange={(page) => setFilters((f) => ({ ...f, page }))}
+            />
+          </Card>
 
-      <ContactDrawer
-        id={openId}
-        onClose={() => setOpenId(null)}
-        canDelete={isAdmin}
-        onDelete={(id) => setConfirm({ ids: [id] })}
-      />
+          <ContactDrawer
+            id={openId}
+            onClose={() => setOpenId(null)}
+            canDelete={isAdmin}
+            onDelete={(id) => setConfirm({ ids: [id] })}
+          />
 
-      <ConfirmActionModal
-        isOpen={confirm !== null}
-        tone="danger"
-        busy={deleteOne.isPending || deleteMany.isPending}
-        onClose={() => setConfirm(null)}
-        onConfirm={onConfirmDelete}
-        title={
-          confirm && confirm.ids.length > 1
-            ? `Delete ${confirm.ids.length} contact submissions?`
-            : "Delete this contact submission?"
-        }
-        description="It will be permanently deleted from the P23 Africa website as well. This cannot be undone."
-        confirmLabel="Delete"
-      />
+          <ConfirmActionModal
+            isOpen={confirm !== null}
+            tone="danger"
+            busy={deleteOne.isPending || deleteMany.isPending}
+            onClose={() => setConfirm(null)}
+            onConfirm={onConfirmDelete}
+            title={
+              confirm && confirm.ids.length > 1
+                ? `Delete ${confirm.ids.length} contact submissions?`
+                : "Delete this contact submission?"
+            }
+            description="It will be permanently deleted from the P23 Africa website as well. This cannot be undone."
+            confirmLabel="Delete"
+          />
+        </>
+      )}
     </>
   );
 }

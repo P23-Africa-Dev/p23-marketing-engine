@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\Legacy\ConsultationController;
 use App\Http\Controllers\Api\Legacy\ContactSubmissionController;
 use App\Http\Controllers\Api\Legacy\EbookController;
 use App\Http\Controllers\Api\Legacy\EventController;
+use App\Http\Controllers\Api\Legacy\FormDraftController;
 use App\Http\Controllers\Api\Legacy\QuizSubmissionController;
 use App\Http\Controllers\Api\Legacy\ResourceHubController;
 use App\Http\Controllers\Api\Legacy\SyncStatusController;
@@ -169,6 +170,14 @@ Route::prefix('legacy')->name('legacy.')->group(function () {
             Route::post('/{brn}/approve', [BrnSubmissionController::class, 'approve'])->whereNumber('brn')->name('approve');
             Route::post('/{brn}/decline', [BrnSubmissionController::class, 'decline'])->whereNumber('brn')->name('decline');
             Route::delete('/{brn}', [BrnSubmissionController::class, 'destroy'])->whereNumber('brn')->name('destroy');
+        });
+
+        // Unfinished website forms (Readiness assessments / Contacts › Incomplete) — admin|supervisor; read-only.
+        Route::middleware('role:admin|supervisor')->prefix('{form}/incomplete')->whereIn('form', ['assessments', 'contacts'])->name('drafts.')->controller(FormDraftController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/stats', 'stats')->name('stats');
+            Route::get('/export', 'export')->name('export');
+            Route::get('/{draft}', 'show')->whereNumber('draft')->name('show');
         });
 
         // Applications › Readiness assessments — admin|supervisor; read-only.
