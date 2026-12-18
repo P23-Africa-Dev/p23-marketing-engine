@@ -8,7 +8,8 @@ import { Flame, Plus, Search, Users, X } from "lucide-react";
 import { useAuthStore } from "@/store/auth";
 import { useLeads } from "@/hooks/use-crm";
 import { getActiveCompanyContext } from "@/lib/company-context";
-import { CRM_LEAD_STAGES, getSourceLabel, getStageMeta } from "@/lib/crm/stages";
+import { CRM_LEAD_STAGES, getStageMeta } from "@/lib/crm/stages";
+import { leadSourceLabel } from "@/lib/crm/sources";
 import { resolveAvatarSrc } from "@/lib/avatar";
 import type { LeadApiItem } from "@/lib/api/crm";
 import { MobileHeader } from "@/components/mobile/mobile-header";
@@ -31,7 +32,7 @@ function LeadCard({ lead }: { lead: LeadApiItem }) {
   const stage = getStageMeta(lead.status);
   const hot = Boolean(lead.is_hot || (lead.score ?? 0) >= 80);
   const assigneeName = lead.assignee?.name ?? "Unassigned";
-  const subtitle = lead.company_name || getSourceLabel(lead.source);
+  const subtitle = lead.company_name || leadSourceLabel(lead);
 
   return (
     <div className="p23-m-list-card mb-3 flex select-none p-3.5">

@@ -31,7 +31,8 @@ import { getActiveCompanyContext } from "@/lib/company-context";
 import { useCrmAssignees } from "@/hooks/use-crm";
 import { useCrmAnalyticsDashboard } from "@/hooks/use-crm-analytics";
 import { useCrmPermissions } from "@/hooks/use-crm-permissions";
-import { CRM_LEAD_SOURCES, CRM_LEAD_STAGES } from "@/lib/crm/stages";
+import { CRM_LEAD_STAGES } from "@/lib/crm/stages";
+import { LEAD_SOURCE_GROUPS, LEAD_SOURCES } from "@/lib/crm/sources";
 import type { CrmAnalyticsFilters, RepPerformanceRow } from "@/lib/api/contracts/crm-analytics";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
@@ -245,7 +246,8 @@ export function CrmAnalyticsView() {
               onChange={(val) => setParam({ source: val })}
               options={[
                 { value: "all", label: "All Sources" },
-                ...CRM_LEAD_SOURCES.map((s) => ({ value: s.id, label: s.label })),
+                ...LEAD_SOURCE_GROUPS.map((g) => ({ value: g.key, label: g.label })),
+                ...LEAD_SOURCES.map((s) => ({ value: s.key, label: s.label })),
               ]}
               className="rounded-xl border border-gray-200 bg-white px-3 py-1.5 text-[12px] min-w-32"
             />

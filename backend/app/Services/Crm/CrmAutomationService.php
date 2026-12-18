@@ -7,6 +7,7 @@ use App\Models\Crm\CrmLead;
 use App\Models\Crm\CrmLeadActivity;
 use App\Models\Crm\CrmReminder;
 use App\Models\User;
+use App\Support\Crm\LeadOrigin;
 use App\Support\OrgContext;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
@@ -268,7 +269,7 @@ class CrmAutomationService
             return $query->whereBetween('crm_leads.created_at', [$start, $end]);
         };
 
-        $current = $base($from, $to)->get(['id', 'status', 'source', 'capture_method', 'assigned_to_user_id', 'converted_at', 'lost_at', 'is_hot']);
+        $current = $base($from, $to)->get(['id', 'status', 'source', 'capture_method', 'origin', 'assigned_to_user_id', 'converted_at', 'lost_at', 'is_hot']);
         $previous = $base($prevFrom, $prevTo)->get(['id', 'status']);
         $labels = CrmLabel::query()->where('organization_id', OrgContext::require()->id)->orderBy('sort_order')->get();
         $won = $labels->where('is_won', true)->pluck('slug')->all();
@@ -310,17 +311,17 @@ class CrmAutomationService
             'stage' => $l->slug, 'label' => $l->name, 'count' => $current->where('status', $l->slug)->count(), 'color' => $l->color,
         ])->values()->all();
 
-        $sourceLabels = ['website' => 'Website', 'social_media' => 'Social Media', 'referral' => 'Referral', 'manual' => 'Manual', 'bulk_import' => 'Bulk Import', 'smart_lead' => 'Smart Leads'];
-        $sources = $current->groupBy(fn ($l) => $this->normalizeSource($l->source, $l->capture_method));
-        $breakdown = collect($sourceLabels)->map(function (string $label, string $key) use ($sources, $won) {
+        // Same sources as the lead filter and lead details (LeadOrigin); only those with leads.
+        $sources = $current->groupBy(fn ($l) => $l->origin ?? LeadOrigin::resolve($l->source, $l->capture_method));
+        $breakdown = collect(LeadOrigin::ORIGINS)->map(function (array $origin, string $key) use ($sources, $won) {
             $group = $sources->get($key, collect());
             $converted = $group->whereIn('status', $won)->count();
 
             return [
-                'source' => $key, 'label' => $label, 'volume' => $group->count(), 'converted' => $converted,
+                'source' => $key, 'label' => $origin['label'], 'volume' => $group->count(), 'converted' => $converted,
                 'conversion_rate_pct' => $group->count() > 0 ? (int) round($converted / $group->count() * 100) : 0,
             ];
-        })->values()->all();
+        })->filter(fn ($row) => $row['volume'] > 0)->values()->all();
 
         $reminderQuery = fn () => CrmReminder::query()->where('organization_id', OrgContext::require()->id)
             ->whereIn('crm_lead_id', $this->leads->visibleLeads($user)->select('id'))
@@ -390,21 +391,5 @@ class CrmAutomationService
         }
 
         return [$from, $to];
-    }
-
-    private function normalizeSource(?string $source, ?string $capture): string
-    {
-        if (in_array($capture, ['smart_lead'], true)) {
-            return 'smart_lead';
-        }
-        $slug = str_replace(['-', ' '], '_', mb_strtolower((string) $source));
-
-        return match (true) {
-            $capture === 'social_listening', in_array($slug, ['social_media', 'social_listening', 'social'], true) => 'social_media',
-            $capture === 'import', in_array($slug, ['bulk_import', 'import', 'csv'], true) => 'bulk_import',
-            in_array($slug, ['website', 'website_form', 'web'], true) => 'website',
-            in_array($slug, ['referral', 'partner'], true) => 'referral',
-            default => 'manual',
-        };
     }
 }

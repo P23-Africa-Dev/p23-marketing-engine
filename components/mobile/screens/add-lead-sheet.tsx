@@ -7,7 +7,8 @@ import { useAuthStore } from "@/store/auth";
 import { getActiveCompanyContext } from "@/lib/company-context";
 import { useCreateLead, useCrmPipelines, useCrmPreferences, useUpdateLead } from "@/hooks/use-crm";
 import { resolveCrmPipelineId } from "@/lib/crm/resolve-pipeline";
-import { CRM_LEAD_SOURCES, CRM_LEAD_STAGES, normalizeLeadSource, normalizeLeadStage } from "@/lib/crm/stages";
+import { CRM_LEAD_STAGES, normalizeLeadStage } from "@/lib/crm/stages";
+import { MANUAL_LEAD_SOURCES, leadSourceLabel } from "@/lib/crm/sources";
 import { getApiErrorMessage } from "@/lib/api/errors";
 import type { LeadApiItem } from "@/lib/api/crm";
 import { BottomSheet } from "@/components/mobile/bottom-sheet";
@@ -45,7 +46,8 @@ function fromLead(lead: LeadApiItem): FormState {
     email: lead.email ?? "",
     phone: lead.phone ?? "",
     location: lead.location ?? "",
-    source: normalizeLeadSource(lead.source),
+    // Only a hand-picked source can be changed; others are shown read-only.
+    source: MANUAL_LEAD_SOURCES.some((s) => s.key === lead.origin) ? (lead.origin as string) : "",
     status: normalizeLeadStage(lead.status),
     nextAction: lead.next_action ?? "",
   };
@@ -130,7 +132,8 @@ export function AddLeadSheet({ open, onClose, lead }: LeadFormSheetProps) {
       email: form.email.trim() || null,
       phone: form.phone.trim() || null,
       location: form.location.trim() || null,
-      source: form.source,
+      // Sent only when the user picked a (different) source.
+      ...(form.source && form.source !== lead?.origin ? { source: form.source } : {}),
       status: form.status,
       next_action: form.nextAction.trim() || null,
     };
@@ -195,13 +198,18 @@ export function AddLeadSheet({ open, onClose, lead }: LeadFormSheetProps) {
         </Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Source">
-            <SearchableSelect
-              className="p23-m-input"
-              variant="enterprise"
-              value={form.source}
-              onChange={(next) => setForm((prev) => ({ ...prev, source: next }))}
-              options={CRM_LEAD_SOURCES.map((s) => ({ value: s.id, label: s.label }))}
-            />
+            {lead && lead.source_editable === false ? (
+              <div className="p23-m-input opacity-70">{leadSourceLabel(lead)}</div>
+            ) : (
+              <SearchableSelect
+                className="p23-m-input"
+                variant="enterprise"
+                value={form.source}
+                onChange={(next) => setForm((prev) => ({ ...prev, source: next }))}
+                options={MANUAL_LEAD_SOURCES.map((s) => ({ value: s.key, label: s.label }))}
+                placeholder={lead ? leadSourceLabel(lead) : "Choose a source"}
+              />
+            )}
           </Field>
           <Field label="Status">
             <SearchableSelect

@@ -19,6 +19,7 @@ use App\Services\Customers\CustomerConversionService;
 use App\Services\Intent\SignalToLeadService;
 use App\Services\Reporting\LeadMilestones;
 use App\Support\CompanyLogo;
+use App\Support\Crm\LeadOrigin;
 use App\Support\CustomerEngines;
 use App\Support\LeadCustomFieldValues;
 use App\Support\OrgContext;
@@ -63,7 +64,7 @@ class CrmLeadService
     public const EXPORT_COLUMNS = [
         'Lead ID' => 'id', 'Name' => 'name', 'Email' => 'email', 'Phone' => 'phone', 'Location' => 'location',
         'Company Name' => 'company_name', 'Company Email' => 'company_email', 'Website' => 'website',
-        'Position' => 'position', 'Industry' => 'industry', 'Profile URLs' => 'profile_urls', 'Source' => 'source',
+        'Position' => 'position', 'Industry' => 'industry', 'Profile URLs' => 'profile_urls', 'Source' => 'source', 'Source Detail' => 'source_detail',
         'Status' => 'status_name', 'Priority' => 'priority', 'Budget Amount' => 'budget_amount',
         'Budget Currency' => 'budget_currency', 'Pipeline' => 'pipeline_name', 'Assigned To' => 'assignee_name',
         'Created By' => 'creator_name', 'Created At' => 'created_at', 'Updated At' => 'updated_at',
@@ -566,32 +567,17 @@ class CrmLeadService
     {
         $slug = Str::of($source)->lower()->replace(['-', ' '], '_')->toString();
 
-        match (true) {
-            in_array($slug, ['sales_engine', 'smart_lead', 'smart_leads'], true) => $query->whereIn('capture_method', ['smart_lead', 'social_listening']),
-            in_array($slug, ['social_listening', 'social_media', 'social'], true) => $query->where(fn (Builder $q) => $q
-                ->where('capture_method', 'social_listening')->orWhereIn('source', ['social_media', 'social_listening'])),
-            in_array($slug, ['bulk_import', 'import', 'csv'], true) => $query->where(fn (Builder $q) => $q
-                ->where('capture_method', 'import')->orWhereIn('source', ['bulk_import', 'import'])),
-            in_array($slug, ['agent_upload', 'agent_uploads'], true) => $query->where('source', 'agent_upload'),
-            in_array($slug, ['website', 'website_form', 'web'], true) => $query->where(fn (Builder $q) => $q
-                ->whereIn('source', ['website', 'website_form', 'web'])
-                ->orWhereIn('capture_method', ['website_form', 'consultation_form', 'website_purchase'])),
-            $slug === 'contact_form' => $query->where('capture_method', 'website_form'),
-            in_array($slug, ['consultation', 'consultation_form'], true) => $query->where('capture_method', 'consultation_form'),
-            $slug === 'funding_directory' => $query->where(fn (Builder $q) => $q
-                ->where('capture_method', 'website_purchase')->orWhere('source', 'funding_directory')),
-            in_array($slug, ['noel54', 'brn', 'brn_form', 'partnership', 'partnerships'], true) => $query->where(fn (Builder $q) => $q
-                ->where('capture_method', 'brn_form')->orWhere('source', 'noel54')),
-            in_array($slug, ['event', 'events', 'event_seat'], true) => $query->where(fn (Builder $q) => $q
-                ->where('capture_method', 'event_seat')->orWhere('source', 'event')),
-            $slug === 'whatsapp' => $query->where(fn (Builder $q) => $q
-                ->where('capture_method', 'whatsapp')->orWhere('source', 'whatsapp')),
-            in_array($slug, ['referral', 'referrals'], true) => $query->where(fn (Builder $q) => $q
-                ->whereIn('source', ['referral', 'partner'])->orWhere('meta->referral_source', 'Referrals')),
-            $slug === 'manual' => $query->where(fn (Builder $q) => $q
-                ->where('capture_method', 'manual')->orWhere('source', 'manual')),
-            default => $query->where('source', 'like', '%'.addcslashes($source, '%_\\').'%'),
-        };
+        // Leads a staff member added (by hand or import), kept for the team uploads view.
+        if (in_array($slug, ['agent_upload', 'agent_uploads'], true)) {
+            $query->where('source', 'agent_upload');
+
+            return;
+        }
+
+        if (! LeadOrigin::apply($query, $slug)) {
+            // Free text: the source an import or a person typed (e.g. "Trade Event").
+            $query->where('source', 'like', '%'.addcslashes($source, '%_\\').'%');
+        }
     }
 
     /** Factory23 sort options, each with an id tie-break. */
@@ -642,7 +628,9 @@ class CrmLeadService
                 'pipeline_id' => $pipeline->id,
                 'status' => $status,
                 'priority' => $data['priority'] ?? 'medium',
-                'source' => $data['source'] ?? ($this->canManage($user) ? 'manual' : 'agent_upload'),
+                // Staff entries stay marked as their uploads (still "Added manually" as a source).
+                'source' => in_array($data['source'] ?? 'manual', ['manual', null], true) && ! $this->canManage($user)
+                    ? 'agent_upload' : ($data['source'] ?? 'manual'),
                 'capture_method' => $data['capture_method'] ?? 'manual',
                 'created_by_user_id' => $user->id,
                 'assigned_to_user_id' => $assignee,
@@ -686,6 +674,14 @@ class CrmLeadService
         }
 
         $customFields = $this->resolvedCustomFields($data, is_array($lead->custom_fields) ? $lead->custom_fields : [], 'update');
+
+        // Where a lead came from is a fact for website, WhatsApp, event, Smart Leads... leads,
+        // so only leads typed in or imported can have their source changed, and never emptied.
+        unset($data['capture_method']);
+        if (array_key_exists('source', $data) && (blank($data['source']) || ! LeadOrigin::isEditable($lead->capture_method)
+            || ! in_array($data['source'], LeadOrigin::manualKeys(), true))) {
+            unset($data['source']);
+        }
 
         return DB::transaction(function () use ($lead, $data, $user, $customFields) {
             $previousStatus = $lead->status;
@@ -1711,7 +1707,9 @@ class CrmLeadService
                 'id' => $lead->id, 'name' => $lead->name, 'email' => $lead->email, 'phone' => $lead->phone,
                 'location' => $lead->location, 'company_name' => $lead->company_name, 'company_email' => $lead->company_email,
                 'website' => $lead->website, 'position' => $lead->position, 'industry' => $lead->industry,
-                'profile_urls' => implode(' ', $lead->profile_urls ?? []), 'source' => $lead->source,
+                'profile_urls' => implode(' ', $lead->profile_urls ?? []),
+                // The same source label as the CRM shows; an import of this file maps it back.
+                'source' => LeadOrigin::label($lead->origin), 'source_detail' => LeadOrigin::detail($lead->source, (string) $lead->origin),
                 'status_name' => $labels[$lead->status] ?? $lead->status, 'priority' => $lead->priority,
                 'budget_amount' => $lead->budget_amount, 'budget_currency' => $lead->budget_currency,
                 'pipeline_name' => $lead->pipeline?->name, 'assignee_name' => $lead->assignee?->name,
@@ -1800,6 +1798,26 @@ class CrmLeadService
                 'status' => $l->slug, 'name' => $l->name, 'color' => $l->color, 'count' => (int) ($counts[$l->slug] ?? 0),
             ])->values()->all(),
             'uncategorized' => (int) $counts->except($labels->pluck('slug')->all())->sum(),
+        ];
+    }
+
+    /**
+     * The lead sources for the filter and the add/edit forms, with counts.
+     *
+     * @return array<string, mixed>
+     */
+    public function leadSources(User $user): array
+    {
+        $counts = $this->visibleLeads($user)->toBase()->selectRaw('origin, COUNT(*) as total')
+            ->groupBy('origin')->pluck('total', 'origin');
+
+        return [
+            'groups' => collect(LeadOrigin::GROUPS)->map(fn ($label, $key) => [
+                'key' => $key, 'label' => $label,
+                'count' => (int) collect(LeadOrigin::ORIGINS)->filter(fn ($o) => $o['group'] === $key)
+                    ->keys()->sum(fn ($origin) => (int) ($counts[$origin] ?? 0)),
+            ])->values()->all(),
+            'sources' => collect(LeadOrigin::options())->map(fn ($o) => $o + ['count' => (int) ($counts[$o['key']] ?? 0)])->all(),
         ];
     }
 
@@ -2042,6 +2060,11 @@ class CrmLeadService
             'profile_urls' => $lead->profile_urls ?? [],
             'source' => $lead->source,
             'capture_method' => $lead->capture_method,
+            // One answer to "where did this lead come from", the same on every page (LeadOrigin).
+            'origin' => $lead->origin ?? LeadOrigin::resolve($lead->source, $lead->capture_method),
+            'origin_label' => LeadOrigin::label($lead->origin ?? LeadOrigin::resolve($lead->source, $lead->capture_method)),
+            'source_detail' => LeadOrigin::detail($lead->source, (string) $lead->origin),
+            'source_editable' => LeadOrigin::isEditable($lead->capture_method),
             'channel' => $lead->channel ?? 'unknown',
             'status' => $lead->status,
             'priority' => $lead->priority,

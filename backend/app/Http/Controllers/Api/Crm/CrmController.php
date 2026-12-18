@@ -210,6 +210,12 @@ class CrmController extends Controller
         return $this->ok($this->crm->pipelineSummary($request->user(), $this->listFilters($request)));
     }
 
+    /** Every lead source (LeadOrigin), with how many visible leads came from each. */
+    public function sources(Request $request): JsonResponse
+    {
+        return $this->ok($this->crm->leadSources($request->user()));
+    }
+
     public function analytics(Request $request): JsonResponse
     {
         return $this->ok($this->crm->leadsAnalytics($request->user(), $this->listFilters($request)));

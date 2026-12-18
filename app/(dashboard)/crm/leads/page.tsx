@@ -1,5 +1,6 @@
 "use client";
 
+import { leadSourceLabel } from "@/lib/crm/sources";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -27,7 +28,6 @@ import { useCrmPermissions } from "@/hooks/use-crm-permissions";
 import { invalidateCrmAfterMutation } from "@/lib/query-keys";
 import {
 
-  getSourceLabel,
   getStageMeta,
 
 } from "@/lib/crm/stages";
@@ -392,7 +392,7 @@ export default function AllLeadsPage() {
                       </span>
 
                       <span className="text-[12px] opacity-75 truncate">
-                        {getSourceLabel(lead.source)}
+                        {leadSourceLabel(lead)}
                       </span>
 
                       {listCustomFields.map((field) => {

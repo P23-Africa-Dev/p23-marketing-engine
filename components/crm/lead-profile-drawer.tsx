@@ -65,11 +65,7 @@ import type { ApiRequestError } from "@/lib/api/onboarding";
 import { useLeadTimeline } from "@/hooks/use-crm-timeline";
 import { useCrmUrlFilters } from "@/hooks/use-crm-url-filters";
 import { useCrmPermissions } from "@/hooks/use-crm-permissions";
-import {
-  CRM_LEAD_SOURCES,
-  getSourceLabel,
-  normalizeLeadSource,
-} from "@/lib/crm/stages";
+import { LEAD_CHANNELS, MANUAL_LEAD_SOURCES, leadChannelLabel, leadSourceLabel } from "@/lib/crm/sources";
 
 const PRIORITY_OPTIONS: Array<{ value: ApiLeadPriority; label: string }> = [
   { value: "urgent", label: "Urgent" },
@@ -96,19 +92,6 @@ const CURRENCY_OPTIONS = [
   { value: "CAD", label: "CAD (C$)" },
   { value: "AUD", label: "AUD (A$)" },
   { value: "JPY", label: "JPY (¥)" },
-];
-
-const CHANNEL_OPTIONS = [
-  { value: "website", label: "Website Form" },
-  { value: "google", label: "Google" },
-  { value: "linkedin", label: "LinkedIn" },
-  { value: "instagram", label: "Instagram" },
-  { value: "facebook", label: "Facebook" },
-  { value: "x", label: "X (Twitter)" },
-  { value: "youtube", label: "YouTube" },
-  { value: "tiktok", label: "TikTok" },
-  { value: "referral", label: "Referral" },
-  { value: "other", label: "Other" },
 ];
 
 type LeadDraft = {
@@ -204,8 +187,9 @@ function draftFromLead(lead: LeadApiItem): LeadDraft {
     profile_urls: lead.profile_urls?.length ? [...lead.profile_urls] : [""],
     extra_contacts: extraContacts,
     pipeline_id: lead.pipeline_id ? String(lead.pipeline_id) : "",
-    source: normalizeLeadSource(lead.source),
-    channel: lead.channel ?? "website",
+    // Only a hand-picked source can be changed; "" = keep the current one.
+    source: MANUAL_LEAD_SOURCES.some((s) => s.key === lead.origin) ? (lead.origin as string) : "",
+    channel: lead.channel && lead.channel !== "unknown" ? lead.channel : "",
     priority: (lead.priority as ApiLeadPriority) ?? "medium",
     budget_currency: lead.budget_currency || lead.pipeline?.currency_code || "GBP",
     budget_amount: lead.budget_amount != null ? String(lead.budget_amount) : "",
@@ -398,8 +382,9 @@ export function LeadProfileDrawer() {
           website: draft.website.trim() ? normalizeWebsite(draft.website) : null,
           position: draft.position.trim() || null,
           profile_urls: cleanedProfileUrls.length > 0 ? cleanedProfileUrls : null,
-          source: draft.source || null,
-          channel: draft.channel || null,
+          // Sent only when changed, so saving never rewrites where a lead came from.
+          ...(draft.source && draft.source !== lead.origin ? { source: draft.source } : {}),
+          ...(draft.channel !== (lead.channel && lead.channel !== "unknown" ? lead.channel : "") ? { channel: draft.channel || null } : {}),
           priority: draft.priority,
           budget_amount: rawBudget ? Number(rawBudget) : null,
           budget_currency: rawBudget ? draft.budget_currency : null,
@@ -474,9 +459,7 @@ export function LeadProfileDrawer() {
   const currentStage = lead?.status;
   const currentStageIdx = stages.findIndex((s) => s.slug === currentStage);
   const daysInStage = computeDaysInStage(lead?.stage_entered_at, lead?.created_at);
-  const channelLabel =
-    CHANNEL_OPTIONS.find((c) => c.value === (lead?.channel ?? ""))?.label ??
-    (lead?.channel ? lead.channel : "—");
+  const channelLabel = leadChannelLabel(lead?.channel);
   const pipelineName =
     lead?.pipeline?.name ??
     pipelines.find((p) => p.id === lead?.pipeline_id)?.name ??
@@ -1117,16 +1100,20 @@ export function LeadProfileDrawer() {
                           <span className="text-[11px] font-semibold text-gray-500 block mb-1">
                             Lead Source
                           </span>
-                          <SearchableSelect
-                            value={draft.source}
-                            onChange={(val) => updateDraft("source", val)}
-                            options={CRM_LEAD_SOURCES.map((s) => ({
-                              value: s.id,
-                              label: s.label,
-                            }))}
-                            aria-label="Lead Source"
-                            className={SELECT_CLASS}
-                          />
+                          {lead.source_editable === false ? (
+                            <p className="rounded-xl border border-gray-100 bg-gray-50 px-3 py-2 text-[13px] text-gray-600" title="Recorded automatically when the lead arrived, so it can't be changed">
+                              {leadSourceLabel(lead)}
+                            </p>
+                          ) : (
+                            <SearchableSelect
+                              value={draft.source}
+                              onChange={(val) => updateDraft("source", val)}
+                              options={MANUAL_LEAD_SOURCES.map((s) => ({ value: s.key, label: s.label }))}
+                              placeholder={leadSourceLabel(lead)}
+                              aria-label="Lead Source"
+                              className={SELECT_CLASS}
+                            />
+                          )}
                         </div>
                         <div>
                           <span className="text-[11px] font-semibold text-gray-500 block mb-1">
@@ -1135,7 +1122,8 @@ export function LeadProfileDrawer() {
                           <SearchableSelect
                             value={draft.channel}
                             onChange={(val) => updateDraft("channel", val)}
-                            options={CHANNEL_OPTIONS}
+                            options={LEAD_CHANNELS}
+                            placeholder="Not recorded"
                             aria-label="Channel"
                             className={SELECT_CLASS}
                           />
@@ -1164,7 +1152,10 @@ export function LeadProfileDrawer() {
                           {pipelineName}
                         </DetailRow>
                         <DetailRow icon={<Sparkles size={12} />} label="Lead Source">
-                          {getSourceLabel(lead.source)}
+                          {leadSourceLabel(lead)}
+                          {lead.source_detail ? (
+                            <span className="block text-[11px] font-normal text-gray-500">{lead.source_detail}</span>
+                          ) : null}
                         </DetailRow>
                         <DetailRow icon={<Radio size={12} />} label="Channel">
                           {channelLabel}

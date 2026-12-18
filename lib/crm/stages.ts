@@ -1,3 +1,5 @@
+import { LEAD_SOURCES, LEAD_SOURCE_GROUPS, MANUAL_LEAD_SOURCES } from "@/lib/crm/sources";
+
 export const CRM_LEAD_STAGES = [
   { id: "new", label: "New", color: "#2563EB", shortLabel: "New" },
   { id: "contacted", label: "Contacted", color: "#E879A0", shortLabel: "Contacted" },
@@ -34,57 +36,20 @@ export function getStageMeta(raw?: string | null) {
   return CRM_STAGE_MAP.get(stage) ?? CRM_LEAD_STAGES[0];
 }
 
-export const CRM_LEAD_SOURCES = [
-  { id: "website", label: "Website" },
-  { id: "social_media", label: "Social Media" },
-  { id: "referral", label: "Referral" },
-  { id: "manual", label: "Manual" },
-  { id: "bulk_import", label: "Bulk Import" },
-] as const;
-
-export type CrmLeadSource = (typeof CRM_LEAD_SOURCES)[number]["id"];
-
 /**
- * Where a lead came from, for filtering. Keys match the backend's source
- * filter (CrmLeadService::applySourceFilter), which also looks at how the
- * lead was captured, so imported website records are found correctly.
+ * Lead sources now live in lib/crm/sources.ts (one list, matching the
+ * backend's LeadOrigin). These names are kept for older imports.
  */
+export const CRM_LEAD_SOURCES = MANUAL_LEAD_SOURCES.map((s) => ({ id: s.key, label: s.label }));
+
+/** Filter choices: the website group, then every source. */
 export const CRM_SOURCE_FILTERS = [
-  { id: "website", label: "Website (all forms)" },
-  { id: "contact_form", label: "Website · Contact form" },
-  { id: "consultation", label: "Website · Consultation" },
-  { id: "funding_directory", label: "Website · Funding Directory" },
-  { id: "noel54", label: "NOEL54 / BRN application" },
-  { id: "event", label: "Event booking" },
-  { id: "whatsapp", label: "WhatsApp" },
-  { id: "referral", label: "Referral" },
-  { id: "sales_engine", label: "Smart Leads" },
-  { id: "social_listening", label: "Social Listening" },
-  { id: "bulk_import", label: "Bulk import" },
-  { id: "manual", label: "Added manually" },
-] as const;
+  ...LEAD_SOURCE_GROUPS.map((g) => ({ id: g.key, label: g.label })),
+  ...LEAD_SOURCES.map((s) => ({ id: s.key, label: s.label })),
+];
 
-const RAW_SOURCE_LABELS: Record<string, string> = {
-  noel54: "NOEL54 / BRN",
-  event: "Event booking",
-  whatsapp: "WhatsApp",
-  funding_directory: "Funding Directory",
-  smart_lead: "Smart Leads",
-  sales_engine: "Smart Leads",
-};
-
-export function normalizeLeadSource(raw?: string | null): CrmLeadSource {
+/** Mock data only: a rough origin for a raw source. Real leads carry `origin` from the backend. */
+export function normalizeLeadSource(raw?: string | null): string {
   const slug = (raw ?? "").trim().toLowerCase().replace(/[\s-]+/g, "_");
-  if (slug === "website" || slug === "website_form" || slug === "web") return "website";
-  if (slug === "social_media" || slug === "social_listening" || slug === "social") return "social_media";
-  if (slug === "referral" || slug === "partner") return "referral";
-  if (slug === "bulk_import" || slug === "import" || slug === "csv") return "bulk_import";
-  return "manual";
-}
-
-export function getSourceLabel(raw?: string | null): string {
-  const exact = RAW_SOURCE_LABELS[(raw ?? "").trim().toLowerCase()];
-  if (exact) return exact;
-  const normalized = normalizeLeadSource(raw);
-  return CRM_LEAD_SOURCES.find((s) => s.id === normalized)?.label ?? "Manual";
+  return LEAD_SOURCES.some((s) => s.key === slug) ? slug : "manual";
 }

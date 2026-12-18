@@ -5,6 +5,7 @@ namespace Tests\Feature\Crm;
 use App\Models\Crm\CrmLead;
 use App\Models\User;
 use App\Services\Crm\CrmLeadService;
+use App\Support\Crm\LeadOrigin;
 use App\Support\OrgContext;
 use App\Support\Roles;
 use Database\Seeders\RoleSeeder;
@@ -49,11 +50,15 @@ class CrmBoardTest extends TestCase
         static $n = 0;
         $n++;
 
-        return CrmLead::withoutEvents(fn () => CrmLead::query()->create(array_merge([
+        $attrs = array_merge([
             'organization_id' => OrgContext::workspace()->id,
             'name' => "Lead $n", 'email' => "lead$n@example.com", 'status' => 'new',
             'source' => 'website', 'capture_method' => 'website_form', 'priority' => 'medium',
-        ], $attrs)));
+        ], $attrs);
+        // Events are off here, so set the origin the model would work out on save.
+        $attrs['origin'] ??= LeadOrigin::resolve($attrs['source'] ?? null, $attrs['capture_method'] ?? null);
+
+        return CrmLead::withoutEvents(fn () => CrmLead::query()->forceCreate($attrs));
     }
 
     private function board(array $query = []): array

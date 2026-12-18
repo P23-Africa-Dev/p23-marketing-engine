@@ -15,7 +15,8 @@ import {
   useUpdateLead,
 } from "@/hooks/use-crm";
 import { useCrmPermissions } from "@/hooks/use-crm-permissions";
-import { CRM_LEAD_STAGES, getSourceLabel, getStageMeta, normalizeLeadStage } from "@/lib/crm/stages";
+import { CRM_LEAD_STAGES, getStageMeta, normalizeLeadStage } from "@/lib/crm/stages";
+import { leadSourceLabel } from "@/lib/crm/sources";
 import { formatLeadBudgetDisplay, type LeadApiItem } from "@/lib/api/crm";
 import { MobileHeader } from "@/components/mobile/mobile-header";
 import { BottomSheet } from "@/components/mobile/bottom-sheet";
@@ -316,7 +317,7 @@ export function MobileLeadDetail({ leadId }: { leadId: string }) {
                 <ContactCard lead={lead} />
                 <div className="flex flex-col border-t border-white/5 pt-3">
                   <InfoRow label="Company" value={lead.company_name} />
-                  <InfoRow label="Source" value={getSourceLabel(lead.source)} />
+                  <InfoRow label="Source" value={leadSourceLabel(lead) + (lead.source_detail ? ` · ${lead.source_detail}` : "")} />
                   <InfoRow label="Budget" value={budget && budget !== "$ 0" ? budget : null} />
                   <InfoRow label="Next action" value={lead.next_action} />
                   <InfoRow label="Last interaction" value={lead.last_interaction} />

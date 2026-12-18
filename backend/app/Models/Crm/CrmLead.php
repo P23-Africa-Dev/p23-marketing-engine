@@ -7,6 +7,7 @@ use App\Models\Lead;
 use App\Models\User;
 use App\Services\Customers\CustomerConversionService;
 use App\Services\Reporting\LeadMilestones;
+use App\Support\Crm\LeadOrigin;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -64,6 +65,11 @@ class CrmLead extends Model
     protected static function booted(): void
     {
         static::saving(function (CrmLead $lead) {
+            // Where the lead came from, kept in step with how it was captured (LeadOrigin).
+            if (! $lead->exists || $lead->isDirty(['source', 'capture_method']) || blank($lead->origin)) {
+                $lead->origin = LeadOrigin::resolve($lead->source, $lead->capture_method);
+            }
+
             if (! $lead->pipeline_id) {
                 $lead->pipeline_id = CrmPipeline::query()
                     ->where('organization_id', $lead->organization_id)

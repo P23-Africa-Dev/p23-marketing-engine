@@ -470,6 +470,7 @@ Route::middleware(['auth:sanctum', 'active', 'role:admin|supervisor|staff', 'org
         Route::get('/leads/trend', 'trend');
         Route::get('/leads/board', 'board');
         Route::get('/leads/analytics', 'analytics');
+        Route::get('/leads/sources', 'sources');
         Route::get('/leads/agent-uploads-overview', 'uploads');
         Route::post('/leads/import/preview', 'importPreview');
         Route::post('/leads/import', 'import');

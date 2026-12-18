@@ -1,7 +1,8 @@
+import { MANUAL_LEAD_SOURCES, leadChannelLabel, leadSourceLabel } from "@/lib/crm/sources";
 import { describe, expect, it } from "vitest";
 import {
   CRM_LEAD_STAGES,
-  getSourceLabel,
+  
   normalizeLeadSource,
   normalizeLeadStage,
 } from "./stages";
@@ -37,10 +38,16 @@ describe("CRM MVP canonical stages & sources", () => {
   });
 
   it("normalizes sources and formats labels", () => {
-    expect(normalizeLeadSource("website_form")).toBe("website");
-    expect(normalizeLeadSource("social_listening")).toBe("social_media");
-    expect(normalizeLeadSource("import")).toBe("bulk_import");
-    expect(getSourceLabel("referral")).toBe("Referral");
+    // The backend sends origin/origin_label; the label falls back to the shared list.
+    expect(leadSourceLabel({ origin: "noel54", origin_label: "NOEL54 / BRN application" })).toBe("NOEL54 / BRN application");
+    expect(leadSourceLabel({ origin: "website_contact" })).toBe("Website · Contact form");
+    expect(leadSourceLabel({ origin: null })).toBe("Added manually");
+    expect(normalizeLeadSource("referral")).toBe("referral");
+    expect(normalizeLeadSource("Trade Event")).toBe("manual");
+    expect(leadChannelLabel(null)).toBe("Not recorded");
+    expect(leadChannelLabel("linkedin")).toBe("LinkedIn");
+    // Only these can be picked by hand; website, BRN, event... sources are recorded automatically.
+    expect(MANUAL_LEAD_SOURCES.map((s) => s.key)).toEqual(["website_other", "referral", "cold_outreach", "manual"]);
   });
 });
 

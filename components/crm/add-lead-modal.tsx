@@ -1,5 +1,6 @@
 "use client";
 
+import { LEAD_CHANNELS, MANUAL_LEAD_SOURCES, leadSourceLabel } from "@/lib/crm/sources";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { X, AlertTriangle, ExternalLink } from "lucide-react";
 import { checkLeadDuplicate } from "@/lib/api/crm-mvp";
@@ -118,8 +119,14 @@ export function AddLeadModal({
   const [profileUrls, setProfileUrls] = useState<string[]>(
     lead?.profile_urls?.length ? lead.profile_urls : [""]
   );
-  const [source, setSource] = useState(lead?.source ?? "");
-  const [channel, setChannel] = useState<string>((lead as any)?.channel ?? "website");
+  // Where the lead came from (one of the hand-picked sources); "" = keep the current one.
+  const initialSource = lead
+    ? (MANUAL_LEAD_SOURCES.some((s) => s.key === lead.origin) ? (lead.origin as string) : "")
+    : "manual";
+  const [source, setSource] = useState(initialSource);
+  const sourceLocked = Boolean(lead && lead.source_editable === false);
+  const initialChannel = lead?.channel && lead.channel !== "unknown" ? lead.channel : "";
+  const [channel, setChannel] = useState<string>(initialChannel);
   const { data: pipelines = [] } = useCrmPipelines(companyId ?? undefined, apiBasePath);
   const { data: labels = [] } = useCrmLabels(companyId ?? undefined, apiBasePath);
   const { data: preferences } = useCrmPreferences(companyId ?? undefined, apiBasePath);
@@ -389,9 +396,17 @@ export function AddLeadModal({
       website: website.trim() ? normalizeWebsite(website) : null,
       position: position.trim() || null,
       profile_urls: cleanedProfileUrls.length > 0 ? cleanedProfileUrls : null,
-      source: channel || source.trim() || (isAgentContext ? "agent_upload" : null),
-      channel,
-      capture_method: "manual",
+      // Source and channel are separate facts; an edit sends them only when changed.
+      ...(lead
+        ? {
+            ...(!sourceLocked && source && source !== lead.origin ? { source } : {}),
+            ...(channel !== initialChannel ? { channel: channel || null } : {}),
+          }
+        : {
+            source: source === "manual" && isAgentContext ? "agent_upload" : source || "manual",
+            channel: channel || null,
+            capture_method: "manual",
+          }),
       status: effectiveStatus,
       priority,
       assigned_to_user_id: isAgentContext ? null : (assignedToUserId ? Number(assignedToUserId) : null),
@@ -614,31 +629,39 @@ export function AddLeadModal({
             </div>
 
             <div>
+              <FormRow label="Lead Source" labelClassName="w-28">
+                {sourceLocked && lead ? (
+                  <p
+                    className="col-span-2 rounded-xl border border-gray-200 bg-gray-50 px-3 py-3 text-[11px] text-[#616263]"
+                    title="Recorded automatically when the lead arrived, so it can't be changed"
+                  >
+                    {leadSourceLabel(lead)}
+                  </p>
+                ) : (
+                  <InlineSelect
+                    value={source}
+                    onChange={(val) => { setSource(val); clearError("source"); }}
+                    options={[
+                      ...(lead && !source ? [{ value: "", label: leadSourceLabel(lead) }] : []),
+                      ...MANUAL_LEAD_SOURCES.map((s) => ({ value: s.key, label: s.label })),
+                    ]}
+                    className="col-span-2"
+                  />
+                )}
+              </FormRow>
+              <FieldError message={errors.source} />
+            </div>
+
+            <div>
               <FormRow label="Channel" labelClassName="w-28">
                 <InlineSelect
                   value={channel}
-                  onChange={(val) => {
-                    setChannel(val);
-                    setSource(val);
-                    clearError("channel");
-                    clearError("source");
-                  }}
-                  options={[
-                    { value: "website", label: "Website Form" },
-                    { value: "google", label: "Google" },
-                    { value: "linkedin", label: "LinkedIn" },
-                    { value: "instagram", label: "Instagram" },
-                    { value: "facebook", label: "Facebook" },
-                    { value: "x", label: "X (Twitter)" },
-                    { value: "youtube", label: "YouTube" },
-                    { value: "tiktok", label: "TikTok" },
-                    { value: "referral", label: "Referral" },
-                    { value: "other", label: "Other" },
-                  ]}
+                  onChange={(val) => { setChannel(val); clearError("channel"); }}
+                  options={[{ value: "", label: "Not recorded" }, ...LEAD_CHANNELS]}
                   className="col-span-2"
                 />
               </FormRow>
-              <FieldError message={errors.channel || errors.source} />
+              <FieldError message={errors.channel} />
             </div>
 
             <div>

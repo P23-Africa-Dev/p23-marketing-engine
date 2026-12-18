@@ -106,6 +106,13 @@ export type LeadApiItem = {
     interests?: Array<{ id: number; name: string }>;
     channel?: string | null;
     capture_method?: string | null;
+    /** Where the lead came from (backend LeadOrigin): the same on every page. */
+    origin?: string | null;
+    origin_label?: string | null;
+    /** The source text an import or a person gave, when it says more (e.g. "Trade Event"). */
+    source_detail?: string | null;
+    /** False for website, WhatsApp, event, Smart Leads... leads: their source is a fact. */
+    source_editable?: boolean;
     score?: number | null;
     last_activity_at?: string | null;
     stage_entered_at?: string | null;
