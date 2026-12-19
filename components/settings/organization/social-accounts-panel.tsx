@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { formatDistanceToNow } from "date-fns";
-import { AlertTriangle, ExternalLink, KeyRound, Loader2, Mail, Plug, RefreshCw, Unplug, UserPlus, Wand2 } from "lucide-react";
+import { AlertTriangle, ExternalLink, Info, KeyRound, ListChecks, Loader2, Mail, Plug, RefreshCw, Unplug, UserPlus, Wand2 } from "lucide-react";
 import { toast } from "sonner";
 import { SettingsSectionCard } from "@/components/settings/settings-section-card";
 import { InfoHint } from "@/components/dashboard/executive/widgets/info-hint";
@@ -15,6 +15,7 @@ import {
   useUnassignSocialSetup,
   useDisconnectSocialAccount,
   useSocialAccounts,
+  useSetSocialAccountTracked,
   useSyncSocialAccount,
   type ConnectedSocialAccount,
   type SocialProvider,
@@ -54,6 +55,15 @@ function useOAuthResult() {
   }, []);
 }
 
+/** What one sign-in can share, in each platform's own words. */
+const CHOOSE_PROMPT: Record<string, string> = {
+  meta: "Which Pages (and their Instagram accounts) belong to P23?",
+  linkedin: "Which organisations belong to P23?",
+  google: "Which channels belong to P23?",
+  x: "Is this P23's account?",
+  tiktok: "Is this P23's account?",
+};
+
 function ago(iso: string | null): string {
   return iso ? formatDistanceToNow(new Date(iso), { addSuffix: true }) : "not yet";
 }
@@ -61,6 +71,7 @@ function ago(iso: string | null): string {
 function AccountRow({ account }: { account: ConnectedSocialAccount }) {
   const sync = useSyncSocialAccount();
   const disconnect = useDisconnectSocialAccount();
+  const setTracked = useSetSocialAccountTracked();
   const [confirming, setConfirming] = useState(false);
   const status = STATUS[account.status] ?? STATUS.error;
   const firstSync = account.status === "connected" && !account.lastSyncedAt;
@@ -85,7 +96,32 @@ function AccountRow({ account }: { account: ConnectedSocialAccount }) {
       <p className="text-xs text-gray-500">
         Last synced {ago(account.lastSyncedAt)}
         {account.connectedBy ? ` · connected by ${account.connectedBy}` : ""}
+        {account.connectedAt ? ` on ${new Date(account.connectedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : ""}
       </p>
+      <label className="inline-flex w-fit cursor-pointer items-center gap-2 text-xs font-medium text-gray-700">
+        <input
+          type="checkbox"
+          role="switch"
+          data-testid={`track-account-${account.id}`}
+          checked={account.tracked}
+          disabled={setTracked.isPending}
+          onChange={(e) =>
+            setTracked.mutate(
+              { id: account.id, tracked: e.target.checked },
+              { onSuccess: (r) => toast.success(r.message ?? "Saved."), onError: (err) => toast.error(err.message) },
+            )
+          }
+          className="h-3.5 w-3.5 accent-[#0b252c]"
+        />
+        Counts in Analytics
+        {!account.tracked && <span className="text-gray-400">· left out, still syncing</span>}
+      </label>
+      {account.tracked && account.activity?.quiet && account.activity.message && (
+        <p className="flex items-start gap-1.5 text-xs text-sky-800" data-testid={`account-quiet-${account.id}`}>
+          <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          <span>{account.activity.message}</span>
+        </p>
+      )}
       {account.lastError && (
         <p className="flex items-start gap-1.5 text-xs text-amber-700">
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
@@ -204,6 +240,18 @@ function ProviderRow({
         <p className="mt-2 flex items-start gap-1.5 text-xs text-amber-700">
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <span>{provider.check.message}</span>
+        </p>
+      )}
+      {accounts.length > 1 && accounts.some((a) => !a.tracked) && (
+        <p
+          className="mt-2 flex items-start gap-1.5 rounded-lg bg-sky-50 px-3 py-2 text-xs text-sky-800"
+          data-testid={`choose-accounts-${provider.key}`}
+        >
+          <ListChecks className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          <span>
+            <strong>{CHOOSE_PROMPT[provider.key] ?? "Which accounts belong to P23?"}</strong> Tick &ldquo;Counts in
+            Analytics&rdquo; for each one. The others keep syncing but are left out of every figure.
+          </span>
         </p>
       )}
       {accounts.length > 0 && (

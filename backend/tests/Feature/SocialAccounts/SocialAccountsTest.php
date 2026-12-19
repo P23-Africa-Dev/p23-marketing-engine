@@ -410,4 +410,100 @@ class SocialAccountsTest extends CustomersTestCase
         $this->assertSame('—', $d['bar2Right']['valueFormatted'], 'no follower count recorded yet');
         $this->assertStringContainsString('posts published in it', $d['definitions']['platform.engagement']['how']);
     }
+
+    // ---- Choosing which accounts count (all platforms) ---------------------------
+
+    public function test_one_business_per_sign_in_is_tracked_and_several_ask_which_belong_to_p23(): void
+    {
+        $page = fn (string $id) => ['platform' => 'facebook', 'external_id' => $id, 'meta' => []];
+        $ig = fn (string $id, string $pageId) => ['platform' => 'instagram', 'external_id' => $id, 'meta' => ['page_id' => $pageId]];
+        $one = fn (string $platform) => [['platform' => $platform, 'external_id' => $platform.'-1', 'meta' => []]];
+
+        $this->assertSame(1, SocialAccountService::businessesShared([$page('1'), $ig('9', '1')]), 'a Page and its own Instagram are one business');
+        $this->assertSame(2, SocialAccountService::businessesShared([$page('1'), $ig('9', '1'), $page('2')]));
+        foreach (['linkedin', 'youtube', 'x', 'tiktok'] as $platform) {
+            $this->assertSame(1, SocialAccountService::businessesShared($one($platform)), $platform);
+        }
+        $this->assertSame(2, SocialAccountService::businessesShared([...$one('linkedin'), ['platform' => 'linkedin', 'external_id' => 'li-2', 'meta' => []]]), 'two organisations');
+        $this->assertSame(3, SocialAccountService::businessesShared([...$one('youtube'), ['platform' => 'youtube', 'external_id' => 'yt-2', 'meta' => []], ['platform' => 'youtube', 'external_id' => 'yt-3', 'meta' => []]]), 'three channels');
+    }
+
+    public function test_a_sign_in_sharing_several_pages_leaves_them_untracked_until_chosen_and_reconnecting_keeps_the_choice(): void
+    {
+        Queue::fake();
+        $pages = ['data' => [
+            ['id' => '111', 'name' => 'P23 Africa', 'access_token' => 'p1', 'instagram_business_account' => ['id' => '999', 'username' => 'p23africa']],
+            ['id' => '222', 'name' => "Deen's Time", 'access_token' => 'p2'],
+        ]];
+        Http::fake([
+            'graph.facebook.com/*/oauth/access_token*' => Http::sequence()
+                ->push(['access_token' => 'short'])->push(['access_token' => 'long'])
+                ->push(['access_token' => 'short'])->push(['access_token' => 'long']),
+            'graph.facebook.com/*/me/accounts*' => Http::response($pages),
+        ]);
+        $callback = function () {
+            $q = $this->qs(app(SocialOAuth::class)->authorizationUrl('meta', $this->admin->id)['authorization_url']);
+
+            return $this->get('/api/v1/social-accounts/oauth/meta/callback?code=c&state='.urlencode($q['state']));
+        };
+
+        $callback()->assertRedirectContains('Choose+which+ones+belong+to+P23');
+        $this->assertSame([false, false, false], SocialAccount::orderBy('id')->pluck('tracked')->all());
+
+        $this->as($this->admin);
+        $p23 = SocialAccount::where('external_id', '111')->firstOrFail();
+        $this->patchJson("/api/v1/social-accounts/{$p23->id}", ['tracked' => true])->assertOk()->assertJsonPath('data.tracked', true);
+        $this->patchJson("/api/v1/social-accounts/{$p23->id}", ['tracked' => 'maybe'])->assertStatus(422);
+
+        $callback();
+        $this->assertTrue($p23->fresh()->tracked, 'reconnecting keeps the choice');
+        $this->assertFalse(SocialAccount::where('external_id', '222')->firstOrFail()->tracked);
+
+        $listed = collect($this->getJson('/api/v1/social-accounts')->assertOk()->json('data.accounts'))->keyBy('name');
+        $this->assertSame([true, false], [$listed['P23 Africa']['tracked'], $listed["Deen's Time"]['tracked']]);
+        $this->assertSame($this->admin->name, $listed['P23 Africa']['connectedBy']);
+    }
+
+    public function test_untracked_accounts_keep_syncing_but_never_count_in_analytics(): void
+    {
+        foreach (['facebook', 'instagram', 'linkedin', 'youtube', 'x', 'tiktok'] as $platform) {
+            $a = $this->account($platform, ['last_synced_at' => now(), 'tracked' => false]);
+            $this->metric($a, '2026-12-14', 'followers', 500);
+            $this->metric($a, '2026-12-14', 'views', 1000);
+            SocialPost::create(['social_account_id' => $a->id, 'external_id' => $platform.'-p', 'published_at' => '2026-12-14 10:00:00', 'metrics' => ['views' => 1000, 'engagements' => 50]]);
+        }
+        $this->as($this->admin);
+
+        foreach (['facebook', 'instagram', 'linkedin', 'youtube', 'x', 'tiktok'] as $platform) {
+            $d = $this->getJson("/api/v1/analytics/social/{$platform}?range=7d&fresh=1")->assertOk()->json('data');
+            $this->assertFalse($d['meta']['connected'], $platform);
+            $this->assertSame('—', $d['bar2Right']['valueFormatted'], $platform);
+        }
+        $this->assertSame([], $this->getJson('/api/v1/analytics/social?range=7d&fresh=1')->json('data.meta.connectedAccounts'));
+    }
+
+    public function test_a_quiet_account_is_explained_in_each_platforms_own_words(): void
+    {
+        $expect = ['facebook' => 'Facebook reports 0 views', 'instagram' => 'Instagram reports 0 views', 'linkedin' => 'LinkedIn reports 0 impressions',
+            'youtube' => 'YouTube reports 0 video views', 'x' => 'X (Twitter) reports 0 impressions', 'tiktok' => 'TikTok reports 0 video views'];
+        foreach (array_keys($expect) as $platform) {
+            $a = $this->account($platform, ['last_synced_at' => now()]);
+            $this->metric($a, '2026-12-10', 'views', 0);
+            SocialPost::create(['social_account_id' => $a->id, 'external_id' => $platform.'-old', 'published_at' => '2025-07-28 14:13:08', 'metrics' => ['views' => 40]]);
+        }
+        $busy = $this->account('facebook', ['external_id' => 'busy', 'last_synced_at' => now()]);
+        $this->metric($busy, '2026-12-10', 'views', 300);
+        $fresh = $this->account('linkedin', ['external_id' => 'new']);
+        $this->as($this->admin);
+
+        $listed = collect($this->getJson('/api/v1/social-accounts')->assertOk()->json('data.accounts'));
+        foreach ($expect as $platform => $words) {
+            $activity = $listed->first(fn ($a) => $a['platform'] === $platform && str_ends_with((string) $a['name'], $platform))['activity'];
+            $this->assertTrue($activity['quiet'], $platform);
+            $this->assertStringContainsString('No posts since 28 Jul 2025', $activity['message'], $platform);
+            $this->assertStringContainsString($words, $activity['message'], $platform);
+        }
+        $this->assertFalse($listed->firstWhere('id', $busy->id)['activity']['quiet'], 'views in the window');
+        $this->assertFalse($listed->firstWhere('id', $fresh->id)['activity']['quiet'], 'never synced yet: not judged');
+    }
 }

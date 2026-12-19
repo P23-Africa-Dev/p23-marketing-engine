@@ -427,6 +427,21 @@ class SettingsRegistry
                 ],
             ],
             [
+                'id' => 'social_analytics',
+                'title' => 'Social account analytics',
+                'description' => 'How connected social accounts are shown and judged on the Analytics pages.',
+                'icon' => 'share',
+                'recalc' => [],
+                'fields' => [
+                    [
+                        'key' => 'social_accounts.idle_days', 'type' => 'int', 'min' => 7, 'max' => 365, 'unit' => 'days',
+                        'label' => 'Quiet account after',
+                        'hint' => ['what' => 'A connected account with no posts and no views in this many days is shown as quiet, with its true zeros explained.',
+                            'how' => 'Default 90 days. Lower it to be told sooner when a Page, channel or profile goes quiet.'],
+                    ],
+                ],
+            ],
+            [
                 'id' => 'outreach_limits',
                 'title' => 'Outreach & WhatsApp limits',
                 'description' => 'Monthly usage limits and the WhatsApp greeting rules.',

@@ -6,6 +6,7 @@ import { SocialAccountsPanel } from "./social-accounts-panel";
 const connect = vi.fn();
 const sync = vi.fn();
 const disconnect = vi.fn();
+const setTracked = vi.fn();
 const assign = vi.fn();
 const unassign = vi.fn();
 let data: SocialAccountsData;
@@ -16,6 +17,7 @@ vi.mock("@/hooks/use-social-accounts", () => ({
   useConnectSocialProvider: () => ({ mutate: connect, isPending: false }),
   useSyncSocialAccount: () => ({ mutate: sync, isPending: false }),
   useDisconnectSocialAccount: () => ({ mutate: disconnect, isPending: false }),
+  useSetSocialAccountTracked: () => ({ mutate: setTracked, isPending: false }),
   useSocialSetupAssignees: () => ({ data: assignees, isLoading: false }),
   useAssignSocialSetup: () => ({ mutate: assign, isPending: false }),
   useUnassignSocialSetup: () => ({ mutate: unassign, isPending: false }),
@@ -44,6 +46,7 @@ const account = (overrides: Partial<SocialAccountsData["accounts"][number]> = {}
   tokenExpiresAt: null,
   connectedBy: "Ada",
   connectedAt: null,
+  tracked: true,
   ...overrides,
 });
 
@@ -103,6 +106,33 @@ describe("SocialAccountsPanel", () => {
     expect(screen.getByText("Meta: Error validating access token")).toBeTruthy();
     expect(screen.getByRole("button", { name: /^Reconnect$/ })).toBeTruthy();
     expect((screen.getByRole("button", { name: /Sync now/ }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("asks which Pages belong to P23 when one sign-in shared several, and saves the choice", () => {
+    data.accounts = [
+      account({ id: 5, platform: "facebook", name: "P23 Africa", tracked: false }),
+      account({ id: 6, platform: "facebook", name: "Deen's Time", tracked: false }),
+    ];
+    render(<SocialAccountsPanel />);
+
+    expect(screen.getByTestId("choose-accounts-meta").textContent).toContain("Which Pages (and their Instagram accounts) belong to P23?");
+    const toggle = screen.getByTestId("track-account-5") as HTMLInputElement;
+    expect(toggle.checked).toBe(false);
+    fireEvent.click(toggle);
+    expect(setTracked).toHaveBeenCalledWith({ id: 5, tracked: true }, expect.anything());
+  });
+
+  it("explains a quiet account as true zeros, not a failure", () => {
+    data.accounts = [
+      account({
+        activity: { quiet: true, days: 90, posts: 0, views: 0, lastPostAt: "2025-07-28T14:13:08Z",
+          message: "No posts since 28 Jul 2025: Facebook reports 0 views. These are true zeros, not a sync problem." },
+      }),
+    ];
+    render(<SocialAccountsPanel />);
+    const row = screen.getByTestId("social-account-5");
+    expect(within(row).getByTestId("account-quiet-5").textContent).toContain("true zeros");
+    expect(within(row).getByText("Connected")).toBeTruthy();
   });
 
   it("shows a first sync in progress", () => {

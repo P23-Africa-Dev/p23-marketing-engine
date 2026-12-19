@@ -19,6 +19,8 @@ return [
     'daily_days' => (int) env('SOCIAL_ACCOUNTS_DAILY_DAYS', 7),
     // Recent posts kept per account (with their latest lifetime figures).
     'max_posts' => (int) env('SOCIAL_ACCOUNTS_MAX_POSTS', 50),
+    // An account with no posts and no views in this many days is shown as quiet (true zeros).
+    'idle_days' => (int) env('SOCIAL_ACCOUNTS_IDLE_DAYS', 90),
 
     'providers' => [
         'meta' => [

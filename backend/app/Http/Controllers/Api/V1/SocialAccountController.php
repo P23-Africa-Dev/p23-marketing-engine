@@ -10,6 +10,7 @@ use App\Models\Social\SocialAppCredential;
 use App\Models\Social\SocialSetupAssignee;
 use App\Models\User;
 use App\Notifications\SocialSetupAssignedNotification;
+use App\Services\Analytics\SocialAccountStats;
 use App\Services\SocialAccounts\SocialAccountService;
 use App\Services\SocialAccounts\SocialAppCredentialService;
 use App\Services\SocialAccounts\SocialOAuth;
@@ -74,6 +75,8 @@ class SocialAccountController extends Controller
                 'tokenExpiresAt' => $a->token_expires_at?->toIso8601String(),
                 'connectedBy' => $a->connectedBy?->name,
                 'connectedAt' => $a->created_at?->toIso8601String(),
+                'tracked' => (bool) $a->tracked,
+                'activity' => SocialAccountStats::activity($a),
             ]);
 
         $user = $request->user();
@@ -115,9 +118,13 @@ class SocialAccountController extends Controller
             $tokens = $this->oauth->exchangeCode($provider, $code, $state['verifier']);
             $accounts = $this->service->connect($provider, $tokens, $state['user_id']);
 
-            return $this->back(true, count($accounts) === 1
-                ? 'Connected '.($accounts[0]->name ?? 'the account').'. Its figures are being fetched.'
-                : 'Connected '.count($accounts).' accounts. Their figures are being fetched.');
+            $toChoose = collect($accounts)->filter(fn (SocialAccount $a) => ! $a->tracked)->count();
+
+            return $this->back(true, match (true) {
+                count($accounts) === 1 => 'Connected '.($accounts[0]->name ?? 'the account').'. Its figures are being fetched.',
+                $toChoose > 0 => 'Connected '.count($accounts).' accounts. Choose which ones belong to P23 so only they count in Analytics.',
+                default => 'Connected '.count($accounts).' accounts. Their figures are being fetched.',
+            });
         } catch (ValidationException $e) {
             return $this->back(false, (string) collect($e->errors())->flatten()->first());
         } catch (\Throwable $e) {
@@ -233,6 +240,18 @@ class SocialAccountController extends Controller
         SyncSocialAccountJob::dispatch($account->id, (int) config('social_accounts.daily_days'));
 
         return $this->success(message: 'Sync queued. Figures update in a minute or two.', data: ['id' => $account->id]);
+    }
+
+    /** Count an account in Analytics, or leave it out (it keeps syncing). */
+    public function update(Request $request, SocialAccount $account): JsonResponse
+    {
+        $data = $request->validate(['tracked' => ['required', 'boolean']]);
+        $this->service->setTracked($account, (bool) $data['tracked']);
+
+        return $this->success(
+            message: $account->tracked ? ($account->name ?? 'The account').' now counts in Analytics.' : ($account->name ?? 'The account').' is left out of Analytics.',
+            data: ['id' => $account->id, 'tracked' => (bool) $account->tracked],
+        );
     }
 
     public function destroy(SocialAccount $account): JsonResponse

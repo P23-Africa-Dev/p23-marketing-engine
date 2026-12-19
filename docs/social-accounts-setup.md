@@ -287,6 +287,17 @@ docker compose up -d --force-recreate --no-deps marketing-php marketing-queue ma
    - top posts
 4. Every day at **04:20** the server re-fetches the **last 7 days**, because platforms revise recent figures. **Sync now** in Settings does the same for one account straight away.
 
+### Choosing which accounts count
+
+One sign-in can share several accounts: every Facebook Page the person administers (with each Page's Instagram account), several LinkedIn organisations, or several YouTube channels.
+
+- **One business shared** (one Page with its Instagram, one organisation, one channel, or an X or TikTok user): it counts in Analytics straight away.
+- **Several shared:** Settings asks *"Which Pages / organisations / channels belong to P23?"*. Tick **Counts in Analytics** on each of P23's accounts. The others keep syncing but are left out of every figure. Reconnecting later keeps the choice.
+
+### Quiet accounts
+
+An account with no posts and no views in the last **90 days** (Settings → Business rules → *Social account analytics* → *Quiet account after*) shows a blue note such as *"No posts since 28 Jul 2025: Facebook reports 0 views. These are true zeros, not a sync problem."* The sync is fine; the account simply hasn't been active. Check it's the right account, or post on it.
+
 ### Account statuses
 
 | Status | Meaning | What to do |
@@ -322,6 +333,20 @@ docker exec factory-marketing-php-1 php artisan social-accounts:sync --now
 | Anything else | Settings shows the platform's own error message on the account. `docker logs factory-marketing-engine-queue-1` shows sync errors. |
 
 ---
+
+## One-off steps so anyone can connect with one click
+
+Until each platform approves P23's app, only people with a role on the developer app can connect. Do these once per platform, as P23:
+
+| Platform | Step | Where |
+|---|---|---|
+| Facebook and Instagram | Business Verification, then App Review for `pages_show_list`, `pages_read_engagement`, `read_insights`, `instagram_basic`, `instagram_manage_insights`, `business_management` | Meta for Developers → App Review |
+| LinkedIn | Request the Community Management API and wait for approval | LinkedIn Developer Portal → Products |
+| YouTube | Publish the OAuth app (Audience → In production) | Google Cloud console → Google Auth Platform |
+| X | Keep credits on the account; X charges per post read | X developer console → Billing |
+| TikTok | Submit the app for review with Login Kit and the Display API | TikTok for Developers → Manage apps |
+
+Then, in Settings → Social accounts: untrack any account that isn't P23's (for example a personal test Page), and connect P23 Africa's official Page, organisation, channel and profiles.
 
 ## Settings you can change (`env/marketing.env`, optional)
 

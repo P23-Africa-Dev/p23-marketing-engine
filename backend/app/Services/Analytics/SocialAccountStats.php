@@ -19,10 +19,11 @@ use Illuminate\Support\Facades\DB;
  */
 class SocialAccountStats
 {
-    /** @return Collection<int, SocialAccount> */
+    /** Tracked accounts (the ones counted in Analytics). @return Collection<int, SocialAccount> */
     public function accounts(?string $platform = null): Collection
     {
-        return SocialAccount::query()->when($platform, fn ($q) => $q->where('platform', $platform))->orderBy('platform')->get();
+        return SocialAccount::query()->tracked()->with('connectedBy:id,name')
+            ->when($platform, fn ($q) => $q->where('platform', $platform))->orderBy('platform')->get();
     }
 
     /**
@@ -31,7 +32,7 @@ class SocialAccountStats
      */
     public function totals(array|string $platforms, CarbonImmutable $start, CarbonImmutable $end): array
     {
-        $accounts = SocialAccount::query()->whereIn('platform', (array) $platforms)->get();
+        $accounts = SocialAccount::query()->tracked()->whereIn('platform', (array) $platforms)->get();
         $out = ['accounts' => $accounts->count(), 'views' => null, 'engagements' => null, 'linkClicks' => null, 'watchMinutes' => null,
             'followers' => null, 'followerGain' => null, 'posts' => 0, 'lastSyncedAt' => null];
         if ($accounts->isEmpty()) {
@@ -80,7 +81,7 @@ class SocialAccountStats
     /** Posts published in the period, best first by engagements. @return Collection<int, SocialPost> */
     public function topPosts(array|string $platforms, CarbonImmutable $start, CarbonImmutable $end, int $limit): Collection
     {
-        $ids = SocialAccount::query()->whereIn('platform', (array) $platforms)->pluck('id');
+        $ids = SocialAccount::query()->tracked()->whereIn('platform', (array) $platforms)->pluck('id');
 
         return SocialPost::query()->whereIn('social_account_id', $ids)
             ->whereBetween('published_at', [$start->format('Y-m-d H:i:s'), $end->format('Y-m-d H:i:s')])
@@ -134,12 +135,58 @@ class SocialAccountStats
         ];
     }
 
+    /**
+     * Whether an account has done anything lately, in the platform's own terms.
+     * Quiet = synced at least once, no posts in the last `social_accounts.idle_days`
+     * days and no views reported for them: true zeros, not a sync problem.
+     *
+     * @return array{quiet: bool, days: int, posts: int, views: ?float, lastPostAt: ?string, message: ?string}
+     */
+    public static function activity(SocialAccount $a): array
+    {
+        $days = max(1, (int) config('social_accounts.idle_days', 90));
+        $to = CarbonImmutable::now('UTC');
+        $from = $to->subDays($days)->startOfDay();
+        $posts = SocialPost::query()->where('social_account_id', $a->id)
+            ->whereBetween('published_at', [$from->format('Y-m-d H:i:s'), $to->format('Y-m-d H:i:s')])->get();
+        $daily = (config("social_accounts.counting.{$a->platform}") ?? 'daily') === 'daily';
+        $views = $daily
+            ? DB::table('social_account_metrics')->where('social_account_id', $a->id)->where('metric', 'views')
+                ->whereBetween('date', [$from->toDateString(), $to->toDateString()])->sum('value')
+            : $posts->sum(fn ($p) => $p->metrics['views'] ?? 0);
+        $hasViews = $daily
+            ? DB::table('social_account_metrics')->where('social_account_id', $a->id)->where('metric', 'views')
+                ->whereBetween('date', [$from->toDateString(), $to->toDateString()])->exists()
+            : $posts->isNotEmpty();
+        $last = SocialPost::query()->where('social_account_id', $a->id)->max('published_at');
+        $lastPostAt = $last ? CarbonImmutable::parse($last, 'UTC') : null;
+        $quiet = $a->last_synced_at !== null && $posts->isEmpty() && (! $hasViews || (float) $views <= 0);
+
+        $label = (string) config("analytics.platforms.{$a->platform}.label", ucfirst($a->platform));
+        $viewsLabel = strtolower((string) config("social_accounts.views_label.{$a->platform}", 'Views'));
+        $message = $quiet
+            ? ($lastPostAt ? 'No posts since '.$lastPostAt->format('j M Y') : "No posts in the last {$days} days")
+                .": {$label} reports 0 {$viewsLabel}. These are true zeros, not a sync problem."
+            : null;
+
+        return [
+            'quiet' => $quiet,
+            'days' => $days,
+            'posts' => $posts->count(),
+            'views' => $hasViews ? (float) $views : null,
+            'lastPostAt' => $lastPostAt?->toIso8601String(),
+            'message' => $message,
+        ];
+    }
+
     /** @return list<array<string, mixed>> for meta.accounts */
     public static function accountsMeta(Collection $accounts): array
     {
         return $accounts->map(fn (SocialAccount $a) => [
             'platform' => $a->platform, 'name' => $a->name, 'handle' => $a->handle, 'status' => $a->status,
             'lastSyncedAt' => $a->last_synced_at?->toIso8601String(),
+            'connectedBy' => $a->connectedBy?->name,
+            'connectedAt' => $a->created_at?->toIso8601String(),
         ])->values()->all();
     }
 }
