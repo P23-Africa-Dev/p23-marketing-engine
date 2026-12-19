@@ -54,6 +54,7 @@ class ExecutiveDashboardService
         private readonly LeadAttribution $attribution,
         private readonly LeadMilestones $milestones,
         private readonly DashboardActivityFeed $feed,
+        private readonly ExecutiveSocialCard $socialCard,
     ) {}
 
     /**
@@ -150,6 +151,7 @@ class ExecutiveDashboardService
             ],
             'breakdownModal' => ['regions' => $this->regions($period)],
             'forecastModal' => $this->forecast(),
+            'social' => $this->socialCard->build($user, $period),
         ];
     }
 

@@ -25,6 +25,7 @@ export type MetricKey =
   | "engines"
   | "hotLeads"
   | "leadSources"
+  | "social"
   | "funnel"
   | "activity"
   | "breakdown.regions"

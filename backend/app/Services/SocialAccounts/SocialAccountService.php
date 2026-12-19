@@ -18,7 +18,7 @@ use Illuminate\Validation\ValidationException;
 /** Connect, sync and disconnect P23's own social accounts. */
 class SocialAccountService
 {
-    public function __construct(private readonly SocialOAuth $oauth) {}
+    public function __construct(private readonly SocialOAuth $oauth, private readonly SocialAccountAlerts $alerts) {}
 
     public function provider(string $provider): SocialProvider
     {
@@ -94,6 +94,7 @@ class SocialAccountService
     {
         $to = CarbonImmutable::now('UTC')->startOfDay();
         $from = $to->subDays(max(1, $days) - 1);
+        $previousStatus = (string) $account->status;
 
         try {
             $this->oauth->refreshIfNeeded($account);
@@ -112,6 +113,13 @@ class SocialAccountService
         }
 
         Cache::increment('analytics:version');
+
+        $account->refresh();
+        try {
+            $this->alerts->check($account, $previousStatus);
+        } catch (\Throwable $e) {
+            Log::warning('Social account alerts failed', ['account' => $account->id, 'error' => $e->getMessage()]);
+        }
 
         return $account->refresh();
     }

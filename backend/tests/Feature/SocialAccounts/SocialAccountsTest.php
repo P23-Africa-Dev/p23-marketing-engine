@@ -7,7 +7,9 @@ use App\Models\Crm\CrmLead;
 use App\Models\Social\SocialAccount;
 use App\Models\Social\SocialPost;
 use App\Models\User;
+use App\Notifications\SocialAccountAlertNotification;
 use App\Services\SocialAccounts\Providers\SocialProvider;
+use App\Services\SocialAccounts\SocialAccountAlerts;
 use App\Services\SocialAccounts\SocialAccountService;
 use App\Services\SocialAccounts\SocialOAuth;
 use App\Support\OrgContext;
@@ -17,6 +19,7 @@ use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Validation\ValidationException;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -348,7 +351,7 @@ class SocialAccountsTest extends CustomersTestCase
         $this->assertSame('reconnect', $this->sync($expired)->status, 'no refresh token: reconnect');
 
         $this->artisan('social-accounts:sync')->assertSuccessful();
-        Queue::assertNothingPushed();
+        Queue::assertNotPushed(SyncSocialAccountJob::class);
     }
 
     public function test_disconnect_removes_the_account_and_its_figures(): void
@@ -744,5 +747,137 @@ class SocialAccountsTest extends CustomersTestCase
         $li = $this->getJson('/api/v1/analytics/social/linkedin?range=7d&fresh=1')->assertOk()->json('data.account');
         $this->assertTrue($li['linkBuilder']['perPost']);
         $this->assertNull($li['taggedVisits']);
+    }
+
+    // ---- Phase 4: alerts, content insights, executive card (all platforms) -------
+
+    /** @return array<string, array{0: string}> */
+    public static function platformsForAlerts(): array
+    {
+        return ['facebook' => ['facebook'], 'instagram' => ['instagram'], 'linkedin' => ['linkedin'], 'youtube' => ['youtube'], 'x' => ['x'], 'tiktok' => ['tiktok']];
+    }
+
+    #[DataProvider('platformsForAlerts')]
+    public function test_alerts_reach_the_people_who_manage_social_once_on_every_platform(string $platform): void
+    {
+        Notification::fake();
+        $staff = $this->user(Roles::STAFF, 'Sam');
+        $label = (string) config("analytics.platforms.{$platform}.label");
+        $a = $this->account($platform, ['token_expires_at' => now()->addDays(3)]);
+        $this->metric($a, '2026-12-08', 'followers', 1000);
+        $this->metric($a, '2026-12-16', 'followers', 850);
+        foreach (range(1, 6) as $i) {
+            SocialPost::create(['social_account_id' => $a->id, 'external_id' => "old{$i}", 'title' => "Old {$i}", 'published_at' => now()->subDays(20 + $i), 'metrics' => ['engagements' => 10]]);
+        }
+        SocialPost::create(['social_account_id' => $a->id, 'external_id' => 'hit', 'title' => 'Kenya playbook', 'published_at' => now()->subDays(2), 'metrics' => ['engagements' => 45]]);
+
+        $sent = app(SocialAccountAlerts::class)->check($a, 'connected');
+
+        $this->assertEqualsCanonicalizing(['token:2026-12-19', 'followers:2026-12-14', 'post:hit'], $sent);
+        Notification::assertSentToTimes($this->admin, SocialAccountAlertNotification::class, 3);
+        Notification::assertNothingSentTo($staff);
+        Notification::assertSentTo($this->admin, SocialAccountAlertNotification::class, function ($n) use ($label) {
+            return str_starts_with($n->subjectLine, "{$label}: P23 ") && str_contains($n->subjectLine, 'lost 150 followers')
+                && str_contains($n->body, 'down from 1,000 on 8 Dec (−15%)');
+        });
+        Notification::assertSentTo($this->admin, SocialAccountAlertNotification::class,
+            fn ($n) => str_contains($n->body, '"Kenya playbook"') && str_contains($n->body, '4.5× the account\'s typical post (10)'));
+
+        $this->assertSame([], app(SocialAccountAlerts::class)->check($a->fresh(), 'connected'), 'each alert is sent once');
+    }
+
+    public function test_alerts_respect_the_settings_and_skip_untracked_or_renewable_accounts(): void
+    {
+        Notification::fake();
+        $renewable = $this->account('youtube', ['token_expires_at' => now()->addDays(3), 'refresh_token' => 'r1']);
+        $this->assertSame([], app(SocialAccountAlerts::class)->check($renewable, 'connected'), 'a token that renews itself needs no warning');
+
+        $untracked = $this->account('linkedin', ['token_expires_at' => now()->addDays(3), 'tracked' => false]);
+        $this->assertSame([], app(SocialAccountAlerts::class)->check($untracked, 'connected'));
+
+        $li = $this->account('x', ['token_expires_at' => now()->addDays(3)]);
+        config(['social_accounts.alerts.token_days' => 2]);
+        $this->assertSame([], app(SocialAccountAlerts::class)->check($li, 'connected'), 'outside the warning window');
+        config(['social_accounts.alerts.token_days' => 7, 'social_accounts.alerts.enabled' => false]);
+        $this->assertSame([], app(SocialAccountAlerts::class)->check($li, 'connected'), 'alerts switched off');
+        Notification::assertNothingSent();
+    }
+
+    public function test_a_revoked_account_alerts_once_when_it_stops_syncing(): void
+    {
+        Notification::fake();
+        $a = $this->account('facebook');
+        Http::fake(['*' => Http::response(['error' => ['message' => 'Error validating access token', 'code' => 190]], 400)]);
+
+        $this->sync($a);
+        $this->sync($a->fresh());
+
+        Notification::assertSentToTimes($this->admin, SocialAccountAlertNotification::class, 1);
+        Notification::assertSentTo($this->admin, SocialAccountAlertNotification::class,
+            fn ($n) => $n->subjectLine === 'Facebook: reconnect P23 facebook' && $n->actionPath === '/settings/social-accounts');
+    }
+
+    #[DataProvider('platformsForAlerts')]
+    public function test_content_insights_wait_for_enough_posts_then_compare_formats_days_and_times(string $platform): void
+    {
+        $label = (string) config("analytics.platforms.{$platform}.label");
+        $a = $this->account($platform, ['last_synced_at' => now()]);
+        $this->as($this->admin);
+        $url = "/api/v1/analytics/social/{$platform}?range=30d&fresh=1";
+
+        SocialPost::create(['social_account_id' => $a->id, 'external_id' => 'p0', 'format' => 'Video', 'published_at' => '2026-12-14 08:00:00', 'metrics' => ['engagements' => 30]]);
+        $ins = $this->getJson($url)->assertOk()->json('data.account.insights');
+        $this->assertFalse($ins['ready']);
+        $this->assertSame('Not enough posts yet: 1 of 10 synced. Insights appear once there are enough posts to compare.', $ins['message']);
+
+        // 9 more: Videos on Mondays 07:00 UTC earn 30, Images on Thursdays 19:00 UTC earn 10.
+        foreach (range(1, 9) as $i) {
+            $video = $i <= 4;
+            SocialPost::create(['social_account_id' => $a->id, 'external_id' => "p{$i}", 'format' => $video ? 'Video' : 'Image',
+                'published_at' => CarbonImmutable::parse($video ? '2026-12-14 07:00:00' : '2026-12-10 19:00:00')->subWeeks($i), 'metrics' => ['engagements' => $video ? 30 : 10]]);
+        }
+        $ins = $this->getJson($url)->assertOk()->json('data.account.insights');
+
+        $this->assertTrue($ins['ready']);
+        $this->assertSame(10, $ins['posts']);
+        $this->assertStringContainsString("synced from {$label}", $ins['basis']);
+        $this->assertSame([['Video', 5, '30', 100], ['Image', 5, '10', 33]], array_map(fn ($r) => [$r['label'], $r['posts'], $r['avgFormatted'], $r['share']], $ins['byFormat']));
+        $this->assertSame(['Monday', 5, '30'], [$ins['byWeekday'][0]['label'], $ins['byWeekday'][0]['posts'], $ins['byWeekday'][0]['avgFormatted']]);
+        $this->assertSame([0, '—'], [$ins['byWeekday'][1]['posts'], $ins['byWeekday'][1]['avgFormatted']], 'no Tuesday posts: no figure');
+        $this->assertSame('Video posts average 30 engagements. Posts on Monday and at 06:00–09:00 UTC have done best so far.', $ins['best']);
+
+        config(['social_accounts.insights_min_posts' => 20]);
+        $this->assertFalse($this->getJson($url)->json('data.account.insights.ready'));
+    }
+
+    public function test_the_executive_dashboard_shows_connected_social_figures_and_dashes_for_the_rest(): void
+    {
+        $li = $this->account('linkedin', ['last_synced_at' => now()]);
+        $this->metric($li, '2026-12-10', 'followers', 900);
+        $this->metric($li, '2026-12-15', 'followers', 940);
+        $this->metric($li, '2026-12-15', 'views', 2000);
+        $this->metric($li, '2026-12-15', 'engagements', 60);
+        $this->metric($li, '2026-12-15', 'follower_gain', 40);
+        $this->as($this->admin);
+
+        $social = $this->getJson('/api/v1/dashboard/executive?range=30d&revPeriod=30D')->assertOk()->json('data.social');
+
+        $this->assertSame(1, $social['connectedPlatforms']);
+        $this->assertSame(['formatted' => '940', 'gainFormatted' => '+40'], $social['followers']);
+        $this->assertSame('2,000', $social['views']['formatted']);
+        $this->assertSame('3%', $social['engagementRate']['formatted']);
+        $rows = collect($social['platforms'])->keyBy('platform');
+        $this->assertSame(['connected', '940'], [$rows['linkedin']['state'], $rows['linkedin']['followersFormatted']]);
+        $this->assertSame(['not_connected', '—'], [$rows['tiktok']['state'], $rows['tiktok']['followersFormatted']]);
+        $this->assertNull($social['note']);
+    }
+
+    public function test_the_executive_social_card_says_so_when_nothing_is_connected(): void
+    {
+        $this->as($this->admin);
+        $social = $this->getJson('/api/v1/dashboard/executive?range=30d&revPeriod=30D')->assertOk()->json('data.social');
+
+        $this->assertSame([0, '—', '—', '—'], [$social['connectedPlatforms'], $social['followers']['formatted'], $social['views']['formatted'], $social['engagementRate']['formatted']]);
+        $this->assertStringStartsWith('No social account is connected yet', (string) $social['note']);
     }
 }

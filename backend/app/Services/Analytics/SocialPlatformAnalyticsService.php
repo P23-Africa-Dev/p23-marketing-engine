@@ -21,6 +21,7 @@ class SocialPlatformAnalyticsService
         private readonly SocialAccountStats $stats,
         private readonly SocialAccountSection $section,
         private readonly SocialPostAttribution $attribution,
+        private readonly SocialContentInsights $insights,
     ) {}
 
     /** @return array<string, mixed> */
@@ -125,6 +126,7 @@ class SocialPlatformAnalyticsService
                     'perPost' => ! in_array($platform, SocialPostAttribution::NO_POST_LINKS, true),
                     'siteUrl' => 'https://'.((array) config('analytics.own_hosts'))[0].'/',
                 ],
+                'insights' => $connected ? $this->insights->build($accounts, $label) : null,
                 'taggedVisits' => $connected && in_array($platform, SocialPostAttribution::NO_POST_LINKS, true)
                     ? $this->taggedVisitsCard($this->attribution->taggedVisits($sessions, $visitLeads), $label) : null,
             ],

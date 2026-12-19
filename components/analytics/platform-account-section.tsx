@@ -10,6 +10,7 @@ import { useConnectSocialProvider, type SocialProviderKey } from "@/hooks/use-so
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { DeltaPill } from "./analytics-bits";
 import { TrackedLinkBuilder } from "./tracked-link-builder";
+import { ContentInsightsPanel } from "./content-insights";
 
 const BADGE: Record<SocialAccountState, { label: string; className: string }> = {
   not_connected: { label: "Not connected", className: "bg-white/10 text-white/70" },
@@ -200,6 +201,8 @@ export function PlatformAccountSection({ section }: { section: Section }) {
           )}
         </div>
       )}
+
+      {section.insights && <ContentInsightsPanel insights={section.insights} platformName={section.platformName} />}
 
       {section.linkBuilder && (
         <TrackedLinkBuilder

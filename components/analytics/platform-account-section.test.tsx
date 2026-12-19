@@ -78,6 +78,18 @@ function section(platform: SocialPlatformSlug, state: Section["state"]): Section
           : [],
     },
     linkBuilder: { utmSource: platform === "instagram" ? "ig" : platform, perPost: !["instagram", "tiktok"].includes(platform), siteUrl: "https://p23africa.com/" },
+    insights: locked
+      ? null
+      : state === "connected"
+        ? {
+            ready: true, posts: 12, minPosts: 10, message: null,
+            basis: `Average engagements per post across the 12 posts synced from ${p.name}, as ${p.name} reports them. Days and times in UTC.`,
+            best: "Video posts average 30 engagements. Posts on Monday and at 06:00–09:00 UTC have done best so far.",
+            byFormat: [{ label: "Video", posts: 5, avg: 30, avgFormatted: "30", share: 100 }, { label: "Image", posts: 7, avg: 10, avgFormatted: "10", share: 33 }],
+            byWeekday: [{ label: "Monday", posts: 5, avg: 30, avgFormatted: "30", share: 100 }, { label: "Tuesday", posts: 0, avg: null, avgFormatted: "—", share: 0 }],
+            byTime: [{ label: "06:00–09:00", posts: 5, avg: 30, avgFormatted: "30", share: 100 }],
+          }
+        : { ready: false, posts: 2, minPosts: 10, message: "Not enough posts yet: 2 of 10 synced. Insights appear once there are enough posts to compare.", basis: "", best: null, byFormat: [], byWeekday: [], byTime: [] },
     taggedVisits: ["instagram", "tiktok"].includes(platform) && !locked ? { label: "Visits from tagged links", valueFormatted: "41", subValue: "2 leads" } : null,
   };
 }
@@ -100,6 +112,7 @@ describe.each(Object.keys(PLATFORMS) as SocialPlatformSlug[])("PlatformAccountSe
     expect(within(root).getByTestId("account-card-views").textContent).toContain("—");
     for (const extra of p.extra) expect(within(root).getByTestId(`account-card-${extra}`)).toBeTruthy();
     expect(within(root).getByTestId("account-unlocks").textContent).toContain("Which posts brought website visits");
+    expect(screen.queryByTestId("content-insights")).toBeNull();
 
     fireEvent.click(within(root).getByTestId("account-connect"));
     expect(connect).toHaveBeenCalledWith(p.provider, expect.anything());
@@ -123,6 +136,9 @@ describe.each(Object.keys(PLATFORMS) as SocialPlatformSlug[])("PlatformAccountSe
     expect(screen.getByTestId("post-attribution-tp-1").textContent).toBe("No tracked link: visits can't be credited to this post");
     expect(screen.queryByTestId("account-tagged-visits") !== null).toBe(noLinks);
     expect(within(screen.getByTestId("tracked-link-builder")).getByText(noLinks ? "Build your bio link" : "Copy tracked link")).toBeTruthy();
+    expect(screen.getByTestId("content-insights").textContent).toContain(`What works on ${p.name}`);
+    expect(screen.getByTestId("insights-best").textContent).toContain("Video posts average 30 engagements");
+    expect(within(screen.getByTestId("insights-weekday")).getByText("—")).toBeTruthy();
     expect(screen.queryByTestId("account-note")).toBeNull();
     expect(screen.queryByTestId("account-unlocks")).toBeNull();
   });
@@ -134,6 +150,7 @@ describe.each(Object.keys(PLATFORMS) as SocialPlatformSlug[])("PlatformAccountSe
     expect(note.textContent).toContain(`${p.name} reports 0 ${p.views.toLowerCase()}`);
     expect(within(note).getByRole("link", { name: "Choose accounts to track" }).getAttribute("href")).toBe("/settings/social-accounts");
     expect(screen.getByTestId("account-no-posts").textContent).toContain("last post 28 Jul 2025");
+    expect(screen.getByTestId("insights-not-ready").textContent).toBe("Not enough posts yet: 2 of 10 synced. Insights appear once there are enough posts to compare.");
   });
 
   it("asks for a reconnect when the sign-in stopped working", () => {

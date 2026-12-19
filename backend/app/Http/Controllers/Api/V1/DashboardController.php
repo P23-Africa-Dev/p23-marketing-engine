@@ -23,7 +23,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class DashboardController extends Controller
 {
     /** Response format version (bump when fields change; part of the cache key). */
-    private const SHAPE = 'gbp1';
+    private const SHAPE = 'gbp2';
 
     public function __construct(
         private readonly ExecutiveDashboardService $dashboard,

@@ -173,6 +173,30 @@ export interface PlatformAccountSection {
   topPosts: { title: string; subtitle: string; items: PlatformTopPost[] };
   /** Builds tracked links: per post, or a bio link where posts can't carry links. */
   linkBuilder?: { utmSource: string; perPost: boolean; siteUrl: string };
+  /** Which formats, days and times earn the most engagement per post (connected accounts only). */
+  insights?: ContentInsights | null;
   /** Instagram and TikTok: visits from tagged bio and story links, credited to the account. */
   taggedVisits?: { label: string; valueFormatted: string; subValue: string } | null;
+}
+
+export interface InsightRow {
+  label: string;
+  posts: number;
+  avg: number | null;
+  avgFormatted: string;
+  /** Bar length, 0–100, relative to the best row. */
+  share: number;
+}
+
+/** Average engagements per post as the platform reports them; shown once there are enough posts. */
+export interface ContentInsights {
+  ready: boolean;
+  posts: number;
+  minPosts: number;
+  basis: string;
+  message: string | null;
+  best: string | null;
+  byFormat: InsightRow[];
+  byWeekday: InsightRow[];
+  byTime: InsightRow[];
 }

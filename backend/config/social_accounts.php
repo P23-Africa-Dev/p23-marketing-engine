@@ -23,6 +23,15 @@ return [
     'idle_days' => (int) env('SOCIAL_ACCOUNTS_IDLE_DAYS', 90),
     // Platform pages split "Measured on p23africa.com" from "From your account" (off = the previous layout).
     'split_layout' => (bool) env('SOCIAL_ACCOUNTS_SPLIT_LAYOUT', true),
+    // Content insights (best format, day and time) appear once an account has this many synced posts.
+    'insights_min_posts' => (int) env('SOCIAL_ACCOUNTS_INSIGHTS_MIN_POSTS', 10),
+    // Alerts emailed after each sync to the people who can manage social accounts.
+    'alerts' => [
+        'enabled' => (bool) env('SOCIAL_ACCOUNTS_ALERTS', true),
+        'follower_drop_pct' => (int) env('SOCIAL_ACCOUNTS_ALERT_FOLLOWER_DROP_PCT', 10),
+        'post_multiple' => (int) env('SOCIAL_ACCOUNTS_ALERT_POST_MULTIPLE', 3),
+        'token_days' => (int) env('SOCIAL_ACCOUNTS_ALERT_TOKEN_DAYS', 7),
+    ],
 
     'providers' => [
         'meta' => [

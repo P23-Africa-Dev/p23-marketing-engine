@@ -312,6 +312,23 @@ Each platform page lists the top posts with the website visits, leads and pipeli
 
 Where the post link comes from: Facebook (the post's attachment, or a link in its text), LinkedIn (the article link, or a link in the text), YouTube (the first outside link in the description), X (the post's expanded links).
 
+### What works (content insights)
+
+Once an account has **10 synced posts** (Settings → Business rules → *Social account analytics* → *Content insights after*), its platform page shows the average engagements per post by format, by day and by time of day (UTC), and which did best so far. These are averages of what the platform reported, not predictions. Below that number the page says *Not enough posts yet*.
+
+### Alerts
+
+After each daily sync, the admins and anyone assigned social setup get an email, once per event, when a counted account:
+
+| Alert | When | Setting |
+|---|---|---|
+| Reconnect needed / sync failed | The account stops syncing | *Email social alerts* |
+| Sign-in expires soon | The sign-in can't renew itself and expires within **7 days** | *Sign-in expiry warning* |
+| Followers dropped | **10%** fewer followers than the count 7 days earlier | *Follower drop alert* |
+| A post is taking off | A post from the last 7 days has **3×** the engagements of the account's typical (median) post, with 5+ earlier posts to compare | *Standout post alert* |
+
+The executive dashboard also shows a **Social media** card: followers, views and engagement from the counted accounts ("—" where nothing is connected) and the period's leads from social.
+
 ### Account statuses
 
 | Status | Meaning | What to do |

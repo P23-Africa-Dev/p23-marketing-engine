@@ -445,6 +445,36 @@ class SettingsRegistry
                         'hint' => ['what' => 'A connected account with no posts and no views in this many days is shown as quiet, with its true zeros explained.',
                             'how' => 'Default 90 days. Lower it to be told sooner when a Page, channel or profile goes quiet.'],
                     ],
+                    [
+                        'key' => 'social_accounts.insights_min_posts', 'type' => 'int', 'min' => 3, 'max' => 100, 'unit' => 'posts',
+                        'label' => 'Content insights after',
+                        'hint' => ['what' => 'Each platform page shows which post formats, days and times earn the most engagement per post, once the account has this many synced posts.',
+                            'how' => 'Default 10. Fewer posts make the comparison unreliable, so the page says "Not enough posts yet" until then.'],
+                    ],
+                    [
+                        'key' => 'social_accounts.alerts.enabled', 'type' => 'bool',
+                        'label' => 'Email social alerts',
+                        'hint' => ['what' => 'After each daily sync, emails the admins and anyone assigned social setup when an account needs reconnecting or failed to sync, its sign-in is about to expire, its followers drop, or a post takes off.',
+                            'how' => 'On by default. Each alert is sent once, not every day.'],
+                    ],
+                    [
+                        'key' => 'social_accounts.alerts.follower_drop_pct', 'type' => 'int', 'min' => 1, 'max' => 90, 'unit' => '%',
+                        'label' => 'Follower drop alert',
+                        'hint' => ['what' => 'Alert when an account has lost at least this share of its followers compared with its count 7 days earlier.',
+                            'how' => 'Default 10%. Uses the follower counts the platform reported on each day; needs a count from 7 or more days ago.'],
+                    ],
+                    [
+                        'key' => 'social_accounts.alerts.post_multiple', 'type' => 'int', 'min' => 2, 'max' => 20, 'unit' => '× median',
+                        'label' => 'Standout post alert',
+                        'hint' => ['what' => 'Alert when a post published in the last 7 days has at least this many times the engagements of the account\'s typical (median) post.',
+                            'how' => 'Default 3×. Needs at least 5 earlier posts to compare with.'],
+                    ],
+                    [
+                        'key' => 'social_accounts.alerts.token_days', 'type' => 'int', 'min' => 1, 'max' => 30, 'unit' => 'days',
+                        'label' => 'Sign-in expiry warning',
+                        'hint' => ['what' => 'Warn this many days before an account\'s sign-in expires and it can\'t renew itself (LinkedIn, for example, every 60 days).',
+                            'how' => 'Default 7 days. Reconnecting in Settings → Social accounts renews it.'],
+                    ],
                 ],
             ],
             [

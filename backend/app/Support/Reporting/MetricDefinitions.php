@@ -59,6 +59,11 @@ final class MetricDefinitions
                 'how' => 'Open leads flagged hot or scoring 40 or more. The score is the Smart Leads or Social Listening fit score when there is one; otherwise points for: flagged hot 40, budget given 15, high/urgent priority 10/15, qualified 15, repeat enquiry 10, activity in the last 7/30 days 10/5.',
                 'note' => 'Hot = 80 or more, Warm = 60–79, Moderate = 40–59, Cold = under 40 (listed only when flagged hot). Highest score first; scroll the card or use See all for the rest.',
             ],
+            'social' => [
+                'what' => 'P23\'s social media at a glance: followers, views and engagement from the connected accounts, and the leads social brought.',
+                'how' => 'Followers, views and engagement come from the accounts connected and counted in Settings → Social accounts, as each platform reports them; a platform that isn\'t connected shows "—". Leads from social are the period\'s leads whose website visit came from social media or who named a social platform as their source.',
+                'note' => 'Open Analytics → Social for each platform\'s detail.',
+            ],
             'leadSources' => [
                 'what' => 'Where the period\'s new leads came from.',
                 'how' => 'Each lead counts once. Referrals: answered "Referrals" on the website or added as a referral. Events: booked a seat at a P23 event. Partnerships: NOEL54 membership applications. Website: contact, consultation and Funding Directory forms. Others: WhatsApp, Smart Leads, manual entries and unknown.',
