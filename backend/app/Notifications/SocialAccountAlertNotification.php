@@ -8,7 +8,7 @@ use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 /**
- * One alert about a connected social account, sent after its daily sync to
+ * One alert about a connected social account, sent after a sync to
  * the people who can manage social accounts.
  */
 class SocialAccountAlertNotification extends Notification implements ShouldQueue

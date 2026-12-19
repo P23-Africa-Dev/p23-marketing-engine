@@ -73,9 +73,10 @@ Schedule::command('analytics:build-sessions --since='.now()->subDays(2)->toDateS
     ->withoutOverlapping(60);
 
 /*
-| P23's own social accounts — daily pull of the last few days (platforms
-| revise recent figures), queued on the "social" queue.
+| P23's own social accounts — an hourly check queues a sync (last few days,
+| as platforms revise recent figures) for each account whose interval has
+| passed: every 3 hours, X daily (Settings → Social account analytics).
 */
-Schedule::command('social-accounts:sync')
-    ->dailyAt('04:20')
+Schedule::command('social-accounts:sync --due')
+    ->hourlyAt(20)
     ->withoutOverlapping(60);

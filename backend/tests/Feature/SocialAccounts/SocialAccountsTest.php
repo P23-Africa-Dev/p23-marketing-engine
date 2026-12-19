@@ -17,6 +17,7 @@ use App\Support\OrgContext;
 use App\Support\Reporting\ReportingPeriod;
 use App\Support\Roles;
 use Carbon\CarbonImmutable;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -882,5 +883,60 @@ class SocialAccountsTest extends CustomersTestCase
 
         $this->assertSame([0, '—', '—', '—'], [$social['connectedPlatforms'], $social['followers']['formatted'], $social['views']['formatted'], $social['engagementRate']['formatted']]);
         $this->assertStringStartsWith('No social account is connected yet', (string) $social['note']);
+    }
+
+    // ---- Sync interval: every 3 hours, X daily (Settings) ---------------------------
+
+    public function test_the_hourly_check_syncs_only_accounts_whose_interval_has_passed(): void
+    {
+        Queue::fake();
+        $synced = fn (string $platform, ?string $ago) => $this->account($platform, ['external_id' => $platform.'-'.($ago ?? 'never'),
+            'last_synced_at' => $ago === null ? null : now()->sub($ago)]);
+        $due = [
+            $synced('facebook', '3 hours'),
+            $synced('instagram', '2 hours 50 minutes'), // finished just after the last hourly check: still due
+            $synced('linkedin', null),                  // never synced
+            $synced('x', '24 hours'),
+        ];
+        $notDue = [
+            $synced('youtube', '2 hours'),
+            $synced('tiktok', '1 hour'),
+            $synced('x', '12 hours'),                   // X waits a day: each read costs money
+        ];
+        $this->account('facebook', ['external_id' => 'gone', 'status' => 'reconnect', 'last_synced_at' => null]);
+
+        $this->artisan('social-accounts:sync --due')->assertSuccessful();
+
+        $pushed = collect(Queue::pushed(SyncSocialAccountJob::class))->map(fn ($j) => $j->accountId)->sort()->values()->all();
+        $this->assertSame(collect($due)->pluck('id')->sort()->values()->all(), $pushed);
+        foreach ($notDue as $a) {
+            $this->assertNotContains($a->id, $pushed, "{$a->platform} synced too soon");
+        }
+    }
+
+    public function test_the_sync_intervals_follow_the_settings(): void
+    {
+        Queue::fake();
+        config(['social_accounts.sync_every_hours' => 1, 'social_accounts.x_sync_every_hours' => 6]);
+        $li = $this->account('linkedin', ['last_synced_at' => now()->subHour()]);
+        $x = $this->account('x', ['last_synced_at' => now()->subHours(5)]);
+
+        $this->assertSame([1, 6], [$li->syncEveryHours(), $x->syncEveryHours()]);
+        $this->artisan('social-accounts:sync --due')->assertSuccessful();
+        Queue::assertPushed(SyncSocialAccountJob::class, 1);
+        Queue::assertPushed(SyncSocialAccountJob::class, fn ($j) => $j->accountId === $li->id);
+
+        $this->artisan('social-accounts:sync')->assertSuccessful();
+        Queue::assertPushed(SyncSocialAccountJob::class, fn ($j) => $j->accountId === $x->id);
+    }
+
+    public function test_the_scheduler_checks_hourly_for_due_accounts(): void
+    {
+        $event = collect(app(Schedule::class)->events())
+            ->first(fn ($e) => str_contains((string) $e->command, 'social-accounts:sync'));
+
+        $this->assertNotNull($event);
+        $this->assertStringContainsString('--due', (string) $event->command);
+        $this->assertSame('20 * * * *', $event->expression);
     }
 }

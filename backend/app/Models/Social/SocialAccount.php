@@ -45,6 +45,27 @@ class SocialAccount extends Model
     }
 
     /** Only the accounts counted in Analytics. */
+    /** Hours between scheduled syncs of this account (Settings → Social account analytics). */
+    public function syncEveryHours(): int
+    {
+        $hours = $this->platform === 'x'
+            ? config('social_accounts.x_sync_every_hours', 24)
+            : config('social_accounts.sync_every_hours', 3);
+
+        return max(1, (int) $hours);
+    }
+
+    /**
+     * Due for a scheduled sync: never synced, or synced at least the interval ago.
+     * The 15-minute allowance stops a sync that finished just after the hour
+     * from slipping a whole extra hour.
+     */
+    public function syncDue(): bool
+    {
+        return $this->last_synced_at === null
+            || $this->last_synced_at->lte(now()->subHours($this->syncEveryHours())->addMinutes(15));
+    }
+
     public function scopeTracked(Builder $query): Builder
     {
         return $query->where('tracked', true);

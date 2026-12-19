@@ -434,6 +434,18 @@ class SettingsRegistry
                 'recalc' => [],
                 'fields' => [
                     [
+                        'key' => 'social_accounts.sync_every_hours', 'type' => 'int', 'min' => 1, 'max' => 24, 'unit' => 'hours',
+                        'label' => 'Sync accounts every',
+                        'hint' => ['what' => 'How often Facebook, Instagram, LinkedIn, YouTube and TikTok figures are fetched from the platforms.',
+                            'how' => 'Default 3 hours. Syncing more often updates followers and per-post likes and comments sooner; daily views and engagement are finalised by the platforms about a day later whatever this is set to. Sync now in Settings → Social accounts fetches at once.'],
+                    ],
+                    [
+                        'key' => 'social_accounts.x_sync_every_hours', 'type' => 'int', 'min' => 1, 'max' => 168, 'unit' => 'hours',
+                        'label' => 'Sync X every',
+                        'hint' => ['what' => 'How often X (Twitter) figures are fetched.',
+                            'how' => 'Default 24 hours. X charges $0.001 for each post read, and each sync reads up to 50 posts: daily is about $1–2 a month, hourly about $35–40.'],
+                    ],
+                    [
                         'key' => 'social_accounts.split_layout', 'type' => 'bool',
                         'label' => 'Split platform pages',
                         'hint' => ['what' => 'Each social platform page shows "Measured on p23africa.com" (website visits and leads, always on) apart from "From your account" (followers, views, engagement and posts, once connected).',
@@ -454,7 +466,7 @@ class SettingsRegistry
                     [
                         'key' => 'social_accounts.alerts.enabled', 'type' => 'bool',
                         'label' => 'Email social alerts',
-                        'hint' => ['what' => 'After each daily sync, emails the admins and anyone assigned social setup when an account needs reconnecting or failed to sync, its sign-in is about to expire, its followers drop, or a post takes off.',
+                        'hint' => ['what' => 'After each sync, emails the admins and anyone assigned social setup when an account needs reconnecting or failed to sync, its sign-in is about to expire, its followers drop, or a post takes off.',
                             'how' => 'On by default. Each alert is sent once, not every day.'],
                     ],
                     [

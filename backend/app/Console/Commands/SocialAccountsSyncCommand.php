@@ -9,14 +9,15 @@ use Illuminate\Console\Command;
 
 class SocialAccountsSyncCommand extends Command
 {
-    protected $signature = 'social-accounts:sync {--days= : Days to fetch (default: config social_accounts.daily_days)} {--now : Run here instead of queueing}';
+    protected $signature = 'social-accounts:sync {--days= : Days to fetch (default: config social_accounts.daily_days)} {--now : Run here instead of queueing} {--due : Only accounts whose sync interval has passed (the hourly schedule)}';
 
     protected $description = 'Sync figures from P23\'s connected social accounts';
 
     public function handle(SocialAccountService $service): int
     {
         $days = (int) ($this->option('days') ?: config('social_accounts.daily_days'));
-        $accounts = SocialAccount::where('status', '!=', SocialAccount::RECONNECT)->get();
+        $accounts = SocialAccount::where('status', '!=', SocialAccount::RECONNECT)->get()
+            ->when($this->option('due'), fn ($all) => $all->filter(fn (SocialAccount $a) => $a->syncDue())->values());
 
         foreach ($accounts as $account) {
             if ($this->option('now')) {
