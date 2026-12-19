@@ -42,7 +42,7 @@ class XProvider extends SocialProvider
         $tweets = $this->get("users/{$a->external_id}/tweets", [
             'max_results' => max(5, min(100, (int) config('social_accounts.max_posts'))),
             'exclude' => 'retweets,replies',
-            'tweet.fields' => 'created_at,public_metrics,text,attachments',
+            'tweet.fields' => 'created_at,public_metrics,text,attachments,entities',
         ], $token)['data'] ?? [];
         foreach ($tweets as $t) {
             $m = $t['public_metrics'] ?? [];
@@ -51,7 +51,7 @@ class XProvider extends SocialProvider
                     'views' => (int) ($m['impression_count'] ?? 0), 'likes' => (int) ($m['like_count'] ?? 0),
                     'comments' => (int) ($m['reply_count'] ?? 0), 'shares' => (int) (($m['retweet_count'] ?? 0) + ($m['quote_count'] ?? 0)),
                     'saves' => (int) ($m['bookmark_count'] ?? 0),
-                ]);
+                ], self::firstLink(...array_map(fn ($u) => $u['unwound_url'] ?? $u['expanded_url'] ?? null, $t['entities']['urls'] ?? [])));
         }
 
         return $this->skippedAndReset();

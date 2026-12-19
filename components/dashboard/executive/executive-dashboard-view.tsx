@@ -19,6 +19,7 @@ import { CompactKpiStack } from "@/components/dashboard/executive/widgets/compac
 import { RevenueFlowCard } from "@/components/dashboard/executive/widgets/revenue-flow-card";
 import { SourceSplitDonutCard } from "@/components/dashboard/executive/widgets/source-split-donut-card";
 import { RecentActivityStrip } from "@/components/dashboard/executive/widgets/recent-activity-strip";
+import { SocialSummaryCard } from "@/components/dashboard/executive/widgets/social-summary-card";
 import { ExecutiveRightRail } from "@/components/dashboard/executive/widgets/executive-right-rail";
 import { ExecutiveDashboardSkeleton } from "@/components/dashboard/executive/executive-dashboard-skeleton";
 import { SearchableSelect } from "@/components/ui/searchable-select";
@@ -206,6 +207,9 @@ export function ExecutiveDashboardView() {
                 />
               </div>
             </div>
+
+            {/* Social media at a glance (the parent flex column spaces it) */}
+            {data.social && <SocialSummaryCard social={data.social} />}
 
             {/* Secondary Below-the-Fold Row: Conversion Funnel + Recent Activity */}
             <RecentActivityStrip

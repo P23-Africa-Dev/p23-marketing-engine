@@ -163,6 +163,43 @@ describe("ExecutiveDashboardView", () => {
     expect(screen.getByTestId("card-hot-leads").textContent).toContain("TechGlobal Ltd");
   });
 
+  it("shows social media from connected accounts, with dashes where nothing is connected", async () => {
+    respondWith(
+      fixture({
+        social: {
+          connectedPlatforms: 1,
+          followers: { formatted: "940", gainFormatted: "+40" },
+          views: { formatted: "2,000" },
+          engagementRate: { formatted: "3%" },
+          leads: { value: 9, formatted: "9", pipelineFormatted: "£2,100", deltaPercent: null },
+          platforms: [
+            { platform: "linkedin", platformName: "LinkedIn", state: "connected", followersFormatted: "940", gainFormatted: "+40" },
+            { platform: "facebook", platformName: "Facebook", state: "no_activity", followersFormatted: "17", gainFormatted: null },
+            { platform: "tiktok", platformName: "TikTok", state: "not_connected", followersFormatted: "—", gainFormatted: null },
+          ],
+          note: null,
+          href: "/analytics",
+        },
+      }),
+    );
+    await renderDashboard();
+
+    const card = screen.getByTestId("card-social-summary");
+    expect(card.textContent).toContain("1 of 3 platforms connected");
+    expect(screen.getByTestId("social-stat-followers").textContent).toContain("940");
+    expect(screen.getByTestId("social-stat-followers").textContent).toContain("+40 in period");
+    expect(screen.getByTestId("social-stat-leads").textContent).toContain("£2,100 pipeline");
+    expect(screen.getByTestId("social-platform-facebook").textContent).toContain("No activity");
+    expect(screen.getByTestId("social-platform-tiktok").textContent).toContain("Not connected");
+    expect(screen.getByTestId("social-summary-open").getAttribute("href")).toBe("/analytics");
+  });
+
+  it("leaves the social card out of an older response without it", async () => {
+    respondWith(fixture({ social: undefined }));
+    await renderDashboard();
+    expect(screen.queryByTestId("card-social-summary")).toBeNull();
+  });
+
   it("shows a falling revenue change with a minus sign", async () => {
     const base = fixture();
     respondWith(

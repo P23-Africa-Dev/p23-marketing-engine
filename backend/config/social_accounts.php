@@ -19,6 +19,19 @@ return [
     'daily_days' => (int) env('SOCIAL_ACCOUNTS_DAILY_DAYS', 7),
     // Recent posts kept per account (with their latest lifetime figures).
     'max_posts' => (int) env('SOCIAL_ACCOUNTS_MAX_POSTS', 50),
+    // An account with no posts and no views in this many days is shown as quiet (true zeros).
+    'idle_days' => (int) env('SOCIAL_ACCOUNTS_IDLE_DAYS', 90),
+    // Platform pages split "Measured on p23africa.com" from "From your account" (off = the previous layout).
+    'split_layout' => (bool) env('SOCIAL_ACCOUNTS_SPLIT_LAYOUT', true),
+    // Content insights (best format, day and time) appear once an account has this many synced posts.
+    'insights_min_posts' => (int) env('SOCIAL_ACCOUNTS_INSIGHTS_MIN_POSTS', 10),
+    // Alerts emailed after each sync to the people who can manage social accounts.
+    'alerts' => [
+        'enabled' => (bool) env('SOCIAL_ACCOUNTS_ALERTS', true),
+        'follower_drop_pct' => (int) env('SOCIAL_ACCOUNTS_ALERT_FOLLOWER_DROP_PCT', 10),
+        'post_multiple' => (int) env('SOCIAL_ACCOUNTS_ALERT_POST_MULTIPLE', 3),
+        'token_days' => (int) env('SOCIAL_ACCOUNTS_ALERT_TOKEN_DAYS', 7),
+    ],
 
     'providers' => [
         'meta' => [

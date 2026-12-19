@@ -101,7 +101,7 @@ class LinkedInProvider extends SocialProvider
                     'clicks' => (int) ($s['clickCount'] ?? 0), 'likes' => (int) ($s['likeCount'] ?? 0),
                     'comments' => (int) ($s['commentCount'] ?? 0), 'shares' => (int) ($s['shareCount'] ?? 0),
                     'engagements' => (int) (($s['clickCount'] ?? 0) + ($s['likeCount'] ?? 0) + ($s['commentCount'] ?? 0) + ($s['shareCount'] ?? 0)),
-                ]);
+                ], self::firstLink($content['article']['source'] ?? null, $p['commentary'] ?? null));
         }
 
         return $this->skippedAndReset();

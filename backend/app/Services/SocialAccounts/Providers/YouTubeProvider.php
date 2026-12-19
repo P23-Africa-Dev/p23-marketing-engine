@@ -72,7 +72,7 @@ class YouTubeProvider extends SocialProvider
                     $this->post($a, (string) $v['id'], 'https://www.youtube.com/watch?v='.$v['id'], 'Video', $v['snippet']['title'] ?? null,
                         isset($v['snippet']['publishedAt']) ? CarbonImmutable::parse($v['snippet']['publishedAt']) : null, [
                             'views' => (int) ($s['viewCount'] ?? 0), 'likes' => (int) ($s['likeCount'] ?? 0), 'comments' => (int) ($s['commentCount'] ?? 0),
-                        ]);
+                        ], self::firstLink($v['snippet']['description'] ?? null));
                 }
             }
         }

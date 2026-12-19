@@ -3,6 +3,7 @@
 namespace App\Models\Social;
 
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -12,6 +13,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * a YouTube channel, a LinkedIn Page, an X or a TikTok account).
  *
  * status: connected | reconnect (token expired or revoked) | error (last sync failed)
+ * tracked: counted in Analytics. Untracked accounts (Pages shared by the same
+ * sign-in that aren't P23's) still sync but are left out of every figure.
  */
 class SocialAccount extends Model
 {
@@ -23,7 +26,7 @@ class SocialAccount extends Model
 
     protected $fillable = [
         'provider', 'platform', 'external_id', 'name', 'handle', 'url', 'access_token', 'refresh_token',
-        'token_expires_at', 'scopes', 'status', 'last_synced_at', 'last_error', 'meta', 'connected_by',
+        'token_expires_at', 'scopes', 'status', 'tracked', 'last_synced_at', 'last_error', 'meta', 'connected_by',
     ];
 
     protected $hidden = ['access_token', 'refresh_token'];
@@ -35,9 +38,16 @@ class SocialAccount extends Model
             'refresh_token' => 'encrypted',
             'token_expires_at' => 'datetime',
             'last_synced_at' => 'datetime',
+            'tracked' => 'boolean',
             'scopes' => 'array',
             'meta' => 'array',
         ];
+    }
+
+    /** Only the accounts counted in Analytics. */
+    public function scopeTracked(Builder $query): Builder
+    {
+        return $query->where('tracked', true);
     }
 
     public function metrics(): HasMany

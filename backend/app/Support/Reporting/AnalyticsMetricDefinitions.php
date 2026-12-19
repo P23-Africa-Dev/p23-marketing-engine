@@ -2,6 +2,8 @@
 
 namespace App\Support\Reporting;
 
+use App\Services\Analytics\SocialPostAttribution;
+
 /**
  * Plain-English definitions of every /analytics figure, sent with each
  * response (data.definitions) for the ⓘ hints and written into the CSV
@@ -191,6 +193,24 @@ final class AnalyticsMetricDefinitions
                 'what' => "Results for each tagged {$label} link or page.",
                 'how' => 'Per campaign tag (or landing page when untagged): visits, engaged visits, average measured time, leads and pipeline.',
                 'note' => 'Tag every link you post (utm_source, utm_medium=social, utm_campaign) to see it here.',
+            ],
+            'platform.website' => [
+                'what' => "What {$label} sent to p23africa.com, measured by P23's own website tracking.",
+                'how' => 'Always on: it doesn\'t need the account connected. Visits, engagement, landing pages, tagged links and the leads matched to those visits.',
+                'note' => 'Figures from the account itself (followers, '.$views.', engagement, posts) are in "From your '.$label.' account".',
+            ],
+            'platform.account' => [
+                'what' => "Figures {$label} itself reports for P23's account.",
+                'how' => $connected ? "{$window} A figure {$label} didn't report shows \"—\", never 0. Zeros are shown only when {$label} reported zero." : $needs,
+                'note' => 'Only accounts ticked "Counts in Analytics" in Settings › Social accounts are included.',
+            ],
+            'platform.account.posts' => [
+                'what' => "P23's best {$label} posts in the period.",
+                'how' => "Posts published in the period, ranked by engagements, with their lifetime {$views} and engagements as {$label} reports them. "
+                    .'Visits and leads are credited to a post only when the visit came through the tracked link in that post: same utm_campaign, and the same utm_content when the link has one. Nothing is inferred from timing.',
+                'note' => in_array(strtolower($label), SocialPostAttribution::NO_POST_LINKS, true)
+                    ? "{$label} posts can't carry links: visits from your tagged bio and story links are credited to the account instead."
+                    : 'Use "Copy tracked link" below for each post. Without utm_content, a campaign shared by several posts can\'t be credited to any one of them.',
             ],
         ];
     }

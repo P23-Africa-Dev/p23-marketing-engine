@@ -25,6 +25,7 @@ class SocialAnalyticsService
         private readonly D $data,
         private readonly SocialLeads $social,
         private readonly SocialAccountStats $stats,
+        private readonly SocialAccountSection $section,
     ) {}
 
     /** Sessions from any social platform (organic or paid). */
@@ -126,6 +127,9 @@ class SocialAnalyticsService
                 'lastSyncedAt' => $lastSync?->toIso8601String(),
                 'syncedLabel' => D::syncedLabel($lastSync),
                 'connectedAccounts' => SocialAccountStats::accountsMeta($accounts),
+                'layout' => SocialAccountSection::split() ? 'split' : 'classic',
+                // Every platform's account state (connected, not_connected, no_activity, reconnect).
+                'platformStatuses' => $this->section->statuses($period),
             ],
             'definitions' => AnalyticsMetricDefinitions::social($connected, $formats !== []),
         ];

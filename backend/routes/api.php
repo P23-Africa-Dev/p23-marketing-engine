@@ -410,6 +410,7 @@ Route::middleware(['auth:sanctum', 'active', 'role:admin|supervisor|staff', 'org
         });
         Route::get('/oauth/{provider}/authorize', 'authorize')->whereIn('provider', ['meta', 'google', 'linkedin', 'x', 'tiktok'])->middleware('throttle:api')->name('oauth.authorize');
         Route::post('/{account}/sync', 'sync')->middleware('throttle:20,1')->name('sync');
+        Route::patch('/{account}', 'update')->middleware('throttle:60,1')->name('update');
         Route::delete('/{account}', 'destroy')->name('destroy');
     });
 

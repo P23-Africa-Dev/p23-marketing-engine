@@ -50,6 +50,7 @@ import { MetricDefinitionsContext, type MetricKey } from "@/lib/dashboard/metric
 import { ChartSkeleton } from "./analytics-skeleton";
 import { AnalyticsStatus, DeltaPill } from "./analytics-bits";
 import { SocialPlatformView } from "./social-platform-view";
+import { PlatformStatusStrip, WebsiteSectionHeader } from "./platform-account-section";
 import "./analytics.css";
 
 type AnalyticsSection = "overview" | SocialPlatformSlug;
@@ -495,6 +496,13 @@ export function AnalyticsView() {
           />
         ) : (
           <>
+
+        {channel === "social" && snapshot.meta.layout === "split" && snapshot.meta.platformStatuses && (
+          <>
+            <PlatformStatusStrip statuses={snapshot.meta.platformStatuses} onOpen={(p) => setActiveSection(p)} />
+            <WebsiteSectionHeader platformName="Social media" syncedLabel={snapshot.meta.syncedLabel} />
+          </>
+        )}
 
         {/* Primary 3-Column Bento Grid */}
         <div className="grid grid-cols-1 xl:grid-cols-[minmax(300px,0.84fr)_minmax(0,1.22fr)_minmax(345px,0.98fr)] gap-5 items-start">

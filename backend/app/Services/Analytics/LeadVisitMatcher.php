@@ -70,7 +70,7 @@ class LeadVisitMatcher
     }
 
     /**
-     * @return array{source: string, platform: ?string, landing_route: ?string, referrer_host: ?string, utm_source: ?string, utm_medium: ?string, utm_campaign: ?string, session_key: ?string, matched_by: string}
+     * @return array{source: string, platform: ?string, landing_route: ?string, referrer_host: ?string, utm_source: ?string, utm_medium: ?string, utm_campaign: ?string, utm_content: ?string, session_key: ?string, matched_by: string}
      */
     public function match(CrmLead $lead): array
     {
@@ -113,6 +113,7 @@ class LeadVisitMatcher
             'utm_source' => $session->utm_source ?? null,
             'utm_medium' => $session->utm_medium ?? null,
             'utm_campaign' => $session->utm_campaign ?? null,
+            'utm_content' => $session->utm_content ?? null,
             'session_key' => $session->session_key ?? null,
             'matched_by' => $by ?? 'none',
         ];

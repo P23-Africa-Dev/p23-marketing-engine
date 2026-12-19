@@ -48,9 +48,13 @@ abstract class SocialProvider
         $this->metric($account, CarbonImmutable::now('UTC')->toDateString(), $metric, $value);
     }
 
-    /** @param  array<string, int|float>  $metrics */
-    protected function post(SocialAccount $account, string $id, ?string $url, ?string $format, ?string $title, ?CarbonImmutable $published, array $metrics): void
+    /**
+     * @param  array<string, int|float>  $metrics
+     * @param  ?string  $link  the post's outbound link, if the platform exposes one (its UTM tags credit visits to the post)
+     */
+    protected function post(SocialAccount $account, string $id, ?string $url, ?string $format, ?string $title, ?CarbonImmutable $published, array $metrics, ?string $link = null): void
     {
+        $tags = self::utm($link);
         if (! isset($metrics['engagements'])) {
             $metrics['engagements'] = (int) (($metrics['likes'] ?? 0) + ($metrics['comments'] ?? 0) + ($metrics['shares'] ?? 0) + ($metrics['saves'] ?? 0));
         }
@@ -58,6 +62,9 @@ abstract class SocialProvider
             ['social_account_id' => $account->id, 'external_id' => $id],
             [
                 'url' => $url ? mb_substr($url, 0, 1000) : null,
+                'link_url' => $link ? mb_substr($link, 0, 1000) : null,
+                'utm_campaign' => $tags['utm_campaign'],
+                'utm_content' => $tags['utm_content'],
                 'format' => $format,
                 'title' => $title !== null ? mb_substr(trim(preg_replace('/\s+/u', ' ', $title)), 0, 500) : null,
                 'published_at' => $published?->utc(),
@@ -65,6 +72,41 @@ abstract class SocialProvider
                 'synced_at' => now(),
             ],
         );
+    }
+
+    /**
+     * The first web link among the candidates: an explicit URL, or one found in
+     * a post's text. Links back to the platform itself are skipped.
+     */
+    public static function firstLink(?string ...$candidates): ?string
+    {
+        $own = ['facebook.com', 'fb.com', 'instagram.com', 'linkedin.com', 'youtube.com', 'youtu.be', 'x.com', 'twitter.com', 't.co', 'tiktok.com'];
+        foreach ($candidates as $text) {
+            if ($text === null || $text === '') {
+                continue;
+            }
+            preg_match_all('~https?://[^\s<>"\')]+~iu', $text, $m);
+            foreach ($m[0] as $url) {
+                $url = rtrim($url, '.,;:!?');
+                $host = strtolower((string) parse_url($url, PHP_URL_HOST));
+                $host = preg_replace('/^(www\.|m\.|l\.|lm\.)/', '', $host);
+                if ($host !== '' && ! in_array($host, $own, true)) {
+                    return $url;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /** @return array{utm_campaign: ?string, utm_content: ?string} */
+    public static function utm(?string $link): array
+    {
+        $q = [];
+        parse_str((string) parse_url((string) $link, PHP_URL_QUERY), $q);
+        $v = fn (string $k) => ($x = trim((string) ($q[$k] ?? ''))) === '' ? null : mb_substr($x, 0, 180);
+
+        return ['utm_campaign' => $v('utm_campaign'), 'utm_content' => $v('utm_content')];
     }
 
     /** @return array<string, mixed> */

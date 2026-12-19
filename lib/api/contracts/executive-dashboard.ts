@@ -85,6 +85,24 @@ export interface RevenueForecastQuarter {
   confidencePercent: number;
 }
 
+/** Social media at a glance: tracked, connected accounts only; "—" where a platform shares nothing. */
+export interface ExecutiveSocialCard {
+  connectedPlatforms: number;
+  followers: { formatted: string; gainFormatted: string | null };
+  views: { formatted: string };
+  engagementRate: { formatted: string };
+  leads: { value: number; formatted: string; pipelineFormatted: string; deltaPercent: number | null };
+  platforms: {
+    platform: string;
+    platformName: string;
+    state: "not_connected" | "connected" | "no_activity" | "reconnect";
+    followersFormatted: string;
+    gainFormatted: string | null;
+  }[];
+  note: string | null;
+  href: string;
+}
+
 export interface ExecutiveDashboardData {
   range: DashboardTimeRange;
   revPeriod: RevenueTimeframe;
@@ -161,6 +179,8 @@ export interface ExecutiveDashboardData {
   breakdownModal: {
     regions: RegionalRevenueBreakdown[];
   };
+  /** Absent from older cached responses. */
+  social?: ExecutiveSocialCard;
   forecastModal: {
     projectedNext90DaysGbp: number;
     growthRateAssumedPercent: number;

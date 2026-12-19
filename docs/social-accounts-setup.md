@@ -287,6 +287,48 @@ docker compose up -d --force-recreate --no-deps marketing-php marketing-queue ma
    - top posts
 4. Every day at **04:20** the server re-fetches the **last 7 days**, because platforms revise recent figures. **Sync now** in Settings does the same for one account straight away.
 
+### Choosing which accounts count
+
+One sign-in can share several accounts: every Facebook Page the person administers (with each Page's Instagram account), several LinkedIn organisations, or several YouTube channels.
+
+- **One business shared** (one Page with its Instagram, one organisation, one channel, or an X or TikTok user): it counts in Analytics straight away.
+- **Several shared:** Settings asks *"Which Pages / organisations / channels belong to P23?"*. Tick **Counts in Analytics** on each of P23's accounts. The others keep syncing but are left out of every figure. Reconnecting later keeps the choice.
+
+### Quiet accounts
+
+An account with no posts and no views in the last **90 days** (Settings → Business rules → *Social account analytics* → *Quiet account after*) shows a blue note such as *"No posts since 28 Jul 2025: Facebook reports 0 views. These are true zeros, not a sync problem."* The sync is fine; the account simply hasn't been active. Check it's the right account, or post on it.
+
+### Which posts brought visits and leads
+
+Each platform page lists the top posts with the website visits, leads and pipeline their **tracked link** brought. Facts only: a visit is credited to a post when the link the visitor clicked carries the same `utm_campaign` as the link in that post, and the same `utm_content` when the post's link has one. Nothing is inferred from timing.
+
+| Post shows | Meaning | What to do |
+|---|---|---|
+| *96 visits · 3 leads · £22,000* | Visits and leads that came through this post's link in the period | Nothing |
+| *No tracked link* | The post links to the site without UTM tags | Use **Copy tracked link** on the page for the next post |
+| *No link in this post* | The post has no outside link | — |
+| *Tracked link shared by several posts* | Several posts use the same campaign tag and no `utm_content` | Give each post its own post name in **Copy tracked link** |
+| *Posts can't carry links here* | Instagram and TikTok | Tag your bio and story links; their visits show on the account as *Visits from tagged links* |
+
+Where the post link comes from: Facebook (the post's attachment, or a link in its text), LinkedIn (the article link, or a link in the text), YouTube (the first outside link in the description), X (the post's expanded links).
+
+### What works (content insights)
+
+Once an account has **10 synced posts** (Settings → Business rules → *Social account analytics* → *Content insights after*), its platform page shows the average engagements per post by format, by day and by time of day (UTC), and which did best so far. These are averages of what the platform reported, not predictions. Below that number the page says *Not enough posts yet*.
+
+### Alerts
+
+After each daily sync, the admins and anyone assigned social setup get an email, once per event, when a counted account:
+
+| Alert | When | Setting |
+|---|---|---|
+| Reconnect needed / sync failed | The account stops syncing | *Email social alerts* |
+| Sign-in expires soon | The sign-in can't renew itself and expires within **7 days** | *Sign-in expiry warning* |
+| Followers dropped | **10%** fewer followers than the count 7 days earlier | *Follower drop alert* |
+| A post is taking off | A post from the last 7 days has **3×** the engagements of the account's typical (median) post, with 5+ earlier posts to compare | *Standout post alert* |
+
+The executive dashboard also shows a **Social media** card: followers, views and engagement from the counted accounts ("—" where nothing is connected) and the period's leads from social.
+
 ### Account statuses
 
 | Status | Meaning | What to do |
@@ -322,6 +364,20 @@ docker exec factory-marketing-php-1 php artisan social-accounts:sync --now
 | Anything else | Settings shows the platform's own error message on the account. `docker logs factory-marketing-engine-queue-1` shows sync errors. |
 
 ---
+
+## One-off steps so anyone can connect with one click
+
+Until each platform approves P23's app, only people with a role on the developer app can connect. Do these once per platform, as P23:
+
+| Platform | Step | Where |
+|---|---|---|
+| Facebook and Instagram | Business Verification, then App Review for `pages_show_list`, `pages_read_engagement`, `read_insights`, `instagram_basic`, `instagram_manage_insights`, `business_management` | Meta for Developers → App Review |
+| LinkedIn | Request the Community Management API and wait for approval | LinkedIn Developer Portal → Products |
+| YouTube | Publish the OAuth app (Audience → In production) | Google Cloud console → Google Auth Platform |
+| X | Keep credits on the account; X charges per post read | X developer console → Billing |
+| TikTok | Submit the app for review with Login Kit and the Display API | TikTok for Developers → Manage apps |
+
+Then, in Settings → Social accounts: untrack any account that isn't P23's (for example a personal test Page), and connect P23 Africa's official Page, organisation, channel and profiles.
 
 ## Settings you can change (`env/marketing.env`, optional)
 

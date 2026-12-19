@@ -40,6 +40,19 @@ export type ConnectedSocialAccount = {
   tokenExpiresAt: string | null;
   connectedBy: string | null;
   connectedAt: string | null;
+  /** Counted in Analytics. Untracked accounts keep syncing but are left out. */
+  tracked: boolean;
+  activity?: SocialAccountActivity;
+};
+
+/** Whether the account did anything lately. quiet = true zeros, not a sync problem. */
+export type SocialAccountActivity = {
+  quiet: boolean;
+  days: number;
+  posts: number;
+  views: number | null;
+  lastPostAt: string | null;
+  message: string | null;
 };
 
 export type SocialAccountsData = {
@@ -81,7 +94,7 @@ export class SocialAccountsError extends Error {
   }
 }
 
-async function request<T>(path: string, method: "GET" | "POST" | "PUT" | "DELETE" = "GET", body?: unknown): Promise<T> {
+async function request<T>(path: string, method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" = "GET", body?: unknown): Promise<T> {
   let res: Response;
   try {
     res = await fetch(crmModuleUrl(path), {
@@ -140,6 +153,18 @@ export function useSyncSocialAccount() {
     mutationFn: (id) => request(`/social-accounts/${id}/sync`, "POST"),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: KEY });
+    },
+  });
+}
+
+/** Count an account in Analytics, or leave it out. */
+export function useSetSocialAccountTracked() {
+  const qc = useQueryClient();
+  return useMutation<{ id: number; tracked: boolean; message?: string }, SocialAccountsError, { id: number; tracked: boolean }>({
+    mutationFn: ({ id, tracked }) => request(`/social-accounts/${id}`, "PATCH", { tracked }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: KEY });
+      void qc.invalidateQueries({ queryKey: ["analytics"] });
     },
   });
 }

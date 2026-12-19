@@ -32,6 +32,7 @@ import { SearchableSelect } from "@/components/ui/searchable-select";
 import { MetricDefinitionsContext } from "@/lib/dashboard/metric-definitions";
 import { ChartSkeleton } from "./analytics-skeleton";
 import { AnalyticsStatus, DeltaPill } from "./analytics-bits";
+import { PlatformAccountSection, WebsiteSectionHeader } from "./platform-account-section";
 
 const FUNNEL_THEMES = [
   {
@@ -120,6 +121,8 @@ export function SocialPlatformView({
     acc.push({ segment: seg, dashLength, offset: prevOffset });
     return acc;
   }, []);
+
+  const split = snapshot?.meta.layout === "split" && snapshot.account !== undefined;
 
   const activeDonut = hoveredDonutId
     ? snapshot?.donut.segments.find((s) => s.id === hoveredDonutId) ?? null
@@ -211,6 +214,8 @@ export function SocialPlatformView({
         />
       ) : (
         <>
+
+      {split && <WebsiteSectionHeader platformName={snapshot.platformName} syncedLabel={snapshot.meta.syncedLabel} />}
 
       {/* Primary 3-Column Bento Grid */}
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(300px,0.84fr)_minmax(0,1.22fr)_minmax(345px,0.98fr)] gap-5 items-start">
@@ -403,6 +408,8 @@ export function SocialPlatformView({
               <DeltaPill delta={snapshot.bar1.deltaPct} />
             </div>
 
+            {/* Split layout: account figures live in "From your account" below. */}
+            {!split && (
             <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-white/10 rounded-[14px] border border-[#294f5d]/40 bg-[#09232d] shadow-[var(--exec-dark-card-shadow)] overflow-hidden">
               <div className="px-4 py-3 flex items-center justify-between gap-2">
                 <div className="min-w-0">
@@ -441,6 +448,7 @@ export function SocialPlatformView({
                 </div>
               </div>
             </div>
+            )}
           </div>
 
           {/* Container-Responsive Donut */}
@@ -753,6 +761,8 @@ export function SocialPlatformView({
           </table>
         </div>
       </div>
+
+      {split && snapshot.account && <PlatformAccountSection section={snapshot.account} />}
         </>
       )}
     </div>
