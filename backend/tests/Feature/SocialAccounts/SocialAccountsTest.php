@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Validation\ValidationException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Customers\CustomersTestCase;
 
 class SocialAccountsTest extends CustomersTestCase
@@ -385,8 +386,14 @@ class SocialAccountsTest extends CustomersTestCase
         $this->assertEquals(100, $d['bar2Left']['deltaPct'], 'vs 2% the week before');
         $this->assertSame(['820', '+7 in this period'], [$d['bar2Right']['valueFormatted'], $d['bar2Right']['subValue']]);
         $this->assertSame(['Views on Instagram', 2000], [$d['funnel']['stages'][0]['stage'], $d['funnel']['stages'][0]['count']]);
-        $top = $d['topPosts']['items'][0];
+        $top = $d['account']['topPosts']['items'][0];
         $this->assertSame(['Market entry reel', 'https://instagram.com/p/1', '900 views'], [$top['title'], $top['url'], $top['primaryMetric']]);
+        $this->assertSame('Top Instagram Links', $d['topPosts']['title'], 'split layout: website links stay with the website figures');
+
+        config(['social_accounts.split_layout' => false]);
+        $classic = $this->getJson('/api/v1/analytics/social/instagram?range=7d&fresh=1')->assertOk()->json('data');
+        $this->assertSame(['classic', 'Market entry reel'], [$classic['meta']['layout'], $classic['topPosts']['items'][0]['title']]);
+        config(['social_accounts.split_layout' => true]);
         $this->assertStringContainsString('Instagram account synced', $d['apiSource']);
         $this->assertStringContainsString('Engagements ÷ views', $d['definitions']['platform.engagement']['how']);
 
@@ -505,5 +512,103 @@ class SocialAccountsTest extends CustomersTestCase
         }
         $this->assertFalse($listed->firstWhere('id', $busy->id)['activity']['quiet'], 'views in the window');
         $this->assertFalse($listed->firstWhere('id', $fresh->id)['activity']['quiet'], 'never synced yet: not judged');
+    }
+
+    // ---- Split platform pages (all platforms) ------------------------------------
+
+    /** @return array<string, array{0: string, 1: string, 2: string, 3: list<string>}> */
+    public static function platforms(): array
+    {
+        return [
+            'facebook' => ['facebook', 'Facebook', 'Views', ['followers', 'views', 'engagement', 'posts']],
+            'instagram' => ['instagram', 'Instagram', 'Views', ['followers', 'views', 'engagement', 'posts', 'link_clicks']],
+            'linkedin' => ['linkedin', 'LinkedIn', 'Impressions', ['followers', 'views', 'engagement', 'posts', 'link_clicks']],
+            'youtube' => ['youtube', 'YouTube', 'Video views', ['followers', 'views', 'engagement', 'posts', 'watch_time']],
+            'x' => ['x', 'X (Twitter)', 'Impressions', ['followers', 'views', 'engagement', 'posts']],
+            'tiktok' => ['tiktok', 'TikTok', 'Video views', ['followers', 'views', 'engagement', 'posts']],
+        ];
+    }
+
+    /** @param  list<string>  $cards */
+    #[DataProvider('platforms')]
+    public function test_each_platform_page_has_a_locked_account_section_until_connected(string $platform, string $label, string $viewsLabel, array $cards): void
+    {
+        $this->as($this->admin);
+        $d = $this->getJson("/api/v1/analytics/social/{$platform}?range=30d&fresh=1")->assertOk()->json('data');
+
+        $this->assertSame('split', $d['meta']['layout']);
+        $acct = $d['account'];
+        $this->assertSame(['not_connected', "From your {$label} account", $platform], [$acct['state'], $acct['title'], $acct['platform']]);
+        $this->assertSame(['facebook' => 'meta', 'instagram' => 'meta', 'youtube' => 'google'][$platform] ?? $platform, $acct['provider']);
+        $this->assertSame($cards, array_column($acct['cards'], 'key'));
+        $this->assertSame(['—'], array_values(array_unique(array_column($acct['cards'], 'valueFormatted'))), 'no number until connected');
+        $this->assertContains($viewsLabel, array_column($acct['cards'], 'label'));
+        $this->assertContains('Which posts brought website visits, leads and pipeline (tracked links)', $acct['unlocks']);
+        $this->assertSame([], $acct['topPosts']['items']);
+    }
+
+    /** @param  list<string>  $cards */
+    #[DataProvider('platforms')]
+    public function test_each_platform_page_shows_connected_figures_with_their_source(string $platform, string $label, string $viewsLabel, array $cards): void
+    {
+        $a = $this->account($platform, ['last_synced_at' => now(), 'connected_by' => $this->admin->id]);
+        $this->metric($a, '2026-12-14', 'followers', 900);
+        foreach (['views' => 2000, 'engagements' => 60, 'follower_gain' => 12, 'link_clicks' => 30, 'watch_minutes' => 600] as $m => $v) {
+            $this->metric($a, '2026-12-14', $m, $v);
+        }
+        SocialPost::create(['social_account_id' => $a->id, 'external_id' => 'p1', 'title' => 'Kenya playbook', 'published_at' => '2026-12-14 10:00:00',
+            'metrics' => ['views' => 2000, 'engagements' => 60]]);
+        $this->as($this->admin);
+
+        $acct = $this->getJson("/api/v1/analytics/social/{$platform}?range=7d&fresh=1")->assertOk()->json('data.account');
+
+        $this->assertSame('connected', $acct['state']);
+        $byKey = collect($acct['cards'])->keyBy('key');
+        $this->assertSame($cards, $byKey->keys()->all());
+        $this->assertSame(['900', '2,000', '3%', '1'], [$byKey['followers']['valueFormatted'], $byKey['views']['valueFormatted'], $byKey['engagement']['valueFormatted'], $byKey['posts']['valueFormatted']]);
+        $byPosts = in_array($platform, ['x', 'tiktok'], true);
+        $this->assertSame($byPosts ? 'on posts published in this period' : 'reported by '.$label, $byKey['views']['subValue']);
+        if ($platform === 'youtube') {
+            $this->assertSame('10 hrs', $byKey['watch_time']['valueFormatted']);
+        }
+        if (in_array($platform, ['instagram', 'linkedin'], true)) {
+            $this->assertSame('30', $byKey['link_clicks']['valueFormatted']);
+        }
+        $this->assertSame('Kenya playbook', $acct['topPosts']['items'][0]['title']);
+        $this->assertSame($this->admin->name, $acct['accounts'][0]['connectedBy']);
+    }
+
+    #[DataProvider('platforms')]
+    public function test_each_platform_explains_a_quiet_account_and_asks_for_a_reconnect(string $platform, string $label, string $viewsLabel): void
+    {
+        $a = $this->account($platform, ['last_synced_at' => now()]);
+        $this->metric($a, '2026-12-14', 'views', 0);
+        SocialPost::create(['social_account_id' => $a->id, 'external_id' => 'old', 'published_at' => '2025-07-28 14:13:08', 'metrics' => ['views' => 5]]);
+        $this->as($this->admin);
+
+        $acct = $this->getJson("/api/v1/analytics/social/{$platform}?range=30d&fresh=1")->assertOk()->json('data.account');
+        $this->assertSame('no_activity', $acct['state']);
+        $this->assertStringContainsString("No posts since 28 Jul 2025: {$label} reports 0 ".strtolower($viewsLabel), $acct['note']);
+
+        $a->forceFill(['status' => 'reconnect'])->save();
+        $acct = $this->getJson("/api/v1/analytics/social/{$platform}?range=30d&fresh=1")->assertOk()->json('data.account');
+        $this->assertSame('reconnect', $acct['state']);
+        $this->assertStringContainsString('Reconnect it in Settings', $acct['note']);
+    }
+
+    public function test_the_social_overview_lists_every_platforms_account_state(): void
+    {
+        $this->account('linkedin', ['last_synced_at' => now()]);
+        $this->metric(SocialAccount::firstOrFail(), '2026-12-14', 'views', 400);
+        $quiet = $this->account('facebook', ['last_synced_at' => now()]);
+        $this->account('youtube', ['status' => 'reconnect', 'last_synced_at' => now()]);
+        $this->as($this->admin);
+
+        $d = $this->getJson('/api/v1/analytics/social?range=7d&fresh=1')->assertOk()->json('data');
+
+        $this->assertSame('split', $d['meta']['layout']);
+        $states = collect($d['meta']['platformStatuses'])->pluck('state', 'platform')->all();
+        $this->assertSame(['linkedin' => 'connected', 'x' => 'not_connected', 'instagram' => 'not_connected', 'youtube' => 'reconnect', 'tiktok' => 'not_connected', 'facebook' => 'no_activity'], $states);
+        $this->assertSame('meta', collect($d['meta']['platformStatuses'])->firstWhere('platform', 'instagram')['provider']);
     }
 }

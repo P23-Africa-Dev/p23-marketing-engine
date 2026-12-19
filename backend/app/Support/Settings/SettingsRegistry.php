@@ -434,6 +434,12 @@ class SettingsRegistry
                 'recalc' => [],
                 'fields' => [
                     [
+                        'key' => 'social_accounts.split_layout', 'type' => 'bool',
+                        'label' => 'Split platform pages',
+                        'hint' => ['what' => 'Each social platform page shows "Measured on p23africa.com" (website visits and leads, always on) apart from "From your account" (followers, views, engagement and posts, once connected).',
+                            'how' => 'On by default. Switch off to go back to the previous single layout; no figures change.'],
+                    ],
+                    [
                         'key' => 'social_accounts.idle_days', 'type' => 'int', 'min' => 7, 'max' => 365, 'unit' => 'days',
                         'label' => 'Quiet account after',
                         'hint' => ['what' => 'A connected account with no posts and no views in this many days is shown as quiet, with its true zeros explained.',

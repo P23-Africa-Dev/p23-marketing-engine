@@ -174,9 +174,39 @@ function platformData(platform: SocialPlatformSlug, range: AnalyticsDateRange): 
   };
 }
 
+function splitPlatformData(platform: SocialPlatformSlug, range: AnalyticsDateRange): SocialPlatformAnalyticsSnapshot {
+  const base = platformData(platform, range);
+  return {
+    ...base,
+    meta: { ...base.meta, layout: "split" },
+    account: {
+      state: "not_connected",
+      platform,
+      platformName: base.platformName,
+      provider: platform === "youtube" ? "google" : platform,
+      title: `From your ${base.platformName} account`,
+      subtitle: `Connect P23's ${base.platformName} account once and everyone in the workspace sees these figures.`,
+      accounts: [],
+      cards: [{ key: "followers", label: "Followers", valueFormatted: "—", subValue: "connect to see", deltaPct: null }],
+      lastPostAt: null,
+      note: null,
+      unlocks: ["Followers and their growth"],
+      topPosts: { title: `Top ${base.platformName} Posts`, subtitle: "", items: [] },
+    },
+  };
+}
+
+vi.mock("@/hooks/use-social-accounts", () => ({
+  useConnectSocialProvider: () => ({ mutate: vi.fn(), isPending: false }),
+}));
+vi.mock("@/hooks/use-current-user", () => ({
+  useCurrentUser: () => ({ user: { can_manage_social: true } }),
+}));
+
 const state = vi.hoisted(() => ({
   pending: false,
   fail: false,
+  split: false,
   websiteRows: null as ChannelAnalyticsSnapshot["reportTable"]["rows"] | null,
   refresh: vi.fn(),
   download: vi.fn(),
@@ -196,7 +226,7 @@ vi.mock("@/hooks/use-channel-analytics", () => ({
     return { data, isError: false, error: null, refetch: vi.fn() };
   },
   useSocialPlatformAnalytics: (platform: SocialPlatformSlug, range: AnalyticsDateRange) => ({
-    data: state.pending ? undefined : platformData(platform, range),
+    data: state.pending ? undefined : state.split ? splitPlatformData(platform, range) : platformData(platform, range),
     isError: false,
     error: null,
     refetch: vi.fn(),
@@ -215,6 +245,7 @@ describe("AnalyticsView (measured website & social data)", () => {
     mockPush.mockClear();
     state.pending = false;
     state.fail = false;
+    state.split = false;
     state.websiteRows = null;
     state.refresh.mockReset().mockResolvedValue(website("30d"));
     state.download.mockReset().mockImplementation(async (channel: string, range: string, platform?: string) =>
@@ -347,6 +378,25 @@ describe("AnalyticsView (measured website & social data)", () => {
       expect(screen.getByTestId("platform-analytics-" + platform)).toBeDefined();
       checkLoading();
     }
+  });
+
+  it("splits a platform page into website figures and the account section, and keeps the classic layout when switched off", () => {
+    state.split = true;
+    const { unmount } = render(<AnalyticsView />);
+    fireEvent.click(screen.getByTestId("toggle-social-channel"));
+    fireEvent.click(screen.getByTestId("analytics-subnav-linkedin"));
+    expect(screen.getByTestId("platform-website-section").textContent).toContain("Measured on p23africa.com");
+    expect(screen.getByTestId("platform-account-section").getAttribute("data-state")).toBe("not_connected");
+    expect(screen.queryByText("Engagement Rate")).toBeNull();
+    unmount();
+
+    state.split = false;
+    render(<AnalyticsView />);
+    fireEvent.click(screen.getByTestId("toggle-social-channel"));
+    fireEvent.click(screen.getByTestId("analytics-subnav-linkedin"));
+    expect(screen.queryByTestId("platform-website-section")).toBeNull();
+    expect(screen.queryByTestId("platform-account-section")).toBeNull();
+    expect(screen.getByText("Engagement Rate")).toBeDefined();
   });
 
   it("shows an error, never sample figures, when the API fails", () => {

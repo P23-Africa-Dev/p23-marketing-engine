@@ -19,6 +19,7 @@ class SocialPlatformAnalyticsService
         private readonly D $data,
         private readonly SocialAnalyticsService $social,
         private readonly SocialAccountStats $stats,
+        private readonly SocialAccountSection $section,
     ) {}
 
     /** @return array<string, mixed> */
@@ -52,6 +53,8 @@ class SocialPlatformAnalyticsService
         $counting = (string) config("social_accounts.counting.{$platform}", 'daily');
         $reconnect = $accounts->contains(fn ($a) => $a->status !== 'connected');
         $posts = $connected ? $this->stats->topPosts($platform, $period->start, $period->end, 5) : collect();
+        $split = SocialAccountSection::split();
+        $account = $this->section->build($platform, $accounts, $acc, $accPrev, $period);
         $accountFunnel = $connected && $acc['views'] !== null ? [
             ["{$viewsLabel} on {$label}", (int) round($acc['views']), $counting === 'posts' ? 'On posts published in the period' : 'Reported by '.$label],
             ['Engagements', (int) round($acc['engagements'] ?? 0), 'Reactions, comments, shares, saves'.($platform === 'linkedin' ? ' and clicks' : '')],
@@ -112,7 +115,9 @@ class SocialPlatformAnalyticsService
                     ['Leads from these Visits', $visitLeads->count(), D::gbp($this->data->pipeline($visitLeads)).' stated budget'],
                 ]),
             ],
-            'topPosts' => $posts->isNotEmpty() ? $this->topPosts($posts, $label, $viewsLabel) : $this->topLinks($sessions, $visitLeads, $label, $platform, $connected),
+            // Split layout: website links stay with the website figures; posts go with the account.
+            'topPosts' => ! $split && $posts->isNotEmpty() ? $this->topPosts($posts, $label, $viewsLabel) : $this->topLinks($sessions, $visitLeads, $label, $platform, $connected, $split),
+            'account' => $account + ['topPosts' => $this->topPosts($posts, $label, $viewsLabel)],
             'table' => $this->table($sessions, $visitLeads, $platform),
             'meta' => [
                 'generatedAt' => CarbonImmutable::now('UTC')->toIso8601String(),
@@ -121,6 +126,7 @@ class SocialPlatformAnalyticsService
                 'syncedLabel' => D::syncedLabel($lastSync),
                 'connected' => $connected,
                 'accounts' => SocialAccountStats::accountsMeta($accounts),
+                'layout' => $split ? 'split' : 'classic',
             ],
             'definitions' => AnalyticsMetricDefinitions::platform($label, $connected, $counting, $viewsLabel),
         ];
@@ -153,13 +159,13 @@ class SocialPlatformAnalyticsService
     }
 
     /** @return array<string, mixed> */
-    private function topLinks($sessions, $visitLeads, string $label, string $platform, bool $connected = false): array
+    private function topLinks($sessions, $visitLeads, string $label, string $platform, bool $connected = false, bool $split = false): array
     {
         $rows = $this->social->campaigns($sessions);
 
         return [
             'title' => "Top {$label} Links",
-            'subtitle' => 'Tagged links and untagged visits, by website visits · '.($connected ? 'no posts published in this period' : 'posts appear once the account is connected'),
+            'subtitle' => 'Tagged links and untagged visits, by website visits'.($split ? '' : ' · '.($connected ? 'no posts published in this period' : 'posts appear once the account is connected')),
             'items' => $rows->take(5)->values()->map(function ($r, $i) use ($visitLeads, $platform) {
                 $leads = $this->social->campaignLeads($visitLeads, $platform, $r->tag)->count();
 

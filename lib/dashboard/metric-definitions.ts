@@ -59,7 +59,10 @@ export type MetricKey =
   | "platform.mix"
   | "platform.funnel"
   | "platform.posts"
-  | "platform.table";
+  | "platform.table"
+  | "platform.website"
+  | "platform.account"
+  | "platform.account.posts";
 
 export type MetricDefinitions = Partial<Record<MetricKey, MetricDefinition>>;
 

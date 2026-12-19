@@ -21,6 +21,8 @@ return [
     'max_posts' => (int) env('SOCIAL_ACCOUNTS_MAX_POSTS', 50),
     // An account with no posts and no views in this many days is shown as quiet (true zeros).
     'idle_days' => (int) env('SOCIAL_ACCOUNTS_IDLE_DAYS', 90),
+    // Platform pages split "Measured on p23africa.com" from "From your account" (off = the previous layout).
+    'split_layout' => (bool) env('SOCIAL_ACCOUNTS_SPLIT_LAYOUT', true),
 
     'providers' => [
         'meta' => [

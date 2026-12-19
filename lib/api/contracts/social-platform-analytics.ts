@@ -6,7 +6,7 @@
  * connected account and are "—" until then.
  */
 import type { MetricDefinition } from "@/lib/dashboard/metric-definitions";
-import type { AnalyticsDateRange, AnalyticsMeta } from "./channel-analytics";
+import type { AnalyticsDateRange, AnalyticsMeta, ConnectedAccountMeta, SocialAccountState } from "./channel-analytics";
 
 export type SocialPlatformSlug =
   | "linkedin"
@@ -128,6 +128,36 @@ export interface SocialPlatformAnalyticsSnapshot {
     columns: [string, string, string, string, string, string, string, string, string];
     rows: PlatformTableRow[];
   };
+  /** "From your {platform} account" (split layout). Absent from older API versions. */
+  account?: PlatformAccountSection;
   meta: AnalyticsMeta;
   definitions: Record<string, MetricDefinition>;
+}
+
+export interface PlatformAccountCard {
+  key: "followers" | "views" | "engagement" | "posts" | "watch_time" | "link_clicks";
+  label: string;
+  /** "—" when the platform didn't report it (never 0 in its place). */
+  valueFormatted: string;
+  subValue: string;
+  deltaPct: number | null;
+}
+
+/** Built by backend/app/Services/Analytics/SocialAccountSection.php, the same for all six platforms. */
+export interface PlatformAccountSection {
+  state: SocialAccountState;
+  platform: SocialPlatformSlug;
+  platformName: string;
+  /** meta | google | linkedin | x | tiktok: whose Connect button adds this platform. */
+  provider: string | null;
+  title: string;
+  subtitle: string;
+  accounts: ConnectedAccountMeta[];
+  cards: PlatformAccountCard[];
+  lastPostAt: string | null;
+  /** Shown for no_activity (true zeros) and reconnect. */
+  note: string | null;
+  /** What connecting adds, shown while not connected. */
+  unlocks: string[];
+  topPosts: { title: string; subtitle: string; items: PlatformTopPost[] };
 }

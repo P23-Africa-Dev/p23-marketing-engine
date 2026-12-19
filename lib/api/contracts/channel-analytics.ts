@@ -82,6 +82,22 @@ export interface AnalyticsMeta {
   /** P23's own connected accounts behind the account figures (name, status, last sync). */
   accounts?: ConnectedAccountMeta[];
   connectedAccounts?: ConnectedAccountMeta[];
+  /** split: "Measured on p23africa.com" apart from "From your account"; classic: the previous layout. */
+  layout?: "split" | "classic";
+  /** Social overview: every platform's account state. */
+  platformStatuses?: PlatformAccountStatus[];
+}
+
+/** not_connected · connected · no_activity (true zeros) · reconnect (sign-in expired). */
+export type SocialAccountState = "not_connected" | "connected" | "no_activity" | "reconnect";
+
+export interface PlatformAccountStatus {
+  platform: string;
+  platformName: string;
+  state: SocialAccountState;
+  /** Provider whose Connect button adds this platform (meta, google, linkedin, x, tiktok). */
+  provider: string | null;
+  accounts: string[];
 }
 
 export interface ChannelAnalyticsSnapshot {
@@ -161,4 +177,6 @@ export interface ConnectedAccountMeta {
   handle: string | null;
   status: "connected" | "reconnect" | "error";
   lastSyncedAt: string | null;
+  connectedBy?: string | null;
+  connectedAt?: string | null;
 }
