@@ -128,6 +128,122 @@ export function SocialPlatformView({
     ? snapshot?.donut.segments.find((s) => s.id === hoveredDonutId) ?? null
     : null;
 
+  // "Where visitors landed": defined once, placed in column 1 or 2 (see below).
+  const donut = snapshot ? (
+        <div className="@container rounded-[22px] border border-[#294f5d]/35 bg-[#09232d] p-5 sm:p-6 flex flex-col justify-between shadow-[var(--exec-dark-card-shadow)]">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h3 className="inline-flex items-center gap-1.5 text-[16px] sm:text-[17px] font-semibold text-white leading-tight">
+                {snapshot.donut.title}
+                <InfoHint metric="platform.mix" label={`About ${snapshot.donut.title}`} />
+              </h3>
+              <p className="text-[12px] text-white/55 mt-0.5">
+                {snapshot.donut.subtitle}
+              </p>
+            </div>
+            <span className="rounded-full border border-white/15 bg-white/[0.06] px-3 py-1 text-[11px] font-semibold text-white/80 shrink-0 uppercase">
+              {dateRange}
+            </span>
+          </div>
+
+          <div className="mt-5 grid grid-cols-1 @[400px]:grid-cols-[minmax(160px,42%)_1fr] items-center gap-5 @[480px]:gap-7">
+            <div className="relative mx-auto w-[clamp(160px,38cqi,220px)] aspect-square shrink-0">
+              <svg viewBox="0 0 128 128" className="h-full w-full -rotate-90">
+                <circle
+                  cx="64"
+                  cy="64"
+                  r={donutRadius}
+                  fill="transparent"
+                  stroke="rgba(255,255,255,0.08)"
+                  strokeWidth="15"
+                />
+                {donutSegments.map(({ segment, dashLength, offset }) => {
+                  const isDimmed =
+                    hoveredDonutId !== null && hoveredDonutId !== segment.id;
+                  return (
+                    <circle
+                      key={segment.id}
+                      cx="64"
+                      cy="64"
+                      r={donutRadius}
+                      fill="transparent"
+                      stroke={segment.color}
+                      strokeWidth={hoveredDonutId === segment.id ? "17" : "15"}
+                      strokeDasharray={`${Math.max(2, dashLength - 2.5)} ${donutCircumference}`}
+                      strokeDashoffset={-offset}
+                      strokeLinecap="round"
+                      onMouseEnter={() => setHoveredDonutId(segment.id)}
+                      onMouseLeave={() => setHoveredDonutId(null)}
+                      className="cursor-pointer transition-all duration-200"
+                      style={{ opacity: isDimmed ? 0.35 : 1 }}
+                    />
+                  );
+                })}
+              </svg>
+              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-3">
+                <span className="text-[clamp(10px,2.2cqi,12px)] font-medium text-white/60 truncate max-w-full">
+                  {activeDonut ? activeDonut.name : snapshot.donut.centerLabel}
+                </span>
+                <span className="mt-0.5 text-[clamp(22px,5cqi,28px)] font-bold text-white tabular-nums leading-none">
+                  {activeDonut
+                    ? `${activeDonut.percentage}%`
+                    : snapshot.donut.totalFormatted}
+                </span>
+                {activeDonut && (
+                  <span className="mt-1 text-[10.5px] font-semibold text-[#2ae9c9] tabular-nums">
+                    {activeDonut.count.toLocaleString("en-US")}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className="flex flex-col justify-center gap-2.5 w-full min-w-0">
+              {snapshot.donut.segments.map((seg) => (
+                <div
+                  key={seg.id}
+                  onMouseEnter={() => setHoveredDonutId(seg.id)}
+                  onMouseLeave={() => setHoveredDonutId(null)}
+                  className={`rounded-xl px-3 py-2 border transition-all cursor-default ${
+                    hoveredDonutId === seg.id
+                      ? "bg-white/[0.09] border-white/20"
+                      : "bg-white/[0.035] border-white/[0.05] hover:bg-white/[0.06]"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span
+                        className="h-3 w-1.5 rounded-full shrink-0"
+                        style={{ backgroundColor: seg.color }}
+                      />
+                      <span className="text-[clamp(12px,2.4cqi,13.5px)] font-medium text-white/85 truncate">
+                        {seg.name}
+                      </span>
+                    </div>
+                    <div className="flex items-baseline gap-2 shrink-0 tabular-nums">
+                      <span className="text-[11px] text-white/50 hidden @[460px]:inline">
+                        {seg.count.toLocaleString("en-US")}
+                      </span>
+                      <span className="text-[clamp(13px,2.7cqi,14.5px)] font-bold text-white">
+                        {seg.percentage}%
+                      </span>
+                    </div>
+                  </div>
+                  <div className="mt-1.5 h-1.5 w-full rounded-full bg-white/[0.08] overflow-hidden">
+                    <div
+                      className="h-full rounded-full transition-all duration-300"
+                      style={{
+                        width: `${Math.max(4, seg.percentage)}%`,
+                        backgroundColor: seg.color,
+                      }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+  ) : null;
+
   return (
     <MetricDefinitionsContext.Provider value={snapshot?.definitions ?? {}}>
     <div
@@ -348,6 +464,7 @@ export function SocialPlatformView({
               )}
             </div>
           </div>
+          {split && donut}
         </div>
 
         {/* Column 2: Mint Hero Card + 2 Stacked Dark KPI Bars + Fluid Donut */}
@@ -450,119 +567,8 @@ export function SocialPlatformView({
             )}
           </div>
 
-          {/* Container-Responsive Donut */}
-          <div className="@container rounded-[22px] border border-[#294f5d]/35 bg-[#09232d] p-5 sm:p-6 flex flex-col justify-between shadow-[var(--exec-dark-card-shadow)]">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h3 className="inline-flex items-center gap-1.5 text-[16px] sm:text-[17px] font-semibold text-white leading-tight">
-                  {snapshot.donut.title}
-                  <InfoHint metric="platform.mix" label={`About ${snapshot.donut.title}`} />
-                </h3>
-                <p className="text-[12px] text-white/55 mt-0.5">
-                  {snapshot.donut.subtitle}
-                </p>
-              </div>
-              <span className="rounded-full border border-white/15 bg-white/[0.06] px-3 py-1 text-[11px] font-semibold text-white/80 shrink-0 uppercase">
-                {dateRange}
-              </span>
-            </div>
-
-            <div className="mt-5 grid grid-cols-1 @[400px]:grid-cols-[minmax(160px,42%)_1fr] items-center gap-5 @[480px]:gap-7">
-              <div className="relative mx-auto w-[clamp(160px,38cqi,220px)] aspect-square shrink-0">
-                <svg viewBox="0 0 128 128" className="h-full w-full -rotate-90">
-                  <circle
-                    cx="64"
-                    cy="64"
-                    r={donutRadius}
-                    fill="transparent"
-                    stroke="rgba(255,255,255,0.08)"
-                    strokeWidth="15"
-                  />
-                  {donutSegments.map(({ segment, dashLength, offset }) => {
-                    const isDimmed =
-                      hoveredDonutId !== null && hoveredDonutId !== segment.id;
-                    return (
-                      <circle
-                        key={segment.id}
-                        cx="64"
-                        cy="64"
-                        r={donutRadius}
-                        fill="transparent"
-                        stroke={segment.color}
-                        strokeWidth={hoveredDonutId === segment.id ? "17" : "15"}
-                        strokeDasharray={`${Math.max(2, dashLength - 2.5)} ${donutCircumference}`}
-                        strokeDashoffset={-offset}
-                        strokeLinecap="round"
-                        onMouseEnter={() => setHoveredDonutId(segment.id)}
-                        onMouseLeave={() => setHoveredDonutId(null)}
-                        className="cursor-pointer transition-all duration-200"
-                        style={{ opacity: isDimmed ? 0.35 : 1 }}
-                      />
-                    );
-                  })}
-                </svg>
-                <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-3">
-                  <span className="text-[clamp(10px,2.2cqi,12px)] font-medium text-white/60 truncate max-w-full">
-                    {activeDonut ? activeDonut.name : snapshot.donut.centerLabel}
-                  </span>
-                  <span className="mt-0.5 text-[clamp(22px,5cqi,28px)] font-bold text-white tabular-nums leading-none">
-                    {activeDonut
-                      ? `${activeDonut.percentage}%`
-                      : snapshot.donut.totalFormatted}
-                  </span>
-                  {activeDonut && (
-                    <span className="mt-1 text-[10.5px] font-semibold text-[#2ae9c9] tabular-nums">
-                      {activeDonut.count.toLocaleString("en-US")}
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              <div className="flex flex-col justify-center gap-2.5 w-full min-w-0">
-                {snapshot.donut.segments.map((seg) => (
-                  <div
-                    key={seg.id}
-                    onMouseEnter={() => setHoveredDonutId(seg.id)}
-                    onMouseLeave={() => setHoveredDonutId(null)}
-                    className={`rounded-xl px-3 py-2 border transition-all cursor-default ${
-                      hoveredDonutId === seg.id
-                        ? "bg-white/[0.09] border-white/20"
-                        : "bg-white/[0.035] border-white/[0.05] hover:bg-white/[0.06]"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span
-                          className="h-3 w-1.5 rounded-full shrink-0"
-                          style={{ backgroundColor: seg.color }}
-                        />
-                        <span className="text-[clamp(12px,2.4cqi,13.5px)] font-medium text-white/85 truncate">
-                          {seg.name}
-                        </span>
-                      </div>
-                      <div className="flex items-baseline gap-2 shrink-0 tabular-nums">
-                        <span className="text-[11px] text-white/50 hidden @[460px]:inline">
-                          {seg.count.toLocaleString("en-US")}
-                        </span>
-                        <span className="text-[clamp(13px,2.7cqi,14.5px)] font-bold text-white">
-                          {seg.percentage}%
-                        </span>
-                      </div>
-                    </div>
-                    <div className="mt-1.5 h-1.5 w-full rounded-full bg-white/[0.08] overflow-hidden">
-                      <div
-                        className="h-full rounded-full transition-all duration-300"
-                        style={{
-                          width: `${Math.max(4, seg.percentage)}%`,
-                          backgroundColor: seg.color,
-                        }}
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
+          {/* Donut: in column 1 when the account card is shown, to keep the columns even. */}
+          {!split && donut}
         </div>
 
         {/* Column 3: Crisp White Rail (Pastel Funnel + Top Posts) */}
