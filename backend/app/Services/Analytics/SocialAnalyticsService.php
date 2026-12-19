@@ -128,8 +128,6 @@ class SocialAnalyticsService
                 'syncedLabel' => D::syncedLabel($lastSync),
                 'connectedAccounts' => SocialAccountStats::accountsMeta($accounts),
                 'layout' => SocialAccountSection::split() ? 'split' : 'classic',
-                // Every platform's account state (connected, not_connected, no_activity, reconnect).
-                'platformStatuses' => $this->section->statuses($period),
             ],
             'definitions' => AnalyticsMetricDefinitions::social($connected, $formats !== []),
         ];

@@ -8,11 +8,13 @@ use App\Models\Social\SocialAccount;
 use App\Models\Social\SocialPost;
 use App\Models\User;
 use App\Notifications\SocialAccountAlertNotification;
+use App\Services\Analytics\SocialAccountSection;
 use App\Services\SocialAccounts\Providers\SocialProvider;
 use App\Services\SocialAccounts\SocialAccountAlerts;
 use App\Services\SocialAccounts\SocialAccountService;
 use App\Services\SocialAccounts\SocialOAuth;
 use App\Support\OrgContext;
+use App\Support\Reporting\ReportingPeriod;
 use App\Support\Roles;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Request as HttpRequest;
@@ -602,20 +604,20 @@ class SocialAccountsTest extends CustomersTestCase
         $this->assertStringContainsString('Reconnect it in Settings', $acct['note']);
     }
 
-    public function test_the_social_overview_lists_every_platforms_account_state(): void
+    public function test_every_platforms_account_state_is_worked_out_for_the_executive_card(): void
     {
         $this->account('linkedin', ['last_synced_at' => now()]);
         $this->metric(SocialAccount::firstOrFail(), '2026-12-14', 'views', 400);
-        $quiet = $this->account('facebook', ['last_synced_at' => now()]);
+        $this->account('facebook', ['last_synced_at' => now()]);
         $this->account('youtube', ['status' => 'reconnect', 'last_synced_at' => now()]);
         $this->as($this->admin);
 
         $d = $this->getJson('/api/v1/analytics/social?range=7d&fresh=1')->assertOk()->json('data');
-
         $this->assertSame('split', $d['meta']['layout']);
-        $states = collect($d['meta']['platformStatuses'])->pluck('state', 'platform')->all();
+        $this->assertArrayNotHasKey('platformStatuses', $d['meta'], 'the overview no longer lists account states');
+
+        $states = collect(app(SocialAccountSection::class)->statuses(ReportingPeriod::fromKey('7d')))->pluck('state', 'platform')->all();
         $this->assertSame(['linkedin' => 'connected', 'x' => 'not_connected', 'instagram' => 'not_connected', 'youtube' => 'reconnect', 'tiktok' => 'not_connected', 'facebook' => 'no_activity'], $states);
-        $this->assertSame('meta', collect($d['meta']['platformStatuses'])->firstWhere('platform', 'instagram')['provider']);
     }
 
     // ---- Post → visit → lead attribution (all platforms) --------------------------

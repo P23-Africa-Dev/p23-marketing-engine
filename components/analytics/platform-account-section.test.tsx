@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { PlatformAccountSection as Section, PlatformAccountCard, SocialPlatformSlug } from "@/lib/api/contracts/social-platform-analytics";
-import { PlatformAccountSection, PlatformStatusStrip } from "./platform-account-section";
+import { PlatformAccountSection } from "./platform-account-section";
 
 const connect = vi.fn();
 let canManageSocial = true;
@@ -157,26 +157,5 @@ describe.each(Object.keys(PLATFORMS) as SocialPlatformSlug[])("PlatformAccountSe
     render(<PlatformAccountSection section={section(platform, "reconnect")} />);
     expect(screen.getByTestId("account-state-badge").textContent).toBe("Reconnect needed");
     expect(within(screen.getByTestId("account-note")).getByRole("link", { name: "Reconnect in Settings" })).toBeTruthy();
-  });
-});
-
-describe("PlatformStatusStrip", () => {
-  it("shows every platform's state and opens its page", () => {
-    const onOpen = vi.fn();
-    render(
-      <PlatformStatusStrip
-        statuses={[
-          { platform: "linkedin", platformName: "LinkedIn", state: "connected", provider: "linkedin", accounts: ["P23 Africa"] },
-          { platform: "facebook", platformName: "Facebook", state: "no_activity", provider: "meta", accounts: ["Deen's Time"] },
-          { platform: "youtube", platformName: "YouTube", state: "reconnect", provider: "google", accounts: [] },
-          { platform: "tiktok", platformName: "TikTok", state: "not_connected", provider: "tiktok", accounts: [] },
-        ]}
-        onOpen={onOpen}
-      />,
-    );
-    expect(screen.getByTestId("platform-status-facebook").textContent).toContain("no activity");
-    expect(screen.getByTestId("platform-status-tiktok").textContent).toContain("Not connected");
-    fireEvent.click(screen.getByTestId("platform-status-youtube"));
-    expect(onOpen).toHaveBeenCalledWith("youtube");
   });
 });

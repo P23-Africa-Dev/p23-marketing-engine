@@ -86,8 +86,8 @@ export function TrackedLinkBuilder({
       </p>
       <p className="mt-0.5 text-[11.5px] text-white/55">
         {perPost
-          ? `Put this link in ${where(platformName)}. Visits and leads from it are credited to that post here.`
-          : `${platformName} posts can't carry links, so use this in your bio or stories. Its visits and leads are credited to the account.`}
+          ? `Fill in the campaign, copy the link, and use it in ${where(platformName)} instead of a plain p23africa.com link. Everyone who clicks it is counted, and their visits and leads are credited to that post here.`
+          : `${platformName} posts can't carry links, so use this in your bio or stories instead of a plain p23africa.com link. Its visits and leads are credited to the account.`}
       </p>
       <div className={`mt-3 grid gap-2 ${perPost ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
         <label className="flex flex-col gap-1 text-[11px] text-white/60">
@@ -104,7 +104,7 @@ export function TrackedLinkBuilder({
           <input
             value={campaign}
             onChange={(e) => setCampaign(e.target.value)}
-            placeholder="Kenya playbook"
+            placeholder="e.g. Kenya playbook"
             className="rounded-lg border border-white/15 bg-[#04141a] px-2.5 py-1.5 text-[12px] text-white"
             data-testid="link-campaign"
           />
@@ -115,7 +115,7 @@ export function TrackedLinkBuilder({
             <input
               value={postRef}
               onChange={(e) => setPostRef(e.target.value)}
-              placeholder="launch post"
+              placeholder="e.g. launch post (optional)"
               className="rounded-lg border border-white/15 bg-[#04141a] px-2.5 py-1.5 text-[12px] text-white"
               data-testid="link-post"
             />
@@ -123,8 +123,11 @@ export function TrackedLinkBuilder({
         )}
       </div>
       <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
-        <code className="min-w-0 flex-1 truncate rounded-lg bg-[#04141a] px-2.5 py-1.5 text-[11.5px] text-[#2ae9c9]" data-testid="link-output">
-          {"url" in result ? result.url : "—"}
+        <code
+          className={`min-w-0 flex-1 truncate rounded-lg bg-[#04141a] px-2.5 py-1.5 text-[11.5px] ${"url" in result ? "text-[#2ae9c9]" : "font-sans text-white/45"}`}
+          data-testid="link-output"
+        >
+          {"url" in result ? result.url : `${error}: your tracked link appears here.`}
         </code>
         <button
           type="button"

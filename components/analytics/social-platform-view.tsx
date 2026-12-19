@@ -32,7 +32,7 @@ import { SearchableSelect } from "@/components/ui/searchable-select";
 import { MetricDefinitionsContext } from "@/lib/dashboard/metric-definitions";
 import { ChartSkeleton } from "./analytics-skeleton";
 import { AnalyticsStatus, DeltaPill } from "./analytics-bits";
-import { PlatformAccountSection, WebsiteSectionHeader } from "./platform-account-section";
+import { PlatformAccountSection } from "./platform-account-section";
 
 const FUNNEL_THEMES = [
   {
@@ -214,8 +214,6 @@ export function SocialPlatformView({
         />
       ) : (
         <>
-
-      {split && <WebsiteSectionHeader platformName={snapshot.platformName} syncedLabel={snapshot.meta.syncedLabel} />}
 
       {/* Primary 3-Column Bento Grid */}
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(300px,0.84fr)_minmax(0,1.22fr)_minmax(345px,0.98fr)] gap-5 items-start">

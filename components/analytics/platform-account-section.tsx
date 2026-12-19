@@ -3,8 +3,7 @@
 import Link from "next/link";
 import { AlertTriangle, Globe, Info, Loader2, Lock, Plug, UserRound } from "lucide-react";
 import type { PlatformAccountSection as Section } from "@/lib/api/contracts/social-platform-analytics";
-import type { PlatformAccountStatus, SocialAccountState } from "@/lib/api/contracts/channel-analytics";
-import type { SocialPlatformSlug } from "@/lib/api/contracts/social-platform-analytics";
+import type { SocialAccountState } from "@/lib/api/contracts/channel-analytics";
 import { InfoHint } from "@/components/dashboard/executive/widgets/info-hint";
 import { useConnectSocialProvider, type SocialProviderKey } from "@/hooks/use-social-accounts";
 import { useCurrentUser } from "@/hooks/use-current-user";
@@ -23,24 +22,21 @@ function shortDate(iso: string | null | undefined): string | null {
   return iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : null;
 }
 
-/** Heading of the always-on part of a split platform page. */
-export function WebsiteSectionHeader({ platformName, syncedLabel }: { platformName: string; syncedLabel: string }) {
+/** Label for the always-on website figures; sits in the action bar so it never pushes the heading off the dark band. */
+export function WebsiteSectionHeader() {
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1" data-testid="platform-website-section">
-      <span className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-white">
+    <div className="inline-flex flex-wrap items-center gap-2" data-testid="platform-website-section">
+      <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-white">
         <Globe className="h-4 w-4 text-[#2ae9c9]" aria-hidden />
         Measured on p23africa.com
         <InfoHint metric="platform.website" label="About the website figures" />
       </span>
       <span className="rounded-full bg-[#2ae9c9]/15 px-2.5 py-0.5 text-[11px] font-bold text-[#2ae9c9]">Always on</span>
-      <span className="text-[12px] text-white/55">
-        What {platformName} sent to the website, measured by P23&apos;s own tracking · {syncedLabel.toLowerCase()}
-      </span>
     </div>
   );
 }
 
-/** "From your {platform} account": the same component for all six platforms. */
+/** The account section of a split platform page: same component for all six platforms. */
 export function PlatformAccountSection({ section }: { section: Section }) {
   const { user } = useCurrentUser();
   const connect = useConnectSocialProvider();
@@ -213,46 +209,5 @@ export function PlatformAccountSection({ section }: { section: Section }) {
         />
       )}
     </section>
-  );
-}
-
-/** Overview Social tab: each platform's account state, one click from its page. */
-export function PlatformStatusStrip({
-  statuses,
-  onOpen,
-}: {
-  statuses: PlatformAccountStatus[];
-  onOpen: (platform: SocialPlatformSlug) => void;
-}) {
-  return (
-    <div
-      className="rounded-[18px] border border-[#294f5d]/40 bg-[#09232d] px-4 py-3 text-white shadow-[var(--exec-dark-card-shadow)]"
-      data-testid="platform-status-strip"
-    >
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold">
-          <UserRound className="h-4 w-4 text-[#b8f78e]" aria-hidden />
-          From your accounts
-          <InfoHint metric="platform.account" label="About account figures" />
-        </span>
-        {statuses.map((s) => {
-          const badge = BADGE[s.state];
-          return (
-            <button
-              key={s.platform}
-              type="button"
-              data-testid={`platform-status-${s.platform}`}
-              data-state={s.state}
-              onClick={() => onOpen(s.platform as SocialPlatformSlug)}
-              title={s.accounts.length ? s.accounts.join(", ") : undefined}
-              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 text-[11.5px] font-semibold hover:opacity-85 ${badge.className}`}
-            >
-              {s.platformName}
-              <span className="font-medium opacity-80">· {badge.label.replace("Connected · ", "")}</span>
-            </button>
-          );
-        })}
-      </div>
-    </div>
   );
 }
