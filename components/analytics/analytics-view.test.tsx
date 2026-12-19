@@ -3,7 +3,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import React from "react";
 import type { AnalyticsChannel, AnalyticsDateRange, ChannelAnalyticsSnapshot } from "@/lib/api/contracts/channel-analytics";
 import type { SocialPlatformAnalyticsSnapshot, SocialPlatformSlug } from "@/lib/api/contracts/social-platform-analytics";
-import { AnalyticsView } from "./analytics-view";
+import { AnalyticsView, platformTabForId } from "./analytics-view";
 
 const mockPush = vi.fn();
 vi.mock("next/navigation", () => ({
@@ -141,6 +141,7 @@ function social(range: AnalyticsDateRange): ChannelAnalyticsSnapshot {
       rows: [
         { id: "sr-instagram-ig", name: "ig", group: "Instagram", tag: "Tagged link", volume: 938, metricA: "201", metricB: "—", clicks: 80, ratePct: 0.4, leads: 4, revenueGbp: 900, revenueFormatted: "£900" },
         { id: "sr-linkedin-dec", name: "dec-launch", group: "LinkedIn", tag: "Tagged link", volume: 28, metricA: "9", metricB: "41s", clicks: 6, ratePct: 3.57, leads: 1, revenueGbp: 1200, revenueFormatted: "£1,200" },
+        { id: "sr-threads-untagged", name: "Untagged links & profile", group: "Threads", tag: "Referral", volume: 2, metricA: "0", metricB: "—", clicks: 0, ratePct: 0, leads: 0, revenueGbp: 0, revenueFormatted: "£0" },
       ],
     },
     definitions: {
@@ -416,6 +417,38 @@ describe("AnalyticsView (measured website & social data)", () => {
     render(<AnalyticsView />);
     expect(await screen.findByTestId("platform-analytics-linkedin")).toBeDefined();
     expect(window.location.search).toBe("?channel=social&tab=linkedin&range=30d");
+  });
+
+  it("opens a social row's own platform tab instead of Social Listening", async () => {
+    render(<AnalyticsView />);
+    fireEvent.click(screen.getByTestId("toggle-social-channel"));
+
+    fireEvent.click(screen.getByTestId("report-row-sr-linkedin-dec"));
+
+    expect(await screen.findByTestId("platform-analytics-linkedin")).toBeDefined();
+    expect(screen.getByTestId("analytics-subnav-linkedin").getAttribute("aria-selected")).toBe("true");
+    await waitFor(() => expect(window.location.search).toBe("?channel=social&tab=linkedin&range=1y"));
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it("leaves rows for platforms without their own tab unclickable", () => {
+    render(<AnalyticsView />);
+    fireEvent.click(screen.getByTestId("toggle-social-channel"));
+
+    const row = screen.getByTestId("report-row-sr-threads-untagged");
+    expect(row.getAttribute("role")).toBeNull();
+    fireEvent.click(row);
+
+    expect(screen.getByTestId("analytics-subnav-overview").getAttribute("aria-selected")).toBe("true");
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it("maps row and bar ids to platform tabs", () => {
+    expect(platformTabForId("sr-instagram-ig")).toBe("instagram");
+    expect(platformTabForId("sr-x-untagged")).toBe("x");
+    expect(platformTabForId("pl-facebook")).toBe("facebook");
+    expect(platformTabForId("sr-threads-untagged")).toBeNull();
+    expect(platformTabForId("land-NOEL_Page")).toBeNull();
   });
 
   it("ignores an unknown tab or range in the address", async () => {

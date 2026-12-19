@@ -67,6 +67,17 @@ const SUBNAV_SECTIONS: Array<{ key: AnalyticsSection; label: string }> = [
   { key: "facebook", label: "Facebook" },
 ];
 
+/**
+ * The platform tab a social table row ("sr-<platform>-<tag>") or bar
+ * ("pl-<platform>") belongs to; null for platforms without their own tab
+ * (Threads, WhatsApp, Pinterest, Reddit, other).
+ */
+export function platformTabForId(id: string): SocialPlatformSlug | null {
+  const key = /^(?:sr|pl)-([a-z0-9]+)/.exec(id)?.[1];
+  const section = SUBNAV_SECTIONS.find((s) => s.key !== "overview" && s.key === key);
+  return section ? (section.key as SocialPlatformSlug) : null;
+}
+
 const REPORT_TABLE_PAGE_SIZES = [10, 25, 50] as const;
 
 const FUNNEL_THEMES = [
@@ -268,6 +279,23 @@ export function AnalyticsView() {
   // Hint keys per card: the same card describes a different figure on each tab.
   const hint = (website: MetricKey, social: MetricKey): MetricKey =>
     channel === "website" ? website : social;
+
+  /**
+   * Where a row or bar leads: on the Social channel, that platform's own tab;
+   * on the Website channel, the website leads in the CRM (as before).
+   * Returns null when there is nowhere specific to go.
+   */
+  function drillDownFor(id: string): (() => void) | null {
+    if (channel === "social") {
+      const tab = platformTabForId(id);
+      if (!tab) return null;
+      return () => {
+        setActiveSection(tab);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      };
+    }
+    return snapshot ? () => router.push(snapshot.hero.secondaryCtaHref) : null;
+  }
 
   // Reset group filter, active social sub-section & donut hover cleanly when switching channels
   function handleSwitchChannel(next: AnalyticsChannel) {
@@ -672,13 +700,19 @@ export function AnalyticsView() {
                             : "secondaryRate"
                         }
                         radius={[10, 10, 4, 4]}
-                        onClick={() =>
-                          router.push(snapshot.hero.secondaryCtaHref)
-                        }
-                        className="cursor-pointer"
+                        onClick={(bar) => {
+                          // Use the bar's own datum: Recharts' index skips bars it did not draw (zero values).
+                          const datum = bar as { id?: string; payload?: { id?: string } };
+                          const id = datum.payload?.id ?? datum.id;
+                          if (id) drillDownFor(id)?.();
+                        }}
                       >
                         {snapshot.barChart.items.map((entry) => (
-                          <Cell key={entry.id} fill={entry.color} />
+                          <Cell
+                            key={entry.id}
+                            fill={entry.color}
+                            className={drillDownFor(entry.id) ? "cursor-pointer" : undefined}
+                          />
                         ))}
                       </Bar>
                     </BarChart>
@@ -1151,11 +1185,18 @@ export function AnalyticsView() {
                     </td>
                   </tr>
                 )}
-                {paginatedRows.map((row) => (
+                {paginatedRows.map((row) => {
+                  const open = drillDownFor(row.id);
+                  return (
                   <tr
                     key={row.id}
-                    onClick={() => router.push(snapshot.hero.secondaryCtaHref)}
-                    className="hover:bg-[#f4f7f8] cursor-pointer transition-colors"
+                    data-testid={`report-row-${row.id}`}
+                    onClick={open ?? undefined}
+                    onKeyDown={open ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } } : undefined}
+                    tabIndex={open ? 0 : undefined}
+                    role={open ? "link" : undefined}
+                    aria-label={open && channel === "social" ? `Open ${row.group} analytics` : undefined}
+                    className={`transition-colors ${open ? "hover:bg-[#f4f7f8] cursor-pointer focus-visible:outline-2 focus-visible:outline-[#0d9488]" : ""}`}
                   >
                     <td className="py-3.5 px-3 font-bold text-[#09232d]">
                       {row.name}
@@ -1190,7 +1231,8 @@ export function AnalyticsView() {
                       {row.revenueFormatted}
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>
