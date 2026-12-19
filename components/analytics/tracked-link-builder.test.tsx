@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { buildTrackedLink, slugify, TrackedLinkBuilder } from "./tracked-link-builder";
+import { buildTrackedLink, slugify, TrackedLinkBuilder, where } from "./tracked-link-builder";
 
 describe("buildTrackedLink", () => {
   it("tags a link for each platform, per post", () => {
@@ -21,6 +21,15 @@ describe("buildTrackedLink", () => {
     expect(buildTrackedLink({ page: "p23africa.com", utmSource: "x", campaign: "a" })).toEqual({ error: "Enter the full page address, starting with https://" });
     expect(buildTrackedLink({ page: "https://p23africa.com", utmSource: "x", campaign: "  ¿? " })).toEqual({ error: "Name the campaign first" });
     expect(slugify("Côte d’Ivoire Entry!")).toBe("cote-d-ivoire-entry");
+  });
+});
+
+describe("where", () => {
+  it("names where the link goes on each platform", () => {
+    expect(where("LinkedIn")).toBe("a LinkedIn post");
+    expect(where("X (Twitter)")).toBe("an X (Twitter) post");
+    expect(where("Facebook")).toBe("a Facebook post");
+    expect(where("YouTube")).toBe("a YouTube video's description");
   });
 });
 

@@ -39,6 +39,13 @@ export function buildTrackedLink(input: {
   return { url: url.toString() };
 }
 
+/** Where the link goes on each platform: "a LinkedIn post", "an X (Twitter) post", "a YouTube video's description". */
+export function where(platformName: string): string {
+  if (/^youtube/i.test(platformName)) return `a ${platformName} video's description`;
+  // "X" is said "ex", so it takes "an" like a vowel.
+  return `${/^[aeiox]/i.test(platformName) ? "an" : "a"} ${platformName} post`;
+}
+
 /** "Copy tracked link": every platform; a bio link where posts can't carry links. */
 export function TrackedLinkBuilder({
   platformName,
@@ -79,7 +86,7 @@ export function TrackedLinkBuilder({
       </p>
       <p className="mt-0.5 text-[11.5px] text-white/55">
         {perPost
-          ? `Put this link in a ${platformName} post. Visits and leads from it are credited to that post here.`
+          ? `Put this link in ${where(platformName)}. Visits and leads from it are credited to that post here.`
           : `${platformName} posts can't carry links, so use this in your bio or stories. Its visits and leads are credited to the account.`}
       </p>
       <div className={`mt-3 grid gap-2 ${perPost ? "md:grid-cols-3" : "md:grid-cols-2"}`}>

@@ -69,7 +69,8 @@ class SocialContentInsights
             return 0;
         }), array_column(self::BLOCKS, 2));
 
-        $best = fn (array $r) => collect($r)->filter(fn ($x) => $x['posts'] > 0 && $x['avg'] !== null)->sortByDesc('avg')->first();
+        // "Best" needs at least two posts in a group, so one lucky post doesn't decide it.
+        $best = fn (array $r) => collect($r)->filter(fn ($x) => $x['posts'] >= 2 && $x['avg'] !== null)->sortByDesc('avg')->first();
         $f = $best($out['byFormat']);
         $d = $best($out['byWeekday']);
         $t = $best($out['byTime']);
