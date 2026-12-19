@@ -192,7 +192,7 @@ class SocialAccountSection
             strtolower($viewsLabel) === 'views' ? 'Views' : $viewsLabel,
             'Engagement rate',
             'Your posts ranked by engagement',
-            'Which posts brought website visits, leads and pipeline (tracked links)',
+            'Which posts brought website visits, leads and their stated budget (tracked links)',
             "{$days} days of history on day one",
         ];
         if ($platform === 'youtube') {

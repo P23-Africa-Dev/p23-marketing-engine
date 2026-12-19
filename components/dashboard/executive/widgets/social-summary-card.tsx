@@ -18,7 +18,7 @@ export function SocialSummaryCard({ social }: { social: ExecutiveSocialCard }) {
     { key: "followers", label: "Followers", value: social.followers.formatted, sub: social.followers.gainFormatted ? `${social.followers.gainFormatted} in period` : "connected accounts" },
     { key: "views", label: "Views", value: social.views.formatted, sub: "as each platform reports" },
     { key: "engagement", label: "Engagement rate", value: social.engagementRate.formatted, sub: "engagements ÷ views" },
-    { key: "leads", label: "Leads from social", value: social.leads.formatted, sub: `${social.leads.pipelineFormatted} pipeline` },
+    { key: "leads", label: "Leads from social", value: social.leads.formatted, sub: `${social.leads.pipelineFormatted} stated budget` },
   ];
 
   return (

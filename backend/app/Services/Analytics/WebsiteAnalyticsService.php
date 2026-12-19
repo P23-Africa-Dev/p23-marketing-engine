@@ -74,7 +74,7 @@ class WebsiteAnalyticsService
                 'secondaryCtaHref' => '/crm/leads?source=website',
             ],
             'bar1' => [
-                'label' => 'Website-Attributed Pipeline',
+                'label' => 'Stated Budget from Website Leads',
                 'valueFormatted' => D::gbp($pipeline),
                 'subtext' => 'from '.D::num($leads->count()).' website '.($leads->count() === 1 ? 'lead' : 'leads').' ('.D::num($matched->count()).' matched to their visit)',
                 'deltaPct' => D::delta($period, $pipeline, $this->data->pipeline($prevLeads)),
@@ -107,6 +107,8 @@ class WebsiteAnalyticsService
                 'syncedLabel' => D::syncedLabel($lastSync),
                 'botViewsExcluded' => $this->data->botViews($period->start, $period->end, $t['views']),
                 'ctaTracking' => $hasEvents,
+                // Website leads whose form could not be matched to a visit: on no page row.
+                'unmatchedLeads' => $leads->count() - $matched->count(),
             ],
             'definitions' => AnalyticsMetricDefinitions::website($hasEvents),
         ];
@@ -142,6 +144,7 @@ class WebsiteAnalyticsService
 
             return [
                 'id' => 'pg-'.$r->entry_route,
+                'detail' => ['kind' => 'landing', 'key' => (string) $r->entry_route],
                 'label' => $this->data->pageTitle($r->entry_route),
                 'primaryValue' => $r->sessions,
                 'secondaryRate' => $rate,
@@ -318,7 +321,7 @@ class WebsiteAnalyticsService
     }
 
     /** @return array<string, int> CTA clicks per page */
-    private function ctaClicksByRoute(ReportingPeriod $period): array
+    public function ctaClicksByRoute(ReportingPeriod $period): array
     {
         return DB::table('legacy_tracked_events')->whereNull('deleted_at')->whereNotNull('route_name')
             ->where('legacy_created_at', '>=', $period->start->format('Y-m-d H:i:s'))
@@ -328,7 +331,7 @@ class WebsiteAnalyticsService
     }
 
     /** @return array<string, float> average measured seconds on each page (real visits only) */
-    private function avgTimeByRoute(ReportingPeriod $period): array
+    public function avgTimeByRoute(ReportingPeriod $period): array
     {
         return DB::table('legacy_page_visits')->whereNull('deleted_at')
             ->where('time_on_page', '>', 0)->where(fn ($q) => $q->whereNull('is_bot')->orWhere('is_bot', false))
@@ -347,7 +350,9 @@ class WebsiteAnalyticsService
 
             return [
                 'id' => 'wr-'.$r->entry_route,
+                'detail' => ['kind' => 'landing', 'key' => (string) $r->entry_route],
                 'name' => $this->data->pageTitle($r->entry_route),
+                'nameDetail' => 'First page of '.D::num($r->sessions).' '.($r->sessions === 1 ? 'session' : 'sessions'),
                 'group' => $this->data->engineLabel($this->data->engineOf($r->entry_route)),
                 'tag' => $this->data->sourceLabel($r->top_source),
                 'volume' => $r->sessions,
@@ -368,7 +373,7 @@ class WebsiteAnalyticsService
             'filterLabel' => 'Filter website reports by engine',
             'filterAllLabel' => 'All Engines',
             'filterOptions' => array_values(array_merge(['All Engines'], $engines, [(string) config('analytics.general_engine_label', 'General')])),
-            'columns' => ['LANDING PAGE', 'ENGINE', 'TOP SOURCE', 'SESSIONS', 'AVG. TIME', 'BOUNCE', 'CTA CLICKS', 'CVR', 'PIPELINE'],
+            'columns' => ['LANDING PAGE', 'ENGINE', 'TOP SOURCE', 'SESSIONS', 'AVG. TIME', 'BOUNCE', 'CTA CLICKS', 'LEADS', 'CVR', 'STATED BUDGET'],
             'rows' => $rows->all(),
         ];
     }

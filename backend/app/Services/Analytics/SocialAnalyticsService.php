@@ -85,7 +85,7 @@ class SocialAnalyticsService
                 'secondaryCtaHref' => '/social-listening',
             ],
             'bar1' => [
-                'label' => 'Social-Attributed Pipeline',
+                'label' => 'Stated Budget from Social Leads',
                 'valueFormatted' => D::gbp($pipeline),
                 'subtext' => 'from '.D::num($leads->count()).' '.($leads->count() === 1 ? 'lead' : 'leads').' · '
                     .D::num($visitLeads->count()).' via a visit, '
@@ -128,6 +128,9 @@ class SocialAnalyticsService
                 'syncedLabel' => D::syncedLabel($lastSync),
                 'connectedAccounts' => SocialAccountStats::accountsMeta($accounts),
                 'layout' => SocialAccountSection::split() ? 'split' : 'classic',
+                // Website leads whose form could not be matched to a visit: on no social row.
+                'unmatchedLeads' => $this->data->between($this->data->leads($user), $period->start, $period->end)
+                    ->filter(fn ($l) => $this->data->isWebsiteLead($l) && ($l->visit['matched_by'] ?? 'none') === 'none')->count(),
             ],
             'definitions' => AnalyticsMetricDefinitions::social($connected, $formats !== []),
         ];
@@ -318,7 +321,11 @@ class SocialAnalyticsService
 
             return [
                 'id' => 'sr-'.$r->platform.'-'.($r->tag ?? 'untagged'),
-                'name' => $r->tag ?? 'Untagged links & profile',
+                'detail' => ['kind' => 'campaign', 'key' => $r->platform.':'.($r->tag ?? AnalyticsDetailsService::UNTAGGED)],
+                'name' => $r->tag ?? 'Profile & untagged links',
+                'nameDetail' => $r->tag !== null
+                    ? 'Link tagged "'.$r->tag.'"'.($r->medium ? ' · medium '.$r->medium : '')
+                    : 'Bio/profile link or shared posts, no tag',
                 'group' => TrafficSourceClassifier::platformLabel($r->platform),
                 'tag' => $r->tag !== null ? 'Tagged link' : 'Referral',
                 'volume' => $r->sessions,
@@ -339,7 +346,7 @@ class SocialAnalyticsService
             'filterLabel' => 'Filter social reports by platform',
             'filterAllLabel' => 'All Platforms',
             'filterOptions' => array_values(array_merge(['All Platforms'], $platforms, ['Threads', 'WhatsApp', 'Pinterest', 'Reddit'])),
-            'columns' => ['CAMPAIGN / LINK', 'PLATFORM', 'TYPE', 'VISITS', 'ENGAGED', 'AVG. TIME', 'HIGH-INTENT', 'CVR', 'PIPELINE'],
+            'columns' => ['CAMPAIGN / LINK', 'PLATFORM', 'TYPE', 'VISITS', 'ENGAGED', 'AVG. TIME', 'HIGH-INTENT', 'LEADS', 'CVR', 'STATED BUDGET'],
             'rows' => $rows->all(),
         ];
     }

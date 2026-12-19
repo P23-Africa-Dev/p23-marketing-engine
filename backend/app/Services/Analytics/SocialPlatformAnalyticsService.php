@@ -84,7 +84,7 @@ class SocialPlatformAnalyticsService
                     .($connected && $acc['linkClicks'] !== null ? ' · '.D::num($acc['linkClicks']).' link clicks reported by '.$label : ''),
             ],
             'bar1' => [
-                'label' => "Leads from {$label}",
+                'label' => "Stated Budget from {$label} Leads",
                 'valueFormatted' => D::gbp($pipeline),
                 'subtext' => D::num($leads->count()).' '.($leads->count() === 1 ? 'lead' : 'leads').' · '.D::num($visitLeads->count()).' via a visit, '
                     .D::num($leads->count() - $visitLeads->count()).' self-reported or Social Listening',
@@ -230,7 +230,7 @@ class SocialPlatformAnalyticsService
         return [
             'label' => 'Visits from tagged links',
             'valueFormatted' => D::num($t['visits']),
-            'subValue' => D::num($t['leads']).' '.($t['leads'] === 1 ? 'lead' : 'leads').($t['pipeline'] > 0 ? ' · '.D::gbp($t['pipeline']) : '')
+            'subValue' => D::num($t['leads']).' '.($t['leads'] === 1 ? 'lead' : 'leads').($t['pipeline'] > 0 ? ' · '.D::gbp($t['pipeline']).' stated budget' : '')
                 ." · {$label} posts can't carry links, so tagged bio and story links are credited to the account",
         ];
     }
@@ -242,6 +242,7 @@ class SocialPlatformAnalyticsService
         $tagged = $this->social->campaigns($sessions)->filter(fn ($r) => $r->tag !== null)->map(function ($r) use ($visitLeads, $platform) {
             $r->title = $r->tag;
             $r->type = 'Tagged link';
+            $r->detail = ['kind' => 'campaign', 'key' => $platform.':'.$r->tag];
             $r->leads = $this->social->campaignLeads($visitLeads, $platform, $r->tag);
 
             return $r;
@@ -249,12 +250,13 @@ class SocialPlatformAnalyticsService
         $untagged = (clone $sessions)->whereRaw("COALESCE(NULLIF(utm_campaign, ''), NULLIF(utm_source, '')) IS NULL")
             ->selectRaw('entry_route, COUNT(*) AS sessions, SUM(CASE WHEN engaged = 1 THEN 1 ELSE 0 END) AS engaged,
                 SUM(CASE WHEN high_intent = 1 THEN 1 ELSE 0 END) AS high_intent, SUM(measured_seconds) AS seconds, SUM(measured_views) AS measured')
-            ->groupBy('entry_route')->get()->map(function ($r) use ($visitLeads) {
+            ->groupBy('entry_route')->get()->map(function ($r) use ($visitLeads, $platform) {
                 foreach (['sessions', 'engaged', 'high_intent', 'seconds', 'measured'] as $f) {
                     $r->{$f} = (int) $r->{$f};
                 }
                 $r->title = $this->data->pageTitle($r->entry_route);
                 $r->type = 'Untagged · landing page';
+                $r->detail = ['kind' => 'platform_landing', 'key' => $platform.':'.$r->entry_route];
                 $r->leads = $visitLeads->filter(fn ($l) => ! (($l->visit['utm_campaign'] ?? null) ?: ($l->visit['utm_source'] ?? null))
                     && ($l->visit['landing_route'] ?? null) === $r->entry_route);
 
@@ -265,7 +267,8 @@ class SocialPlatformAnalyticsService
             $pipeline = $this->data->pipeline($r->leads);
 
             return [
-                'id' => 'pt-'.$i,
+                'id' => 'pt-'.$r->detail['kind'].'-'.$r->detail['key'],
+                'detail' => $r->detail,
                 'title' => (string) $r->title,
                 'type' => $r->type,
                 'col3' => D::num($r->sessions),
@@ -281,7 +284,7 @@ class SocialPlatformAnalyticsService
         return [
             'title' => 'Links & Landing Pages',
             'subtitle' => 'Every tagged link and untagged landing page: visits, engagement and the leads they brought',
-            'columns' => ['LINK / PAGE', 'TYPE', 'VISITS', 'ENGAGED', 'AVG. TIME', 'HIGH-INTENT', 'LEADS', 'CVR', 'PIPELINE'],
+            'columns' => ['LINK / PAGE', 'TYPE', 'VISITS', 'ENGAGED', 'AVG. TIME', 'HIGH-INTENT', 'LEADS', 'CVR', 'STATED BUDGET'],
             'rows' => $rows->all(),
         ];
     }

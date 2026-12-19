@@ -1,6 +1,12 @@
 "use client";
 
-import type { AnalyticsChannel, AnalyticsDateRange, ChannelAnalyticsSnapshot } from "@/lib/api/contracts/channel-analytics";
+import type {
+  AnalyticsChannel,
+  AnalyticsDateRange,
+  AnalyticsDetailRef,
+  AnalyticsDetails,
+  ChannelAnalyticsSnapshot,
+} from "@/lib/api/contracts/channel-analytics";
 import type { SocialPlatformAnalyticsSnapshot, SocialPlatformSlug } from "@/lib/api/contracts/social-platform-analytics";
 import { crmModuleAuthHeaders, crmModuleUrl } from "@/lib/api/crm-module-request";
 import { notifyModulesUnauthorized } from "@/lib/sales-engine/modules-transport";
@@ -59,6 +65,20 @@ export function useSocialPlatformAnalytics(platform: SocialPlatformSlug, range: 
     queryKey: ["analytics", "social", platform, range],
     queryFn: () => getAnalyticsJson<SocialPlatformAnalyticsSnapshot>(`${channelPath("social", platform)}?range=${range}`),
     placeholderData: keepPreviousData,
+    staleTime: 60_000,
+    retry,
+  });
+}
+
+/** One table row's details panel: its figures with formulas and the leads behind them. */
+export function useAnalyticsDetails(detail: AnalyticsDetailRef | null, range: AnalyticsDateRange) {
+  return useQuery<AnalyticsDetails, AnalyticsRequestError>({
+    queryKey: ["analytics", "details", detail?.kind, detail?.key, range],
+    queryFn: () =>
+      getAnalyticsJson<AnalyticsDetails>(
+        `/analytics/details?${new URLSearchParams({ kind: detail!.kind, key: detail!.key, range }).toString()}`,
+      ),
+    enabled: detail !== null,
     staleTime: 60_000,
     retry,
   });

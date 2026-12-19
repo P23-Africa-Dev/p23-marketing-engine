@@ -171,6 +171,8 @@ export type ListLeadsParams = {
     hot?: boolean;
     /** ISO date: leads that really arrived on/after this date. */
     acquired_from?: string;
+    /** Stage slug: leads in that open stage or a later one (CRM Analytics funnel bars). */
+    reached?: string;
     /** Server-side order: newest | oldest | name_asc | budget_desc | … (default: recently updated). */
     sort?: string;
 };
@@ -178,7 +180,7 @@ export type ListLeadsParams = {
 /** The filters shared by the board, the list and the stats. */
 export type CrmLeadFilterParams = Pick<
     ListLeadsParams,
-    "created_by_user_id" | "created_from" | "created_to" | "industry" | "pipeline_id" | "status" | "sort" | "company_id" | "search" | "source" | "assigned_to_user_id" | "priority" | "engine" | "hot" | "acquired_from"
+    "created_by_user_id" | "created_from" | "created_to" | "industry" | "pipeline_id" | "status" | "sort" | "company_id" | "search" | "source" | "assigned_to_user_id" | "priority" | "engine" | "hot" | "acquired_from" | "reached"
 >;
 
 export type CrmBoardStage = {
@@ -551,6 +553,7 @@ function filterQuery(params: CrmLeadFilterParams) {
         engine: params.engine,
         hot: params.hot ? 1 : undefined,
         acquired_from: params.acquired_from,
+        reached: params.reached,
     };
 }
 
