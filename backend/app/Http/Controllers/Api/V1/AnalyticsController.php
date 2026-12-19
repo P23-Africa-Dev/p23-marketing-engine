@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\Analytics\AnalyticsData;
+use App\Services\Analytics\AnalyticsDetailsService;
 use App\Services\Analytics\AnalyticsExport;
 use App\Services\Analytics\SocialAnalyticsService;
 use App\Services\Analytics\SocialPlatformAnalyticsService;
@@ -24,7 +25,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class AnalyticsController extends Controller
 {
     /** Response format version (bump when fields change; part of the cache key). */
-    private const SHAPE = 'a1';
+    private const SHAPE = 'a2';
 
     public function __construct(
         private readonly WebsiteAnalyticsService $website,
@@ -50,6 +51,30 @@ class AnalyticsController extends Controller
         }
 
         return $this->respond($request, 'platform:'.$platform, fn (User $u, string $r) => $this->platform->build($u, $platform, $r));
+    }
+
+    /**
+     * One table row's details: ?kind=campaign|platform_landing|landing&key=…&range=…
+     * (AnalyticsDetailsService). Not cached: it lists the leads behind the figures.
+     */
+    public function details(Request $request, AnalyticsDetailsService $details): JsonResponse
+    {
+        $range = strtolower((string) $request->query('range', '1y'));
+        if (! in_array($range, AnalyticsData::RANGES, true)) {
+            return $this->fail(['range' => ['Expected 7d, 30d, 90d, 1y or all']]);
+        }
+        $kind = (string) $request->query('kind', '');
+        $key = (string) $request->query('key', '');
+        if (! in_array($kind, AnalyticsDetailsService::KINDS, true) || $key === '' || mb_strlen($key) > 255) {
+            return $this->fail(['kind' => ['Expected '.implode(', ', AnalyticsDetailsService::KINDS).' with a key']]);
+        }
+
+        $data = $details->build($request->user(), $kind, $key, $range);
+        if ($data === null) {
+            return $this->fail(['key' => ['Unknown platform, tag or page']], 404, 'Not found');
+        }
+
+        return response()->json(['success' => true, 'message' => '', 'errors' => null, 'data' => $data]);
     }
 
     public function exportWebsite(Request $request): JsonResponse|StreamedResponse

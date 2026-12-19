@@ -12,6 +12,8 @@ export type AnalyticsDateRange = "7d" | "30d" | "90d" | "1y" | "all";
 
 export interface ChannelBarDatum {
   id: string;
+  /** Opens the details panel (Website landing pages). */
+  detail?: AnalyticsDetailRef;
   label: string;
   primaryValue: number;
   secondaryRate: number;
@@ -57,7 +59,11 @@ export interface TrackedAssetItem {
 
 export interface ChannelReportRow {
   id: string;
+  /** Which details panel the row opens (GET /analytics/details). */
+  detail?: AnalyticsDetailRef;
   name: string;
+  /** A short line under the name, e.g. the tag or why the row exists. */
+  nameDetail?: string;
   group: string;
   tag: string;
   volume: number;
@@ -84,6 +90,8 @@ export interface AnalyticsMeta {
   connectedAccounts?: ConnectedAccountMeta[];
   /** split: "Measured on p23africa.com" apart from "From your account"; classic: the previous layout. */
   layout?: "split" | "classic";
+  /** Website leads in the period that could not be matched to a visit (counted on no row). */
+  unmatchedLeads?: number;
 }
 
 /** not_connected · connected · no_activity (true zeros) · reconnect (sign-in expired). */
@@ -153,11 +161,60 @@ export interface ChannelAnalyticsSnapshot {
     filterLabel: string;
     filterAllLabel: string;
     filterOptions: string[];
-    columns: [string, string, string, string, string, string, string, string, string];
+    /** …, LEADS, CVR, STATED BUDGET (10 columns; older API versions sent 9, without LEADS). */
+    columns: string[];
     rows: ChannelReportRow[];
   };
   meta: AnalyticsMeta;
   definitions: Record<string, MetricDefinition>;
+}
+
+/** Identifies one table row's details: GET /api/v1/analytics/details?kind=…&key=…&range=… */
+export interface AnalyticsDetailRef {
+  kind: "campaign" | "platform_landing" | "landing";
+  key: string;
+}
+
+/** A figure with its formula filled in for this row. */
+export interface AnalyticsDetailFigure {
+  key: string;
+  label: string;
+  value: string;
+  formula: string;
+}
+
+export interface AnalyticsDetailLead {
+  id: number;
+  name: string;
+  company: string | null;
+  /** Where the lead came from (e.g. "Website"). */
+  origin: string;
+  budgetGbp: number;
+  /** "—" when the lead gave no budget. */
+  budgetFormatted: string;
+  stage: string;
+  lost: boolean;
+  /** How the lead's form was tied to the visit. */
+  matchedBy: string | null;
+  arrivedAt: string;
+  href: string;
+}
+
+export interface AnalyticsDetails {
+  kind: AnalyticsDetailRef["kind"];
+  key: string;
+  range: AnalyticsDateRange;
+  title: string;
+  subtitle: string;
+  period: string;
+  figures: AnalyticsDetailFigure[];
+  leads: AnalyticsDetailLead[];
+  landingPages: Array<{ route: string; title: string; visits: number; share: number }>;
+  tags: Array<{ utmSource: string | null; utmMedium: string | null; utmCampaign: string | null; visits: number }>;
+  referrers: Array<{ host: string; visits: number }>;
+  actions: Array<{ type: "platform"; platform: string; label: string }>;
+  /** e.g. how many leads could not be matched to any visit. */
+  note: string | null;
 }
 
 export interface ConnectedAccountMeta {

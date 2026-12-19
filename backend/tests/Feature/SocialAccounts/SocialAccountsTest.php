@@ -551,7 +551,7 @@ class SocialAccountsTest extends CustomersTestCase
         $this->assertSame($cards, array_column($acct['cards'], 'key'));
         $this->assertSame(['—'], array_values(array_unique(array_column($acct['cards'], 'valueFormatted'))), 'no number until connected');
         $this->assertContains($viewsLabel, array_column($acct['cards'], 'label'));
-        $this->assertContains('Which posts brought website visits, leads and pipeline (tracked links)', $acct['unlocks']);
+        $this->assertContains('Which posts brought website visits, leads and their stated budget (tracked links)', $acct['unlocks']);
         $this->assertSame([], $acct['topPosts']['items']);
     }
 

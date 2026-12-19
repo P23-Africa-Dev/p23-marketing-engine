@@ -6,7 +6,7 @@
  * connected account and are "—" until then.
  */
 import type { MetricDefinition } from "@/lib/dashboard/metric-definitions";
-import type { AnalyticsDateRange, AnalyticsMeta, ConnectedAccountMeta, SocialAccountState } from "./channel-analytics";
+import type { AnalyticsDateRange, AnalyticsDetailRef, AnalyticsMeta, ConnectedAccountMeta, SocialAccountState } from "./channel-analytics";
 
 export type SocialPlatformSlug =
   | "linkedin"
@@ -66,6 +66,8 @@ export interface PostAttribution {
 
 export interface PlatformTableRow {
   id: string;
+  /** Which details panel the row opens (GET /analytics/details). */
+  detail?: AnalyticsDetailRef;
   title: string;
   type: string;
   col3: string;

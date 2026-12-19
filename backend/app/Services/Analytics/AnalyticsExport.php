@@ -39,7 +39,7 @@ class AnalyticsExport
         $rows[] = [strtoupper($chart['title'])];
         $rows[] = ['Item', $chart['primaryMetricLabel'], $chart['secondaryMetricLabel'], 'Detail'];
         foreach ($chart['items'] as $b) {
-            $detail = $b['detailText'] ?? ($b['conversions'].' leads · '.$b['revenueFormatted'].' pipeline');
+            $detail = $b['detailText'] ?? ($b['conversions'].' leads · '.$b['revenueFormatted'].' stated budget');
             $rows[] = [$this->text($b['label']), (string) $b['primaryValue'], $this->pct($b['secondaryRate']), $this->text($detail)];
         }
         $rows[] = [];
@@ -85,7 +85,7 @@ class AnalyticsExport
             $rows[] = isset($r['col3'])
                 ? [$this->text($r['title']), $this->text($r['type']), $r['col3'], $r['col4'], $r['col5'], $r['col6'], $r['col7'], $r['col8'], $r['col9']]
                 : [$this->text($r['name']), $this->text($r['group']), $this->text($r['tag']), (string) $r['volume'], $r['metricA'], $r['metricB'],
-                    ($data['meta']['ctaTracking'] ?? true) === false ? '—' : (string) $r['clicks'], $this->pct($r['ratePct']), $r['revenueFormatted']];
+                    ($data['meta']['ctaTracking'] ?? true) === false ? '—' : (string) $r['clicks'], (string) $r['leads'], $this->pct($r['ratePct']), $r['revenueFormatted']];
         }
         if ($table['rows'] === []) {
             $rows[] = ['No visits in this period'];

@@ -21,7 +21,8 @@ import {
   TrendingUp,
   Zap,
 } from "lucide-react";
-import type { AnalyticsDateRange } from "@/lib/api/contracts/channel-analytics";
+import type { AnalyticsDateRange, AnalyticsDetailRef } from "@/lib/api/contracts/channel-analytics";
+import { columnDefinitionKey } from "@/lib/analytics/column-definitions";
 import type {
   SocialPlatformAnalyticsSnapshot,
   SocialPlatformSlug,
@@ -74,6 +75,8 @@ type SocialPlatformViewProps = {
   onDateRangeChange: (next: AnalyticsDateRange) => void;
   onSwitchToWebsite: () => void;
   onToast: (msg: string) => void;
+  /** Opens the details panel for a table row (the panel lives in AnalyticsView). */
+  onShowDetails?: (detail: AnalyticsDetailRef) => void;
 };
 
 export function SocialPlatformView({
@@ -83,6 +86,7 @@ export function SocialPlatformView({
   onDateRangeChange,
   onSwitchToWebsite,
   onToast,
+  onShowDetails,
 }: SocialPlatformViewProps) {
   const [barMetricMode, setBarMetricMode] = useState<"primary" | "rate">("primary");
   const [hoveredDonutId, setHoveredDonutId] = useState<string | null>(null);
@@ -705,26 +709,45 @@ export function SocialPlatformView({
           <table className="w-full min-w-[780px] border-collapse text-left text-xs">
             <thead>
               <tr className="border-b border-[#09232d]/10 text-[10.5px] font-bold uppercase tracking-wider text-[#64748b]">
-                {snapshot.table.columns.map((col, idx) => (
-                  <th
-                    key={col}
-                    className={`py-3 px-3 ${idx >= 2 ? "text-right" : ""}`}
-                  >
-                    {col}
-                  </th>
-                ))}
+                {snapshot.table.columns.map((col, idx) => {
+                  const defKey = columnDefinitionKey("platform", col);
+                  const def = defKey ? snapshot.definitions[defKey] : undefined;
+                  return (
+                    <th
+                      key={col}
+                      className={`py-3 px-3 ${idx >= 2 ? "text-right" : ""}`}
+                    >
+                      <span className={`inline-flex items-center gap-1 ${idx >= 2 ? "justify-end" : ""}`}>
+                        {col}
+                        {def && <InfoHint id={defKey ?? col} definition={def} label={`About ${col.toLowerCase()}`} />}
+                      </span>
+                    </th>
+                  );
+                })}
               </tr>
             </thead>
             <tbody className="divide-y divide-[#09232d]/[0.06]">
               {snapshot.table.rows.length === 0 && (
                 <tr>
-                  <td colSpan={9} className="py-6 px-3 text-center text-[12px] text-[#64748b]">
+                  <td colSpan={snapshot.table.columns.length} className="py-6 px-3 text-center text-[12px] text-[#64748b]">
                     No visits from {snapshot.platformName} in this period.
                   </td>
                 </tr>
               )}
-              {snapshot.table.rows.map((row) => (
-                <tr key={row.id} className="hover:bg-[#f4f7f8] transition-colors">
+              {snapshot.table.rows.map((row) => {
+                const rowDetail = row.detail ?? null;
+                const open = rowDetail && onShowDetails ? () => onShowDetails(rowDetail) : null;
+                return (
+                <tr
+                  key={row.id}
+                  data-testid={`platform-row-${row.id}`}
+                  onClick={open ?? undefined}
+                  onKeyDown={open ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } } : undefined}
+                  tabIndex={open ? 0 : undefined}
+                  role={open ? "button" : undefined}
+                  aria-label={open ? `Show details for ${row.title}` : undefined}
+                  className={`transition-colors ${open ? "hover:bg-[#f4f7f8] cursor-pointer focus-visible:outline-2 focus-visible:outline-[#0d9488]" : ""}`}
+                >
                   <td className="py-3.5 px-3 font-bold text-[#09232d]">
                     {row.title}
                   </td>
@@ -755,10 +778,14 @@ export function SocialPlatformView({
                     {row.col9}
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>
+        {onShowDetails && snapshot.table.rows.length > 0 && (
+          <p className="mt-3 text-[11.5px] text-[#64748b]">Click a row to see how its figures are worked out and the leads behind them.</p>
+        )}
       </div>
 
       {split && snapshot.account && <PlatformAccountDetails section={snapshot.account} />}

@@ -525,6 +525,13 @@ class CrmLeadService
             $query->where('status', $filters['status']);
         }
 
+        // Reached a stage: in that open stage or any later one (CRM Analytics funnel bars).
+        if (filled($filters['reached'] ?? null)) {
+            $open = $this->labels()->orderBy('sort_order')->get()->reject(fn ($l) => $l->is_lost)->values();
+            $index = $open->search(fn ($l) => $l->slug === $filters['reached']);
+            $query->whereIn('status', $index === false ? [] : $open->slice($index)->pluck('slug')->all());
+        }
+
         if (filter_var($filters['uncategorized'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
             $query->whereNotIn('status', $this->labels()->pluck('slug'));
         }

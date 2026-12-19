@@ -18,6 +18,103 @@ final class AnalyticsMetricDefinitions
 
     private const SESSION = 'A session is one person\'s visit to p23africa.com: their page views with no gap longer than 30 minutes. Bots and automated tools are removed using the same rules as the website.';
 
+    private const RULES = 'Change the rule in Settings › Business rules › Website analytics.';
+
+    /** The current "engaged visit" rule, from Settings. */
+    private static function engagedRule(): string
+    {
+        return (int) config('analytics.engaged_min_pages', 2).' or more pages, or at least '.(int) config('analytics.engaged_min_seconds', 30).' seconds measured on a page';
+    }
+
+    /** The current high-intent pages, from Settings. */
+    private static function highIntentRule(): string
+    {
+        $routes = array_values((array) config('analytics.high_intent_routes'));
+        $shown = array_map(fn ($r) => str_replace('_', ' ', (string) $r), array_slice($routes, 0, 6));
+
+        return count($routes).' pages count as high-intent'.($shown ? ' ('.implode(', ', $shown).(count($routes) > 6 ? '…' : '').')' : '');
+    }
+
+    /** The rules shared by every leads / CVR / stated budget column. @return array<string, array{what: string, how: string, note: string}> */
+    private static function leadColumns(string $prefix, string $unit): array
+    {
+        $ip = (int) config('analytics.ip_match_hours', 24);
+
+        return [
+            "{$prefix}.col.leads" => [
+                'what' => 'CRM leads that came from these '.$unit.'.',
+                'how' => "A lead counts when its website form was matched to one of these visits: same website session, else the same visitor, else the same IP address in the {$ip} hours before the form was sent.",
+                'note' => 'Leads that match no visit are counted nowhere in this table, never guessed.',
+            ],
+            "{$prefix}.col.cvr" => [
+                'what' => 'How many of these '.$unit.' became a lead.',
+                'how' => 'Leads ÷ visits in this row.',
+                'note' => 'Example: 10 leads from 457 visits = 2.19%.',
+            ],
+            "{$prefix}.col.budget" => [
+                'what' => 'What these leads said they could spend. Not money received.',
+                'how' => 'The budgets the leads typed into the website form (the contact form\'s budget question), added up in pounds. Leads marked lost in the CRM are left out; forms without a budget question add £0.',
+                'note' => 'Click the row to see each lead and their budget.',
+            ],
+        ];
+    }
+
+    /** @return array<string, array{what: string, how: string, note: string}> */
+    private static function visitColumns(string $prefix, string $unit): array
+    {
+        return [
+            "{$prefix}.col.visits" => [
+                'what' => 'Website visits in this row.',
+                'how' => self::SESSION,
+                'note' => '',
+            ],
+            "{$prefix}.col.engaged" => [
+                'what' => 'Visits where the person really looked around.',
+                'how' => 'Visits with '.self::engagedRule().'.',
+                'note' => self::RULES,
+            ],
+            "{$prefix}.col.avgTime" => [
+                'what' => 'Average time spent on a page.',
+                'how' => 'Measured seconds ÷ page views where the time was measured. The website measures a page\'s time when the visitor moves on to another page, so one-page visits have none.',
+                'note' => '"—" means no time was measured for this row.',
+            ],
+            "{$prefix}.col.highIntent" => [
+                'what' => 'Visits that viewed at least one high-intent page.',
+                'how' => self::highIntentRule().'.',
+                'note' => 'This can be higher than Engaged: a one-page visit straight to a service or playbook page (common for bio links) is high-intent but not engaged. '.self::RULES,
+            ],
+            ...self::leadColumns($prefix, $unit),
+        ];
+    }
+
+    /** @return array<string, array{what: string, how: string, note: string}> */
+    private static function websiteColumns(bool $ctaTracking): array
+    {
+        return [
+            'website.col.sessions' => [
+                'what' => 'Visits that began on this page.',
+                'how' => self::SESSION,
+                'note' => '',
+            ],
+            'website.col.avgTime' => [
+                'what' => 'Average time spent on this page.',
+                'how' => 'From page views of this page where the website measured the time (when the visitor moved on to another page).',
+                'note' => '"—" means no time was measured on this page in the period.',
+            ],
+            'website.col.bounce' => [
+                'what' => 'Visits that left after this page.',
+                'how' => 'Sessions that viewed only this page ÷ sessions that began on it.',
+                'note' => '',
+            ],
+            'website.col.ctaClicks' => [
+                'what' => 'Tracked button clicks on this page.',
+                'how' => $ctaTracking ? 'Clicks on the buttons the website tracks (book, download, apply, register, contact, WhatsApp, email).' : 'Shows "—" until the website starts storing button clicks.',
+                'note' => '',
+            ],
+            ...self::leadColumns('website', 'sessions'),
+        ];
+    }
+
     /** @return array<string, array{what: string, how: string, note: string}> */
     public static function website(bool $ctaTracking): array
     {
@@ -28,7 +125,7 @@ final class AnalyticsMetricDefinitions
                 'note' => 'Pages per session = page views ÷ sessions. Bounce rate = sessions that saw only one page ÷ sessions. Average time on page uses only page views where the website measured the time (it started measuring on 15 Dec 2026). '.self::PREV,
             ],
             'website.pipeline' => [
-                'what' => 'Budget of the leads that came in through website forms.',
+                'what' => 'Stated budget: what website leads said they could spend. Not money received.',
                 'how' => 'CRM leads created from a website form (contact, consultation, NOEL/BRN, event seat, Funding Directory purchase) that first arrived in this period. Their stated budgets are added up in British pounds; lost leads are left out.',
                 'note' => '"Matched to their visit" = leads tied to the browsing session that brought them (by the website\'s session or visitor id, or the same IP address within the 24 hours before the form was sent). '.self::PREV,
             ],
@@ -45,7 +142,7 @@ final class AnalyticsMetricDefinitions
             'website.landingPages' => [
                 'what' => 'The pages people arrived on, and how well each turned visits into leads.',
                 'how' => 'The 6 pages that started the most sessions. Sessions = visits that began on the page. CVR = leads whose visit began on the page ÷ those sessions.',
-                'note' => 'Only leads matched to their visit count towards a page. Hover a bar for its leads and pipeline (stated budgets, in pounds).',
+                'note' => 'Only leads matched to their visit count towards a page. Hover a bar for its leads and their stated budget (in pounds). Click a bar for the details.',
             ],
             'website.sources' => [
                 'what' => 'Where the visits came from.',
@@ -68,11 +165,12 @@ final class AnalyticsMetricDefinitions
                 'how' => 'Counted from the website\'s own records in this period: contact enquiries sent, consultation applications, NOEL/BRN applications, playbook and sales book downloads, Funding Directory purchases and event seats booked. People = different email addresses.',
                 'note' => 'Rate = completed ÷ sessions that viewed that form\'s page (none when the form is on many pages). Individual button clicks will show here once the website starts storing them.',
             ],
+            ...self::websiteColumns($ctaTracking),
             'website.table' => [
                 'what' => 'Every landing page with its full results.',
                 'how' => 'Per page people arrived on: the engine it belongs to, the source that sent most of its visits, sessions, average measured time on the page, bounce rate, '
                     .($ctaTracking ? 'tracked button clicks on the page' : 'tracked button clicks ("—" until the website starts storing them)')
-                    .', CVR (matched leads ÷ sessions) and pipeline (their stated budgets, in pounds).',
+                    .', leads matched to visits that began on the page, CVR (those leads ÷ sessions) and their stated budget (in pounds).',
                 'note' => 'Average time shows "—" when the website measured no time on that page in the period. General = pages not tied to one engine (home, about, contact, events, resources).',
             ],
         ];
@@ -90,7 +188,7 @@ final class AnalyticsMetricDefinitions
                 'note' => ($connected ? 'Views in the line below are what the connected platforms report for the period (posts published in it, for X and TikTok). ' : $connect.' ').self::PREV,
             ],
             'social.pipeline' => [
-                'what' => 'Budget of the leads that social media brought in.',
+                'what' => 'Stated budget: what leads from social media said they could spend. Not money received.',
                 'how' => 'CRM leads that first arrived in this period and either came to the website from social media (matched to their visit), said they heard of P23 on a social platform, or were saved from Social Listening. Stated budgets in pounds; lost leads left out.',
                 'note' => self::PREV,
             ],
@@ -107,7 +205,7 @@ final class AnalyticsMetricDefinitions
             'social.platforms' => [
                 'what' => 'Website visits and leads from each platform.',
                 'how' => 'Website sessions that came from each of the six platforms, and visit-to-lead rate = leads matched to those visits ÷ visits.',
-                'note' => 'Hover a bar for its leads and pipeline.',
+                'note' => 'Hover a bar for its leads and their stated budget; click it to open that platform\'s page.',
             ],
             'social.mix' => $formats ? [
                 'what' => 'Which post formats people engaged with.',
@@ -128,9 +226,10 @@ final class AnalyticsMetricDefinitions
                 'how' => 'Website sessions whose link carried a utm_campaign (or, without one, a utm_source) from social media: visits, different visitors, and the rate of those visits that became a lead.',
                 'note' => 'Tag every link you post (utm_source, utm_medium=social, utm_campaign) to see it here.',
             ],
+            ...self::visitColumns('social', 'visits from social media'),
             'social.table' => [
                 'what' => 'Results by platform and tagged link.',
-                'how' => 'One row per platform and campaign tag (untagged = visits from the platform without a tag, e.g. a profile or bio link): website visits, engaged visits, average measured time on the page, visits that viewed a high-intent page, CVR (matched leads ÷ visits) and their pipeline.',
+                'how' => 'One row per platform and campaign tag (untagged = visits from the platform without a tag, e.g. a profile or bio link): website visits, engaged visits, average measured time on the page, visits that viewed a high-intent page, the leads matched to those visits, CVR (those leads ÷ visits) and their stated budget. Click a row to see the leads and how each figure is worked out.',
                 'note' => $connected ? 'Each connected platform\'s own page lists its top posts.' : 'Views and engagements per post appear on each platform\'s page once its account is connected.',
             ],
         ];
@@ -163,7 +262,7 @@ final class AnalyticsMetricDefinitions
                 'note' => $connected ? 'A count hidden by the platform shows "—".' : $needs,
             ],
             'platform.leads' => [
-                'what' => "Budget of the leads {$label} brought in.",
+                'what' => "Stated budget: what leads from {$label} said they could spend. Not money received.",
                 'how' => "CRM leads that first arrived in this period and either came to the website from {$label} (matched to their visit), said they heard of P23 on {$label}, or were found on {$label} by Social Listening. Stated budgets in pounds; lost leads left out.",
                 'note' => self::PREV,
             ],
@@ -189,9 +288,10 @@ final class AnalyticsMetricDefinitions
                     : "Website sessions from {$label} grouped by campaign tag (utm_campaign), with leads matched to them.",
                 'note' => $connected ? '' : $needs,
             ],
+            ...self::visitColumns('platform', "visits from {$label}"),
             'platform.table' => [
                 'what' => "Results for each tagged {$label} link or page.",
-                'how' => 'Per campaign tag (or landing page when untagged): visits, engaged visits, average measured time, leads and pipeline.',
+                'how' => 'Per campaign tag (or landing page when untagged): visits, engaged visits, average measured time, leads and their stated budget. Click a row for the leads behind it.',
                 'note' => 'Tag every link you post (utm_source, utm_medium=social, utm_campaign) to see it here.',
             ],
             'platform.website' => [

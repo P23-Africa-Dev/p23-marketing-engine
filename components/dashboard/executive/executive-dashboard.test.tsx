@@ -188,7 +188,7 @@ describe("ExecutiveDashboardView", () => {
     expect(card.textContent).toContain("1 of 3 platforms connected");
     expect(screen.getByTestId("social-stat-followers").textContent).toContain("940");
     expect(screen.getByTestId("social-stat-followers").textContent).toContain("+40 in period");
-    expect(screen.getByTestId("social-stat-leads").textContent).toContain("£2,100 pipeline");
+    expect(screen.getByTestId("social-stat-leads").textContent).toContain("£2,100 stated budget");
     expect(screen.getByTestId("social-platform-facebook").textContent).toContain("No activity");
     expect(screen.getByTestId("social-platform-tiktok").textContent).toContain("Not connected");
     expect(screen.getByTestId("social-summary-open").getAttribute("href")).toBe("/analytics");

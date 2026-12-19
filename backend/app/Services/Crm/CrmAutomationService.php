@@ -9,6 +9,7 @@ use App\Models\Crm\CrmReminder;
 use App\Models\User;
 use App\Support\Crm\LeadOrigin;
 use App\Support\OrgContext;
+use App\Support\Reporting\CrmMetricDefinitions;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -283,7 +284,8 @@ class CrmAutomationService
             return round(($now - $before) / $before * 100, 1);
         };
 
-        $kpis = [['key' => 'total', 'label' => 'Total Leads', 'count' => $current->count(), 'delta_pct' => $delta($current->count(), $previous->count())]];
+        // `stage`: the one stage a card's leads are in, so the card can open exactly those leads (null = several or none).
+        $kpis = [['key' => 'total', 'label' => 'Total Leads', 'count' => $current->count(), 'delta_pct' => $delta($current->count(), $previous->count()), 'stage' => null]];
         foreach (['new' => 'New', 'contacted' => 'Contacted', 'qualified' => 'Qualified', 'converted' => 'Converted', 'lost' => 'Lost'] as $key => $label) {
             $slugs = match ($key) {
                 'converted' => $won ?: ['converted'],
@@ -291,7 +293,8 @@ class CrmAutomationService
                 default => [$key],
             };
             $now = $current->whereIn('status', $slugs)->count();
-            $kpis[] = ['key' => $key, 'label' => $label, 'count' => $now, 'delta_pct' => $delta($now, $previous->whereIn('status', $slugs)->count())];
+            $kpis[] = ['key' => $key, 'label' => $label, 'count' => $now, 'delta_pct' => $delta($now, $previous->whereIn('status', $slugs)->count()),
+                'stage' => count($slugs) === 1 && $labels->contains('slug', $slugs[0]) ? $slugs[0] : null];
         }
 
         // Funnel: a lead counts toward every open stage up to the one it reached.
@@ -371,6 +374,9 @@ class CrmAutomationService
             'source_breakdown' => $breakdown,
             'automation_roi' => $roi,
             'rep_leaderboard' => $leaderboard,
+            // The days counted (lead created date), so links to the leads list show the same leads.
+            'range' => ['from' => $from->toDateString(), 'to' => $to->toDateString()],
+            'definitions' => CrmMetricDefinitions::analytics(),
         ];
     }
 
@@ -387,7 +393,8 @@ class CrmAutomationService
             $days = match ($filters['preset'] ?? '30d') {
                 '7d' => 7, '90d' => 90, default => 30,
             };
-            $from = $to->copy()->subDays($days);
+            // Whole days, so the same period can be opened in the leads list (which filters by day).
+            $from = $to->copy()->subDays($days)->startOfDay();
         }
 
         return [$from, $to];

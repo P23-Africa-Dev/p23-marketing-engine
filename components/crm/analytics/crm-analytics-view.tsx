@@ -1,7 +1,9 @@
 "use client";
 
 import { useMemo, useState, useSyncExternalStore } from "react";
+import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { InfoHint } from "@/components/dashboard/executive/widgets/info-hint";
 import {
   Bar,
   BarChart,
@@ -161,6 +163,29 @@ export function CrmAnalyticsView() {
   const { data, isLoading: queryLoading, isError, refetch } = useCrmAnalyticsDashboard(filters);
   const isLoading = (!data && !isHydrated) || queryLoading;
 
+  /** ⓘ beside a figure, with the backend's plain-English definition (CrmMetricDefinitions::analytics). */
+  const hint = (key: string, label: string, className = "") => {
+    const definition = data?.definitions?.[key];
+    return definition ? <InfoHint id={key} definition={definition} label={`About ${label}`} className={className} /> : null;
+  };
+
+  /**
+   * The CRM leads list showing exactly the leads behind a figure: the same days
+   * (all pipelines) and the source / stage / rep filters chosen here, plus `patch`.
+   */
+  function leadsHref(patch: Record<string, string> = {}): string {
+    const q = new URLSearchParams({ pipeline: "all" });
+    if (data?.range) {
+      q.set("from", data.range.from);
+      q.set("to", data.range.to);
+    }
+    if (source !== "all") q.set("source", source);
+    if (stage !== "all") q.set("stage", stage);
+    if (effectiveOwnerId !== "all") q.set("ownerId", effectiveOwnerId);
+    for (const [key, value] of Object.entries(patch)) q.set(key, value);
+    return `/crm/leads?${q.toString()}`;
+  }
+
   const [sortKey, setSortKey] = useState<RepSortKey>("conversions");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
 
@@ -302,13 +327,15 @@ export function CrmAnalyticsView() {
                   );
                 }
                 const isUp = kpi.delta_pct >= 0;
-                return (
-                  <div
-                    key={kpi.key}
-                    style={theme.style}
-                    className={`rounded-[20px] border p-4 flex flex-col justify-between ${theme.border}`}
-                  >
-                    <span className={`text-[11px] font-semibold ${theme.label}`}>{kpi.label}</span>
+                // A card opens its leads when they are one stage (or all leads).
+                const href = kpi.key === "total" ? leadsHref() : kpi.stage ? leadsHref({ stage: kpi.stage }) : null;
+                const cardClass = `rounded-[20px] border p-4 flex flex-col justify-between ${theme.border} ${href ? "transition-transform hover:-translate-y-0.5 cursor-pointer" : ""}`;
+                const body = (
+                  <>
+                    <span className={`inline-flex items-center gap-1 text-[11px] font-semibold ${theme.label}`}>
+                      {kpi.label}
+                      {hint(`crmAnalytics.kpi.${kpi.key}`, kpi.label)}
+                    </span>
                     <div className="mt-2 flex items-end justify-between gap-2">
                       <span className={`text-[28px] font-bold leading-none tabular-nums ${theme.value}`}>
                         {kpi.count.toLocaleString()}
@@ -322,6 +349,15 @@ export function CrmAnalyticsView() {
                         {Math.abs(kpi.delta_pct)}%
                       </span>
                     </div>
+                  </>
+                );
+                return href ? (
+                  <Link key={kpi.key} href={href} data-testid={`crm-kpi-${kpi.key}`} aria-label={`Open the ${kpi.count} ${kpi.label.toLowerCase()} leads`} style={theme.style} className={cardClass}>
+                    {body}
+                  </Link>
+                ) : (
+                  <div key={kpi.key} data-testid={`crm-kpi-${kpi.key}`} style={theme.style} className={cardClass}>
+                    {body}
                   </div>
                 );
               })}
@@ -332,9 +368,11 @@ export function CrmAnalyticsView() {
               <div className="se-surface bg-white rounded-[24px] p-5">
                 <div className="mb-4 flex items-center justify-between">
                   <div>
-                    <h2 className="text-[15px] font-bold text-[#0B1215]">Lead Conversion Funnel</h2>
+                    <h2 className="inline-flex items-center gap-1.5 text-[15px] font-bold text-[#0B1215]">
+                      Lead Conversion Funnel {hint("crmAnalytics.funnel", "the funnel")}
+                    </h2>
                     <p className="text-[11px] text-gray-500">
-                      Stage-to-stage progression and conversion percentage
+                      Leads that reached each stage · click a bar to see them
                     </p>
                   </div>
                   <BarChart3 size={16} className="text-gray-400" />
@@ -370,9 +408,17 @@ export function CrmAnalyticsView() {
                             "Count",
                           ]}
                         />
-                        <Bar dataKey="count" radius={[0, 10, 10, 0]} barSize={22}>
+                        <Bar
+                          dataKey="count"
+                          radius={[0, 10, 10, 0]}
+                          barSize={22}
+                          onClick={(bar) => {
+                            const stageSlug = (bar as { payload?: { stage?: string } }).payload?.stage;
+                            if (stageSlug) router.push(leadsHref({ reached: stageSlug }));
+                          }}
+                        >
                           {data?.funnel.map((entry) => (
-                            <Cell key={entry.stage} fill={entry.color} />
+                            <Cell key={entry.stage} fill={entry.color} className="cursor-pointer" />
                           ))}
                         </Bar>
                       </BarChart>
@@ -383,9 +429,11 @@ export function CrmAnalyticsView() {
 
               <div className="se-surface bg-white rounded-[24px] p-5">
                 <div className="mb-4">
-                  <h2 className="text-[15px] font-bold text-[#0B1215]">Pipeline Distribution</h2>
+                  <h2 className="inline-flex items-center gap-1.5 text-[15px] font-bold text-[#0B1215]">
+                    Pipeline Distribution {hint("crmAnalytics.distribution", "pipeline distribution")}
+                  </h2>
                   <p className="text-[11px] text-gray-500">
-                    Active leads across all 6 stages
+                    The period&apos;s leads by their current stage · click a stage to see them
                   </p>
                 </div>
 
@@ -405,7 +453,12 @@ export function CrmAnalyticsView() {
                             paddingAngle={3}
                           >
                             {data?.pipeline_distribution.map((entry) => (
-                              <Cell key={entry.stage} fill={entry.color} />
+                              <Cell
+                                key={entry.stage}
+                                fill={entry.color}
+                                className="cursor-pointer"
+                                onClick={() => router.push(leadsHref({ stage: entry.stage }))}
+                              />
                             ))}
                           </Pie>
                           <Tooltip />
@@ -414,7 +467,12 @@ export function CrmAnalyticsView() {
                     </div>
                     <div className="space-y-2">
                       {data?.pipeline_distribution.map((item) => (
-                        <div key={item.stage} className="flex items-center justify-between text-[12px]">
+                        <Link
+                          key={item.stage}
+                          href={leadsHref({ stage: item.stage })}
+                          data-testid={`crm-stage-${item.stage}`}
+                          className="flex items-center justify-between rounded-lg px-1.5 py-0.5 text-[12px] hover:bg-gray-50"
+                        >
                           <div className="flex items-center gap-2 min-w-0">
                             <span
                               className="h-2.5 w-2.5 rounded-full shrink-0"
@@ -423,7 +481,7 @@ export function CrmAnalyticsView() {
                             <span className="truncate text-gray-600">{item.label}</span>
                           </div>
                           <span className="font-bold text-[#0B1215]">{item.count}</span>
-                        </div>
+                        </Link>
                       ))}
                     </div>
                   </div>
@@ -435,9 +493,11 @@ export function CrmAnalyticsView() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
               <div className="se-surface bg-white rounded-[24px] p-5">
                 <div className="mb-4">
-                  <h2 className="text-[15px] font-bold text-[#0B1215]">Lead Source Breakdown</h2>
+                  <h2 className="inline-flex items-center gap-1.5 text-[15px] font-bold text-[#0B1215]">
+                    Lead Source Breakdown {hint("crmAnalytics.sources", "lead sources")}
+                  </h2>
                   <p className="text-[11px] text-gray-500">
-                    Lead volume vs. conversions per acquisition source
+                    Lead volume vs. conversions per source · click a bar to see the leads
                   </p>
                 </div>
 
@@ -454,7 +514,17 @@ export function CrmAnalyticsView() {
                         <XAxis dataKey="label" tick={{ fontSize: 11, fill: "#475569" }} />
                         <YAxis tick={{ fontSize: 11, fill: "#64748b" }} />
                         <Tooltip />
-                        <Bar dataKey="volume" name="Total Volume" fill="#022228" radius={[8, 8, 0, 0]} />
+                        <Bar
+                          dataKey="volume"
+                          name="Total Volume"
+                          fill="#022228"
+                          radius={[8, 8, 0, 0]}
+                          className="cursor-pointer"
+                          onClick={(bar) => {
+                            const key = (bar as { payload?: { source?: string } }).payload?.source;
+                            if (key) router.push(leadsHref({ source: key }));
+                          }}
+                        />
                         <Bar dataKey="converted" name="Converted" fill="#2ae9c9" radius={[8, 8, 0, 0]} />
                       </BarChart>
                     </ResponsiveContainer>
@@ -477,7 +547,7 @@ export function CrmAnalyticsView() {
                 ) : (
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                     <div className="rounded-2xl border border-gray-100 bg-gray-50 p-3.5">
-                      <span className="text-[11px] font-semibold text-gray-500">Reminders Generated</span>
+                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-gray-500">Reminders Generated {hint("crmAnalytics.automation.reminders", "reminders generated")}</span>
                       <p className="mt-1 text-[22px] font-bold text-[#0B1215]">
                         {data.automation_roi.reminders_generated}
                       </p>
@@ -487,7 +557,7 @@ export function CrmAnalyticsView() {
                     </div>
                     <div className="rounded-2xl border border-emerald-100 bg-emerald-50/50 p-3.5">
                       <span className="text-[11px] font-semibold text-emerald-800 flex items-center gap-1">
-                        <CheckCircle2 size={12} /> Completion Rate
+                        <CheckCircle2 size={12} /> Completion Rate {hint("crmAnalytics.automation.completion", "completion rate")}
                       </span>
                       <p className="mt-1 text-[22px] font-bold text-emerald-700">
                         {data.automation_roi.completion_rate_pct}%
@@ -498,7 +568,7 @@ export function CrmAnalyticsView() {
                     </div>
                     <div className="rounded-2xl border border-orange-100 bg-orange-50/50 p-3.5">
                       <span className="text-[11px] font-semibold text-orange-800 flex items-center gap-1">
-                        <Flame size={12} /> Hot Leads
+                        <Flame size={12} /> Hot Leads {hint("crmAnalytics.automation.hot", "hot leads")}
                       </span>
                       <p className="mt-1 text-[22px] font-bold text-orange-700">
                         {data.automation_roi.hot_leads_identified}
@@ -507,16 +577,16 @@ export function CrmAnalyticsView() {
                     </div>
                     <div className="rounded-2xl border border-amber-100 bg-amber-50/50 p-3.5">
                       <span className="text-[11px] font-semibold text-amber-800 flex items-center gap-1">
-                        <Clock size={12} /> Inactive Alerts
+                        <Clock size={12} /> Inactive Alerts {hint("crmAnalytics.automation.inactive", "inactive alerts")}
                       </span>
                       <p className="mt-1 text-[22px] font-bold text-amber-700">
                         {data.automation_roi.inactive_alerts_triggered}
                       </p>
-                      <p className="text-[10px] text-amber-700/70">7+ days untouched</p>
+                      <p className="text-[10px] text-amber-700/70">Open leads gone quiet</p>
                     </div>
                     <div className="exec-dark-card-shadow col-span-2 rounded-2xl border border-[#2ae9c9]/40 bg-[#022228] p-3.5 text-white">
                       <span className="text-[11px] font-semibold text-[#2ae9c9] flex items-center gap-1">
-                        <RotateCcw size={12} /> Lost Leads Recovered
+                        <RotateCcw size={12} /> Lost Leads Recovered {hint("crmAnalytics.automation.recovered", "lost leads recovered")}
                       </span>
                       <p className="mt-1 text-[22px] font-bold">
                         {data.automation_roi.lost_leads_recovered}
@@ -535,10 +605,10 @@ export function CrmAnalyticsView() {
               <div className="mb-4 flex items-center justify-between">
                 <div>
                   <h2 className="text-[15px] font-bold text-[#0B1215]">
-                    Sales Representative Performance
+                    Sales Representative Performance {hint("crmAnalytics.reps", "rep performance")}
                   </h2>
                   <p className="text-[11px] text-gray-500">
-                    Click any column header to sort the leaderboard
+                    Click a column header to sort · click a rep to see their leads
                   </p>
                 </div>
                 <Users size={16} className="text-gray-400" />
@@ -586,7 +656,18 @@ export function CrmAnalyticsView() {
                     </thead>
                     <tbody className="divide-y divide-gray-100 text-[13px]">
                       {sortedReps.map((rep) => (
-                        <tr key={rep.rep_id} className="hover:bg-gray-50/70">
+                        <tr
+                          key={rep.rep_id}
+                          data-testid={`crm-rep-${rep.rep_id}`}
+                          role="link"
+                          tabIndex={0}
+                          aria-label={`Open ${rep.rep_name}'s leads`}
+                          onClick={() => router.push(leadsHref({ ownerId: String(rep.rep_id) }))}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") router.push(leadsHref({ ownerId: String(rep.rep_id) }));
+                          }}
+                          className="hover:bg-gray-50/70 cursor-pointer"
+                        >
                           <td className="py-3 px-3 font-semibold text-[#0B1215]">{rep.rep_name}</td>
                           <td className="py-3 px-3 text-gray-600">{rep.assigned_leads}</td>
                           <td className="py-3 px-3 text-emerald-700 font-medium">

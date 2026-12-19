@@ -107,6 +107,8 @@ class CrmController extends Controller
             'engine' => ['sometimes', 'nullable', 'string', Rule::in(array_merge(CustomerEngines::slugs(), ['all']))],
             'hot' => ['sometimes', 'boolean'],
             'acquired_from' => ['sometimes', 'nullable', 'date'],
+            // Leads that reached this open stage or a later one (CRM Analytics funnel).
+            'reached' => ['sometimes', 'nullable', 'string', 'max:120'],
         ]);
     }
 

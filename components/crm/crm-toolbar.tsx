@@ -49,6 +49,7 @@ export function useCrmToolbar(companyId: number | string) {
     ...toLeadFilterParams(filters, companyId),
     pipeline_id: selectedPipelineId ?? undefined,
     status: stage === "all" ? undefined : stage,
+    reached: filters.reached || undefined,
     created_by_user_id: filters.creator || undefined,
     industry: filters.industry || undefined,
     created_from: filters.from ? filters.from + " 00:00:00" : undefined,
@@ -95,13 +96,14 @@ export function CrmToolbar({ model }: { model: ReturnType<typeof useCrmToolbar> 
   const { more, extra } = model;
   const activeFilterCount =
     countActiveFilters(filters) +
-    [filters.creator, filters.industry, filters.from || filters.to, filters.stage !== "all"].filter(Boolean)
+    [filters.creator, filters.industry, filters.from || filters.to, filters.stage !== "all", filters.reached].filter(Boolean)
       .length;
   const change = (patch: Record<string, string | null>) => updateParams(patch, true);
   const reset = () =>
     change({
       pipeline: null,
       stage: null,
+      reached: null,
       industry: null,
       creator: null,
       ownerId: null,
@@ -169,6 +171,17 @@ export function CrmToolbar({ model }: { model: ReturnType<typeof useCrmToolbar> 
         </button>
       </div>
 
+      {filters.reached && (
+        <div data-testid="crm-reached-filter" className="flex items-center gap-2 text-[12px]">
+          <span className="se-control-active inline-flex items-center gap-2 rounded-full border px-3 py-1 font-medium">
+            Reached {labels.find((l) => l.slug === filters.reached)?.name ?? filters.reached} or a later stage
+            <button type="button" aria-label="Clear the reached-stage filter" onClick={() => change({ reached: null })} className="cursor-pointer opacity-70 hover:opacity-100">
+              ×
+            </button>
+          </span>
+          <span className="text-gray-400">From the CRM Analytics funnel</span>
+        </div>
+      )}
       {showFilter && (
         <CrmFilterBar
           pipelines={pipelines}

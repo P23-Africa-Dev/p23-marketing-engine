@@ -416,6 +416,7 @@ Route::middleware(['auth:sanctum', 'active', 'role:admin|supervisor|staff', 'org
 
     // Analytics page (/analytics): website, social media and each platform; admins and supervisors.
     Route::prefix('analytics')->name('analytics.')->middleware('role:admin|supervisor')->controller(WebAnalyticsController::class)->group(function () {
+        Route::get('/details', 'details')->name('details');
         Route::get('/website', 'website')->name('website');
         Route::get('/website/export', 'exportWebsite')->middleware('throttle:20,1')->name('website.export');
         Route::get('/social', 'social')->name('social');

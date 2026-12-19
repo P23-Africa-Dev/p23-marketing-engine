@@ -88,7 +88,7 @@ class SocialPostAttribution
             'leads' => $leads->count(),
             'pipeline' => $pipeline,
             'label' => D::num($visits).' '.($visits === 1 ? 'visit' : 'visits').' · '.D::num($leads->count()).' '.($leads->count() === 1 ? 'lead' : 'leads')
-                .($pipeline > 0 ? ' · '.D::gbp($pipeline) : ''),
+                .($pipeline > 0 ? ' · '.D::gbp($pipeline).' stated budget' : ''),
         ];
     }
 }

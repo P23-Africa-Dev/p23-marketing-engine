@@ -251,6 +251,40 @@ class CrmApiTest extends TestCase
         $this->getJson('/api/v1/crm/leads/analytics')->assertOk()->assertJsonPath('data.total_leads', 1);
     }
 
+    public function test_analytics_figures_open_the_same_leads_and_are_explained(): void
+    {
+        $rep = $this->user(Roles::STAFF, 'Rep');
+        $this->as($this->user());
+        foreach (['new', 'contacted', 'qualified', 'qualified', 'converted', 'lost'] as $i => $stage) {
+            $lead = $this->createLead(['email' => "lead{$i}@example.com", 'name' => "Lead {$i}"] + ($i < 2 ? ['assigned_to_user_id' => $rep->id] : []));
+            $this->patchJson("/api/v1/crm/leads/{$lead['id']}/native", ['status' => $stage])->assertOk();
+        }
+
+        $data = $this->getJson('/api/v1/crm/analytics/dashboard?preset=30d')->assertOk()->json('data');
+        $range = ['created_from' => $data['range']['from'].' 00:00:00', 'created_to' => $data['range']['to'].' 23:59:59'];
+        $total = fn (array $q) => $this->getJson('/api/v1/crm/leads?'.http_build_query($range + $q))->assertOk()->json('data.pagination.total');
+
+        foreach ($data['funnel'] as $bar) {
+            $this->assertSame($bar['count'], $total(['reached' => $bar['stage']]), "funnel {$bar['stage']}");
+        }
+        $this->assertSame([5, 4, 3, 1, 1], array_column($data['funnel'], 'count')); // new→converted; the lost lead is left out
+        foreach ($data['pipeline_distribution'] as $slice) {
+            $this->assertSame($slice['count'], $total(['status' => $slice['stage']]), "stage {$slice['stage']}");
+        }
+        foreach ($data['kpis'] as $kpi) {
+            $this->assertSame($kpi['count'], $total(array_filter(['status' => $kpi['stage']])), "kpi {$kpi['key']}");
+        }
+        foreach ($data['source_breakdown'] as $source) {
+            $this->assertSame($source['volume'], $total(['source' => $source['source']]), "source {$source['source']}");
+        }
+        $repRow = collect($data['rep_leaderboard'])->firstWhere('rep_id', $rep->id);
+        $this->assertSame($repRow['assigned_leads'], $total(['assigned_to_user_id' => $rep->id]));
+
+        $this->assertStringContainsString('more than 7 days', $data['definitions']['crmAnalytics.automation.inactive']['how']);
+        $this->assertArrayHasKey('crmAnalytics.funnel', $data['definitions']);
+        $this->assertSame(0, $total(['reached' => 'no-such-stage']));
+    }
+
     public function test_import_preview_and_policies_with_fuzzy_stage_matching(): void
     {
         $this->as($this->user());

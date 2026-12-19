@@ -5,6 +5,8 @@ export const kpiMetricSchema = z.object({
   label: z.string(),
   count: z.number(),
   delta_pct: z.number(),
+  /** The one stage this card's leads are in (null = several), so the card can open them. */
+  stage: z.string().nullable().optional(),
 });
 export type KpiMetric = z.infer<typeof kpiMetricSchema>;
 
@@ -64,6 +66,10 @@ export const crmAnalyticsResponseSchema = z.object({
   source_breakdown: z.array(sourcePerformanceMetricSchema),
   automation_roi: automationRoiMetricSchema,
   rep_leaderboard: z.array(repPerformanceRowSchema),
+  /** The days counted (lead created date): links to the leads list use them to show the same leads. */
+  range: z.object({ from: z.string(), to: z.string() }).optional(),
+  /** ⓘ texts, keyed e.g. "crmAnalytics.funnel" (backend CrmMetricDefinitions::analytics). */
+  definitions: z.record(z.string(), z.object({ what: z.string(), how: z.string(), note: z.string() })).optional(),
 });
 export type CrmAnalyticsResponse = z.infer<typeof crmAnalyticsResponseSchema>;
 

@@ -49,4 +49,74 @@ final class CrmMetricDefinitions
             ],
         ];
     }
+
+    /**
+     * CRM Analytics page (CrmAutomationService::analytics), keyed by figure.
+     *
+     * @return array<string, array{what: string, how: string, note: string}>
+     */
+    public static function analytics(): array
+    {
+        $settings = app(CrmAutomationService::class)->settings();
+        $inactive = (int) ($settings['inactivity_threshold_days'] ?? 7);
+        $period = 'Leads created in the CRM in the selected period, with the source, stage and rep filters at the top.';
+        $prev = 'The % compares with the same number of days just before.';
+        $click = 'Click it to open these leads in the CRM.';
+
+        $kpi = fn (string $what, string $how) => ['what' => $what, 'how' => $how.' '.$period, 'note' => $prev.' '.$click];
+
+        return [
+            'crmAnalytics.kpi.total' => $kpi('All new leads in the period.', 'Every lead, in every stage (won and lost included).'),
+            'crmAnalytics.kpi.new' => $kpi('Leads still in the New stage.', 'Leads whose current stage is New.'),
+            'crmAnalytics.kpi.contacted' => $kpi('Leads still in the Contacted stage.', 'Leads whose current stage is Contacted.'),
+            'crmAnalytics.kpi.qualified' => $kpi('Leads still in the Qualified stage.', 'Leads whose current stage is Qualified (not those that moved past it).'),
+            'crmAnalytics.kpi.converted' => $kpi('Leads that became customers.', 'Leads in a won stage.'),
+            'crmAnalytics.kpi.lost' => $kpi('Leads marked lost.', 'Leads in a lost stage.'),
+            'crmAnalytics.funnel' => [
+                'what' => 'How far the period\'s leads have got through the stages.',
+                'how' => 'A lead counts for every stage up to the one it is in now, so a Qualified lead also counts for New and Contacted. Lost leads are left out. The % is of all the period\'s leads.',
+                'note' => $period.' Click a bar to open the leads that reached that stage.',
+            ],
+            'crmAnalytics.distribution' => [
+                'what' => 'Which stage the period\'s leads are in right now.',
+                'how' => 'Each lead counts once, in its current stage (won and lost included).',
+                'note' => $period.' Click a stage to open its leads.',
+            ],
+            'crmAnalytics.sources' => [
+                'what' => 'Where the period\'s leads came from, and how many became customers.',
+                'how' => 'Volume = leads from each source (the same sources as the lead filter). Converted = those in a won stage.',
+                'note' => $period.' Click a bar to open that source\'s leads.',
+            ],
+            'crmAnalytics.automation.reminders' => [
+                'what' => 'Follow-up reminders created in the period.',
+                'how' => 'Reminders on the leads you can see, created in the period: done = completed, overdue = not done and past their due time.',
+                'note' => '',
+            ],
+            'crmAnalytics.automation.completion' => [
+                'what' => 'Share of the period\'s reminders that were done.',
+                'how' => 'Completed reminders ÷ reminders created in the period. Pending = not done yet.',
+                'note' => '',
+            ],
+            'crmAnalytics.automation.hot' => [
+                'what' => 'The period\'s leads flagged hot.',
+                'how' => 'Leads created in the period that carry the hot flag (set by a hot trigger such as a repeat enquiry, a meeting or a quote request).',
+                'note' => '',
+            ],
+            'crmAnalytics.automation.inactive' => [
+                'what' => 'Open leads that have gone quiet.',
+                'how' => "Leads not yet won or lost with no activity for more than {$inactive} days, whenever they were created (not only this period).",
+                'note' => 'The number of days is set in CRM → Automation.',
+            ],
+            'crmAnalytics.automation.recovered' => [
+                'what' => 'Lost leads brought back.',
+                'how' => 'Leads whose recovery (the 30–60 day re-engagement queue) was marked recovered in the period.',
+                'note' => '',
+            ],
+            'crmAnalytics.reps' => [
+                'what' => 'How each rep is doing with the period\'s leads.',
+                'how' => 'Assigned = the period\'s leads assigned to the rep. Completed follow-ups / overdue tasks = the rep\'s reminders created in the period that are done / not done and past due. Conversions = their assigned leads in a won stage (and % of assigned). Lost = their assigned leads in a lost stage.',
+                'note' => $period.' Click a rep to open their leads.',
+            ],
+        ];
+    }
 }

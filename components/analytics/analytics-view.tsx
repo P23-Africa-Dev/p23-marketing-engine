@@ -2,7 +2,6 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   ResponsiveContainer,
   BarChart,
@@ -35,8 +34,11 @@ import {
 import type {
   AnalyticsChannel,
   AnalyticsDateRange,
+  AnalyticsDetailRef,
   ChannelAnalyticsSnapshot,
 } from "@/lib/api/contracts/channel-analytics";
+import { AnalyticsDetailsDrawer } from "./analytics-details-drawer";
+import { columnDefinitionKey } from "@/lib/analytics/column-definitions";
 import type { SocialPlatformSlug } from "@/lib/api/contracts/social-platform-analytics";
 import {
   downloadAnalyticsReport,
@@ -228,7 +230,6 @@ function GroupBrandIcon({ group }: { group: string }) {
 }
 
 export function AnalyticsView() {
-  const router = useRouter();
   const [mounted, setMounted] = useState(false);
   const [activeSection, setActiveSection] = useState<AnalyticsSection>("overview");
   const [channel, setChannel] = useState<AnalyticsChannel>("website");
@@ -242,6 +243,8 @@ export function AnalyticsView() {
   const [hoveredDonutId, setHoveredDonutId] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
+  /** The table row / bar whose details panel is open. */
+  const [detail, setDetail] = useState<AnalyticsDetailRef | null>(null);
 
   // Restore the channel, platform tab and range from the address, so a reload
   // (or a shared link) opens the same view: /analytics?channel=social&tab=linkedin&range=30d
@@ -280,21 +283,22 @@ export function AnalyticsView() {
   const hint = (website: MetricKey, social: MetricKey): MetricKey =>
     channel === "website" ? website : social;
 
+  function openPlatform(tab: SocialPlatformSlug) {
+    setDetail(null);
+    setActiveSection(tab);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
   /**
-   * Where a row or bar leads: on the Social channel, that platform's own tab;
-   * on the Website channel, the website leads in the CRM (as before).
-   * Returns null when there is nowhere specific to go.
+   * Where a chart bar leads: a Social bar opens that platform's own tab; a
+   * Website bar (a landing page) opens its details panel. Null = nowhere specific.
    */
-  function drillDownFor(id: string): (() => void) | null {
+  function drillDownFor(id: string, barDetail?: AnalyticsDetailRef | null): (() => void) | null {
     if (channel === "social") {
       const tab = platformTabForId(id);
-      if (!tab) return null;
-      return () => {
-        setActiveSection(tab);
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      };
+      return tab ? () => openPlatform(tab) : null;
     }
-    return snapshot ? () => router.push(snapshot.hero.secondaryCtaHref) : null;
+    return barDetail ? () => setDetail(barDetail) : null;
   }
 
   // Reset group filter, active social sub-section & donut hover cleanly when switching channels
@@ -454,6 +458,13 @@ export function AnalyticsView() {
             </div>
           )}
 
+          <AnalyticsDetailsDrawer
+            detail={detail}
+            range={dateRange}
+            onClose={() => setDetail(null)}
+            onOpenPlatform={(platform) => (platform === activeSection ? setDetail(null) : openPlatform(platform))}
+          />
+
           {channel === "social" && activeSection !== "overview" ? (
             <SocialPlatformView
               platform={activeSection}
@@ -462,6 +473,7 @@ export function AnalyticsView() {
               onDateRangeChange={setDateRange}
               onSwitchToWebsite={() => handleSwitchChannel("website")}
               onToast={showToast}
+              onShowDetails={setDetail}
             />
           ) : (
             <>
@@ -596,7 +608,11 @@ export function AnalyticsView() {
                   </div>
                   <button
                     type="button"
-                    onClick={() => router.push(snapshot.hero.secondaryCtaHref)}
+                    onClick={() =>
+                      document
+                        .querySelector('[data-testid="channel-analytics-report-table"]')
+                        ?.scrollIntoView({ behavior: "smooth", block: "start" })
+                    }
                     aria-label="Inspect channel breakdown"
                     className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-[#09232d] hover:bg-[#2ae9c9] transition-colors cursor-pointer shrink-0"
                   >
@@ -682,7 +698,7 @@ export function AnalyticsView() {
                                   · <strong>{row.secondaryLabel}</strong>
                                 </p>
                                 <p className="text-white/70 mt-0.5 tabular-nums">
-                                  Pipeline:{" "}
+                                  Stated budget:{" "}
                                   <strong>{row.revenueFormatted}</strong> (
                                   {row.conversions.toLocaleString("en-US")}{" "}
                                   {row.conversions === 1 ? "lead" : "leads"})
@@ -704,14 +720,15 @@ export function AnalyticsView() {
                           // Use the bar's own datum: Recharts' index skips bars it did not draw (zero values).
                           const datum = bar as { id?: string; payload?: { id?: string } };
                           const id = datum.payload?.id ?? datum.id;
-                          if (id) drillDownFor(id)?.();
+                          const item = snapshot.barChart.items.find((b) => b.id === id);
+                          if (item) drillDownFor(item.id, item.detail)?.();
                         }}
                       >
                         {snapshot.barChart.items.map((entry) => (
                           <Cell
                             key={entry.id}
                             fill={entry.color}
-                            className={drillDownFor(entry.id) ? "cursor-pointer" : undefined}
+                            className={drillDownFor(entry.id, entry.detail) ? "cursor-pointer" : undefined}
                           />
                         ))}
                       </Bar>
@@ -1167,26 +1184,34 @@ export function AnalyticsView() {
             <table className="w-full min-w-[780px] border-collapse text-left text-xs">
               <thead>
                 <tr className="border-b border-[#09232d]/10 text-[10.5px] font-bold uppercase tracking-wider text-[#64748b]">
-                  {snapshot.reportTable.columns.map((col, idx) => (
-                    <th
-                      key={col}
-                      className={`py-3 px-3 ${idx >= 3 ? "text-right" : ""}`}
-                    >
-                      {col}
-                    </th>
-                  ))}
+                  {snapshot.reportTable.columns.map((col, idx) => {
+                    const defKey = columnDefinitionKey(channel, col);
+                    const def = defKey ? snapshot.definitions[defKey] : undefined;
+                    return (
+                      <th
+                        key={col}
+                        className={`py-3 px-3 ${idx >= 3 ? "text-right" : ""}`}
+                      >
+                        <span className={`inline-flex items-center gap-1 ${idx >= 3 ? "justify-end" : ""}`}>
+                          {col}
+                          {def && <InfoHint id={defKey ?? col} definition={def} label={`About ${col.toLowerCase()}`} />}
+                        </span>
+                      </th>
+                    );
+                  })}
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#09232d]/[0.06]">
                 {filteredRows.length === 0 && (
                   <tr>
-                    <td colSpan={9} className="py-6 px-3 text-center text-[12px] text-[#64748b]">
+                    <td colSpan={snapshot.reportTable.columns.length} className="py-6 px-3 text-center text-[12px] text-[#64748b]">
                       No visits in this period{groupFilter !== snapshot.reportTable.filterAllLabel ? ` for ${groupFilter}` : ""}.
                     </td>
                   </tr>
                 )}
                 {paginatedRows.map((row) => {
-                  const open = drillDownFor(row.id);
+                  const rowDetail = row.detail ?? null;
+                  const open = rowDetail ? () => setDetail(rowDetail) : null;
                   return (
                   <tr
                     key={row.id}
@@ -1194,12 +1219,13 @@ export function AnalyticsView() {
                     onClick={open ?? undefined}
                     onKeyDown={open ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } } : undefined}
                     tabIndex={open ? 0 : undefined}
-                    role={open ? "link" : undefined}
-                    aria-label={open && channel === "social" ? `Open ${row.group} analytics` : undefined}
+                    role={open ? "button" : undefined}
+                    aria-label={open ? `Show details for ${row.name}${channel === "social" ? ` (${row.group})` : ""}` : undefined}
                     className={`transition-colors ${open ? "hover:bg-[#f4f7f8] cursor-pointer focus-visible:outline-2 focus-visible:outline-[#0d9488]" : ""}`}
                   >
-                    <td className="py-3.5 px-3 font-bold text-[#09232d]">
-                      {row.name}
+                    <td className="py-3.5 px-3 text-[#09232d]">
+                      <span className="block font-bold">{row.name}</span>
+                      {row.nameDetail && <span className="block text-[11px] font-medium text-[#64748b]">{row.nameDetail}</span>}
                     </td>
                     <td className="py-3.5 px-3 text-[#09232d] font-medium">
                       <div className="inline-flex items-center gap-2.5">
@@ -1224,6 +1250,11 @@ export function AnalyticsView() {
                     <td className="py-3.5 px-3 text-right font-semibold text-[#0d9488] tabular-nums">
                       {channel === "website" && snapshot.meta.ctaTracking === false ? "—" : row.clicks.toLocaleString("en-US")}
                     </td>
+                    {snapshot.reportTable.columns.length >= 10 && (
+                      <td className="py-3.5 px-3 text-right font-semibold text-[#09232d] tabular-nums">
+                        {row.leads.toLocaleString("en-US")}
+                      </td>
+                    )}
                     <td className="py-3.5 px-3 text-right font-semibold text-[#6d28d9] tabular-nums">
                       {row.ratePct}%
                     </td>
@@ -1236,6 +1267,17 @@ export function AnalyticsView() {
               </tbody>
             </table>
           </div>
+
+          <p className="mt-3 text-[11.5px] text-[#64748b]">
+            Click a row to see how its figures are worked out and the leads behind them.
+            {(snapshot.meta.unmatchedLeads ?? 0) > 0 && (
+              <span data-testid="unmatched-leads-note">
+                {" "}{snapshot.meta.unmatchedLeads!.toLocaleString("en-US")} website{" "}
+                {snapshot.meta.unmatchedLeads === 1 ? "lead" : "leads"} in this period could not be matched to a visit and{" "}
+                {snapshot.meta.unmatchedLeads === 1 ? "is" : "are"} not counted on any row.
+              </span>
+            )}
+          </p>
 
           {filteredRows.length > 0 && (
             <div

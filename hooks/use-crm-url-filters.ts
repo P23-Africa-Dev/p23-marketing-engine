@@ -13,6 +13,8 @@ export type CrmUrlFilters = {
   preset?: string;
   search: string;
   stage: string;
+  /** Leads that reached this stage or a later one (from CRM Analytics funnel bars). */
+  reached: string;
   source: string;
   ownerId: string;
   engine: string;
@@ -45,6 +47,7 @@ export function useCrmUrlFilters() {
       preset: searchParams.get("preset") ?? "",
       search: searchParams.get("search") ?? "",
       stage: searchParams.get("stage") ?? "all",
+      reached: searchParams.get("reached") ?? "",
       source: searchParams.get("source") ?? "all",
       ownerId: searchParams.get("ownerId") ?? "all",
       engine: searchParams.get("engine") ?? "all",

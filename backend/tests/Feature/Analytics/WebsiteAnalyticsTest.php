@@ -19,6 +19,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Testing\TestResponse;
 use Tests\Feature\Customers\CustomersTestCase;
 
 class WebsiteAnalyticsTest extends CustomersTestCase
@@ -367,7 +368,8 @@ class WebsiteAnalyticsTest extends CustomersTestCase
             foreach (['hero', 'bar1', 'bar2Left', 'bar2Right', 'barChart', 'donut', 'funnel', 'trackedAssets', 'reportTable', 'meta', 'definitions'] as $key) {
                 $this->assertArrayHasKey($key, $d, "{$range}.{$key}");
             }
-            $this->assertCount(9, $d['reportTable']['columns']);
+            $this->assertCount(10, $d['reportTable']['columns']);
+            $this->assertSame(['LEADS', 'CVR', 'STATED BUDGET'], array_slice($d['reportTable']['columns'], 7));
         }
         $all = $this->data('website?range=all');
         $this->assertSame(2, $all['hero']['primaryValue']);
@@ -421,6 +423,95 @@ class WebsiteAnalyticsTest extends CustomersTestCase
         $tt = $this->data('social/tiktok?range=30d');
         $this->assertSame(0, $tt['hero']['primaryValue']);
         $this->assertSame([], $tt['table']['rows']);
+    }
+
+    // ---- row details ------------------------------------------------------------
+
+    /** Two Instagram visits tagged "ig" that each became a lead (one lost), one untagged Instagram visit, one LinkedIn campaign visit. */
+    private function socialScenario(): void
+    {
+        $this->visit('2026-12-14 08:00:00', 'Home_Page', ['ip_address' => '41.0.0.1', 'page_url' => 'https://p23africa.com/?utm_source=ig&utm_medium=social']);
+        $this->visit('2026-12-14 08:05:00', 'Service_Page', ['ip_address' => '41.0.0.1']);
+        $this->visit('2026-12-12 08:00:00', 'Founders_Playbook_Page', ['ip_address' => '41.0.0.9', 'page_url' => 'https://p23africa.com/playbook?utm_source=ig&utm_medium=social']);
+        $this->visit('2026-12-13 08:00:00', 'Home_Page', ['ip_address' => '41.0.0.2', 'referrer' => 'https://l.instagram.com/']);
+        $this->visit('2026-12-13 09:00:00', 'Service_Page', ['ip_address' => '41.0.0.3', 'page_url' => 'https://p23africa.com/services?utm_source=linkedin&utm_medium=social&utm_campaign=dec-launch']);
+
+        $this->contact(1, '41.0.0.1', '2026-12-14 08:10:00');
+        $this->contact(2, '41.0.0.9', '2026-12-12 08:10:00');
+        $this->lead(['name' => 'Ada Ventures', 'meta' => ['legacy' => ['resource' => 'contact_submissions', 'id' => 1]], 'budget_amount' => 1000, 'acquired_at' => '2026-12-14 08:10:00']);
+        $this->lead(['name' => 'Lost Co', 'status' => 'lost', 'meta' => ['legacy' => ['resource' => 'contact_submissions', 'id' => 2]], 'budget_amount' => 5000, 'acquired_at' => '2026-12-12 08:10:00']);
+        $this->build();
+    }
+
+    private function details(string $kind, string $key, string $range = '30d'): TestResponse
+    {
+        $this->as($this->admin);
+
+        return $this->getJson('/api/v1/analytics/details?'.http_build_query(['kind' => $kind, 'key' => $key, 'range' => $range]));
+    }
+
+    public function test_details_show_the_leads_and_formulas_behind_a_social_row(): void
+    {
+        $this->socialScenario();
+        $d = $this->data('social?range=30d');
+        $row = collect($d['reportTable']['rows'])->firstWhere('name', 'ig');
+        $this->assertSame(['kind' => 'campaign', 'key' => 'instagram:ig'], $row['detail']);
+        $this->assertSame([2, 2, '£1,000'], [$row['volume'], $row['leads'], $row['revenueFormatted']]);
+        $this->assertSame('Stated Budget from Social Leads', $d['bar1']['label']);
+        $this->assertSame(['LEADS', 'CVR', 'STATED BUDGET'], array_slice($d['reportTable']['columns'], 7));
+
+        $details = $this->details('campaign', 'instagram:ig')->assertOk()->json('data');
+        $figures = collect($details['figures'])->keyBy('key');
+        $this->assertSame(['2', '2', '100%', '£1,000'], [$figures['visits']['value'], $figures['leads']['value'], $figures['cvr']['value'], $figures['budget']['value']]);
+        $this->assertStringContainsString('2 leads ÷ 2 visits', $figures['cvr']['formula']);
+        $this->assertStringContainsString('1 of 1 open lead gave one; 1 lost lead is left out, whatever they stated', $figures['budget']['formula']);
+        $this->assertStringContainsString('Not money received', $figures['budget']['formula']);
+
+        // The leads behind the figure, largest budget first, with how each was matched.
+        $this->assertSame(['Lost Co', 'Ada Ventures'], array_column($details['leads'], 'name'));
+        $this->assertTrue($details['leads'][0]['lost']);
+        $this->assertSame('£1,000', $details['leads'][1]['budgetFormatted']);
+        $this->assertStringStartsWith('Same IP address', $details['leads'][1]['matchedBy']);
+        $this->assertStringStartsWith('/crm/leads?leadId=', $details['leads'][1]['href']);
+        $this->assertSame([['utmSource' => 'ig', 'utmMedium' => 'social', 'utmCampaign' => null, 'visits' => 2]], $details['tags']);
+        $this->assertSame('instagram', $details['actions'][0]['platform']);
+    }
+
+    public function test_every_row_opens_details_that_match_it(): void
+    {
+        $this->socialScenario();
+
+        foreach ($this->data('social?range=30d')['reportTable']['rows'] as $row) {
+            $f = collect($this->details($row['detail']['kind'], $row['detail']['key'])->assertOk()->json('data.figures'))->keyBy('key');
+            $this->assertSame([(string) $row['volume'], (string) $row['leads'], $row['revenueFormatted']], [$f['visits']['value'], $f['leads']['value'], $f['budget']['value']], $row['name']);
+        }
+        foreach ($this->data('website?range=30d')['reportTable']['rows'] as $row) {
+            $f = collect($this->details($row['detail']['kind'], $row['detail']['key'])->assertOk()->json('data.figures'))->keyBy('key');
+            $this->assertSame([(string) $row['volume'], (string) $row['leads'], $row['revenueFormatted']], [$f['sessions']['value'], $f['leads']['value'], $f['budget']['value']], $row['name']);
+        }
+        $rows = $this->data('social/instagram?range=30d')['table']['rows'];
+        $this->assertNotEmpty($rows);
+        foreach ($rows as $row) {
+            $f = collect($this->details($row['detail']['kind'], $row['detail']['key'])->assertOk()->json('data.figures'))->keyBy('key');
+            $this->assertSame([$row['col3'], $row['col7'], $row['col9']], [$f['visits']['value'], $f['leads']['value'], $f['budget']['value']], $row['title']);
+        }
+    }
+
+    public function test_details_explain_the_rules_and_reject_bad_requests(): void
+    {
+        config(['analytics.engaged_min_pages' => 3]);
+        $this->socialScenario();
+
+        $engaged = collect($this->details('campaign', 'instagram:__untagged')->assertOk()->json('data.figures'))->firstWhere('key', 'engaged');
+        $this->assertStringContainsString('viewed 3+ pages', $engaged['formula']);
+        $hint = $this->data('social?range=30d')['definitions']['social.col.engaged'];
+        $this->assertStringContainsString('3 or more pages', $hint['how']);
+        $this->assertArrayHasKey('website.col.budget', $this->data('website?range=30d')['definitions']);
+
+        $this->details('campaign', 'myspace:ig')->assertNotFound();
+        $this->details('landing', '../etc')->assertNotFound();
+        $this->details('pipeline', 'x')->assertStatus(422);
+        $this->details('campaign', 'instagram:ig', '5y')->assertStatus(422);
     }
 
     public function test_exports_are_csv_with_definitions_and_formula_guard(): void

@@ -137,16 +137,19 @@ function social(range: AnalyticsDateRange): ChannelAnalyticsSnapshot {
       filterLabel: "Filter social reports by platform",
       filterAllLabel: "All Platforms",
       filterOptions: ["All Platforms", "LinkedIn", "Instagram"],
-      columns: ["CAMPAIGN / LINK", "PLATFORM", "TYPE", "VISITS", "ENGAGED", "AVG. TIME", "HIGH-INTENT", "CVR", "PIPELINE"],
+      columns: ["CAMPAIGN / LINK", "PLATFORM", "TYPE", "VISITS", "ENGAGED", "AVG. TIME", "HIGH-INTENT", "LEADS", "CVR", "STATED BUDGET"],
       rows: [
-        { id: "sr-instagram-ig", name: "ig", group: "Instagram", tag: "Tagged link", volume: 938, metricA: "201", metricB: "—", clicks: 80, ratePct: 0.4, leads: 4, revenueGbp: 900, revenueFormatted: "£900" },
-        { id: "sr-linkedin-dec", name: "dec-launch", group: "LinkedIn", tag: "Tagged link", volume: 28, metricA: "9", metricB: "41s", clicks: 6, ratePct: 3.57, leads: 1, revenueGbp: 1200, revenueFormatted: "£1,200" },
+        { id: "sr-instagram-ig", detail: { kind: "campaign", key: "instagram:ig" }, name: "ig", nameDetail: 'Link tagged "ig"', group: "Instagram", tag: "Tagged link", volume: 938, metricA: "201", metricB: "—", clicks: 80, ratePct: 0.4, leads: 4, revenueGbp: 900, revenueFormatted: "£900" },
+        { id: "sr-linkedin-dec", detail: { kind: "campaign", key: "linkedin:dec-launch" }, name: "dec-launch", group: "LinkedIn", tag: "Tagged link", volume: 28, metricA: "9", metricB: "41s", clicks: 6, ratePct: 3.57, leads: 1, revenueGbp: 1200, revenueFormatted: "£1,200" },
         { id: "sr-threads-untagged", name: "Untagged links & profile", group: "Threads", tag: "Referral", volume: 2, metricA: "0", metricB: "—", clicks: 0, ratePct: 0, leads: 0, revenueGbp: 0, revenueFormatted: "£0" },
       ],
     },
+    meta: { ...meta, unmatchedLeads: 2 },
     definitions: {
       "social.hero": def("Social visits"),
       "social.engagementRate": def("Engagement rate"),
+      "social.col.cvr": def("How many of these visits became a lead"),
+      "social.col.budget": def("What these leads said they could spend. Not money received"),
     },
   };
 }
@@ -235,6 +238,28 @@ vi.mock("@/hooks/use-channel-analytics", () => ({
   }),
   useRefreshAnalytics: () => ({ refresh: state.refresh, refreshing: false }),
   downloadAnalyticsReport: state.download,
+  // The details panel: one LinkedIn lead behind the "dec-launch" row.
+  useAnalyticsDetails: (detail: { kind: string; key: string } | null) => ({
+    isLoading: false,
+    isError: false,
+    error: null,
+    data: detail
+      ? {
+          kind: detail.kind, key: detail.key, range: "1y", title: "dec-launch · LinkedIn", subtitle: "Visits tagged dec-launch.", period: "Last 12 months",
+          figures: [
+            { key: "visits", label: "Visits", value: "28", formula: "21 different visitors; bots left out." },
+            { key: "cvr", label: "CVR", value: "3.57%", formula: "1 lead ÷ 28 visits." },
+            { key: "budget", label: "Stated budget", value: "£1,200", formula: "The budgets leads typed into the website form. Not money received." },
+          ],
+          leads: [{ id: 42, name: "Ada Ventures", company: "Ada Ltd", origin: "Website", budgetGbp: 1200, budgetFormatted: "£1,200", stage: "Qualified", lost: false, matchedBy: "Same website session", arrivedAt: "2026-12-10T10:00:00Z", href: "/crm/leads?leadId=42" }],
+          landingPages: [{ route: "Service_Page", title: "Services", visits: 28, share: 100 }],
+          tags: [{ utmSource: "linkedin", utmMedium: "social", utmCampaign: "dec-launch", visits: 28 }],
+          referrers: [],
+          actions: [{ type: "platform", platform: "linkedin", label: "Open LinkedIn page" }],
+          note: null,
+        }
+      : undefined,
+  }),
 }));
 
 function pickOption(label: string, optionLabel: string) {
@@ -338,7 +363,7 @@ describe("AnalyticsView (measured website & social data)", () => {
     pickOption("Filter social reports by platform", "LinkedIn");
     table = screen.getByTestId("channel-analytics-report-table").textContent ?? "";
     expect(table).toContain("dec-launch");
-    expect(table).not.toContain("ig");
+    expect(screen.queryByTestId("report-row-sr-instagram-ig")).toBeNull();
   });
 
   it("shows platform pages from the API, with the sub-nav only on Social media", () => {
@@ -419,19 +444,42 @@ describe("AnalyticsView (measured website & social data)", () => {
     expect(window.location.search).toBe("?channel=social&tab=linkedin&range=30d");
   });
 
-  it("opens a social row's own platform tab instead of Social Listening", async () => {
+  it("opens a row's details: formulas, the leads behind the budget, tags, and the platform page", async () => {
     render(<AnalyticsView />);
     fireEvent.click(screen.getByTestId("toggle-social-channel"));
 
     fireEvent.click(screen.getByTestId("report-row-sr-linkedin-dec"));
 
-    expect(await screen.findByTestId("platform-analytics-linkedin")).toBeDefined();
-    expect(screen.getByTestId("analytics-subnav-linkedin").getAttribute("aria-selected")).toBe("true");
-    await waitFor(() => expect(window.location.search).toBe("?channel=social&tab=linkedin&range=1y"));
+    const panel = await screen.findByTestId("analytics-details");
+    expect(screen.getByTestId("details-figure-cvr").textContent).toContain("1 lead ÷ 28 visits");
+    expect(screen.getByTestId("details-figure-budget").textContent).toContain("Not money received");
+    const lead = screen.getByTestId("details-lead-42");
+    expect(lead.textContent).toContain("Ada Ventures");
+    expect(lead.textContent).toContain("£1,200");
+    expect(lead.querySelector("a")?.getAttribute("href")).toBe("/crm/leads?leadId=42");
+    expect(panel.textContent).toContain("utm_source=linkedin&utm_medium=social&utm_campaign=dec-launch");
     expect(mockPush).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByTestId("details-open-platform"));
+    expect(await screen.findByTestId("platform-analytics-linkedin")).toBeDefined();
+    await waitFor(() => expect(window.location.search).toBe("?channel=social&tab=linkedin&range=1y"));
+    expect(screen.queryByTestId("analytics-details")).toBeNull();
   });
 
-  it("leaves rows for platforms without their own tab unclickable", () => {
+  it("shows the Leads column, column hints, the tag line and the unmatched-leads note", () => {
+    render(<AnalyticsView />);
+    fireEvent.click(screen.getByTestId("toggle-social-channel"));
+
+    const table = screen.getByTestId("channel-analytics-report-table");
+    expect(table.textContent).toContain("STATED BUDGET");
+    expect(table.textContent).not.toContain("PIPELINE");
+    expect(screen.getByTestId("info-hint-social.col.cvr")).toBeDefined();
+    expect(screen.getByTestId("info-hint-social.col.budget")).toBeDefined();
+    expect(screen.getByTestId("report-row-sr-instagram-ig").textContent).toContain('Link tagged "ig"');
+    expect(screen.getByTestId("unmatched-leads-note").textContent).toContain("2 website leads");
+  });
+
+  it("leaves rows without details unclickable", () => {
     render(<AnalyticsView />);
     fireEvent.click(screen.getByTestId("toggle-social-channel"));
 
@@ -439,7 +487,7 @@ describe("AnalyticsView (measured website & social data)", () => {
     expect(row.getAttribute("role")).toBeNull();
     fireEvent.click(row);
 
-    expect(screen.getByTestId("analytics-subnav-overview").getAttribute("aria-selected")).toBe("true");
+    expect(screen.queryByTestId("analytics-details")).toBeNull();
     expect(mockPush).not.toHaveBeenCalled();
   });
 
