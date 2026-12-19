@@ -219,6 +219,7 @@ vi.mock("@/hooks/use-channel-analytics", () => ({
       return { data: undefined, isError: true, error: new Error("Couldn't reach the server."), refetch: vi.fn() };
     }
     const base = channel === "website" ? website(range) : social(range);
+    if (channel === "social" && state.split) base.meta = { ...base.meta, layout: "split" };
     const data =
       channel === "website" && state.websiteRows
         ? { ...base, reportTable: { ...base.reportTable, rows: state.websiteRows } }
@@ -246,6 +247,7 @@ describe("AnalyticsView (measured website & social data)", () => {
     state.pending = false;
     state.fail = false;
     state.split = false;
+    window.history.replaceState(null, "", "/analytics");
     state.websiteRows = null;
     state.refresh.mockReset().mockResolvedValue(website("30d"));
     state.download.mockReset().mockImplementation(async (channel: string, range: string, platform?: string) =>
@@ -384,19 +386,43 @@ describe("AnalyticsView (measured website & social data)", () => {
     state.split = true;
     const { unmount } = render(<AnalyticsView />);
     fireEvent.click(screen.getByTestId("toggle-social-channel"));
-    fireEvent.click(screen.getByTestId("analytics-subnav-linkedin"));
     expect(screen.getByTestId("platform-website-section").textContent).toContain("Measured on p23africa.com");
+    expect(screen.queryByText("From your accounts")).toBeNull();
+    fireEvent.click(screen.getByTestId("analytics-subnav-linkedin"));
+    expect(screen.getByTestId("platform-api-source")).toBeDefined();
     expect(screen.getByTestId("platform-account-section").getAttribute("data-state")).toBe("not_connected");
     expect(screen.queryByText("Engagement Rate")).toBeNull();
     unmount();
 
     state.split = false;
+    window.history.replaceState(null, "", "/analytics");
     render(<AnalyticsView />);
     fireEvent.click(screen.getByTestId("toggle-social-channel"));
-    fireEvent.click(screen.getByTestId("analytics-subnav-linkedin"));
     expect(screen.queryByTestId("platform-website-section")).toBeNull();
+    fireEvent.click(screen.getByTestId("analytics-subnav-linkedin"));
     expect(screen.queryByTestId("platform-account-section")).toBeNull();
     expect(screen.getByText("Engagement Rate")).toBeDefined();
+  });
+
+  it("keeps the channel, platform tab and range in the address, and reopens them after a reload", async () => {
+    const { unmount } = render(<AnalyticsView />);
+    fireEvent.click(screen.getByTestId("toggle-social-channel"));
+    fireEvent.click(screen.getByTestId("analytics-subnav-youtube"));
+    await waitFor(() => expect(window.location.search).toBe("?channel=social&tab=youtube&range=1y"));
+    unmount();
+
+    // A reload renders the page afresh from the same address.
+    window.history.replaceState(null, "", "/analytics?channel=social&tab=linkedin&range=30d");
+    render(<AnalyticsView />);
+    expect(await screen.findByTestId("platform-analytics-linkedin")).toBeDefined();
+    expect(window.location.search).toBe("?channel=social&tab=linkedin&range=30d");
+  });
+
+  it("ignores an unknown tab or range in the address", async () => {
+    window.history.replaceState(null, "", "/analytics?channel=social&tab=myspace&range=5y");
+    render(<AnalyticsView />);
+    await waitFor(() => expect(window.location.search).toBe("?channel=social&range=1y"));
+    expect(screen.queryByTestId("platform-analytics-myspace")).toBeNull();
   });
 
   it("shows an error, never sample figures, when the API fails", () => {

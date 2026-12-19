@@ -39,6 +39,7 @@ describe("TrackedLinkBuilder", () => {
     Object.assign(navigator, { clipboard: { writeText } });
     render(<TrackedLinkBuilder platformName="LinkedIn" utmSource="linkedin" perPost siteUrl="https://p23africa.com/" />);
 
+    expect(screen.getByTestId("link-output").textContent).toBe("Name the campaign first: your tracked link appears here.");
     fireEvent.click(screen.getByTestId("link-copy"));
     expect(screen.getByTestId("link-error").textContent).toBe("Name the campaign first");
     expect(writeText).not.toHaveBeenCalled();

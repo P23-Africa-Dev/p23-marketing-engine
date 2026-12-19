@@ -50,10 +50,12 @@ import { MetricDefinitionsContext, type MetricKey } from "@/lib/dashboard/metric
 import { ChartSkeleton } from "./analytics-skeleton";
 import { AnalyticsStatus, DeltaPill } from "./analytics-bits";
 import { SocialPlatformView } from "./social-platform-view";
-import { PlatformStatusStrip, WebsiteSectionHeader } from "./platform-account-section";
+import { WebsiteSectionHeader } from "./platform-account-section";
 import "./analytics.css";
 
 type AnalyticsSection = "overview" | SocialPlatformSlug;
+
+const DATE_RANGES = ["7d", "30d", "90d", "1y", "all"] as const satisfies readonly AnalyticsDateRange[];
 
 const SUBNAV_SECTIONS: Array<{ key: AnalyticsSection; label: string }> = [
   { key: "overview", label: "Overview" },
@@ -230,9 +232,33 @@ export function AnalyticsView() {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
 
+  // Restore the channel, platform tab and range from the address, so a reload
+  // (or a shared link) opens the same view: /analytics?channel=social&tab=linkedin&range=30d
   useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const c = q.get("channel");
+    const t = q.get("tab");
+    const r = q.get("range");
+    if (c === "social") {
+      setChannel("social");
+      setGroupFilter("All Platforms");
+      const section = SUBNAV_SECTIONS.find((s) => s.key === t);
+      if (section) setActiveSection(section.key);
+    }
+    if (r && (DATE_RANGES as readonly string[]).includes(r)) setDateRange(r as AnalyticsDateRange);
     setMounted(true);
   }, []);
+
+  // Keep the address in step with what is on screen (replace, so Back still leaves the page).
+  useEffect(() => {
+    if (!mounted) return;
+    const url = new URL(window.location.href);
+    for (const key of ["channel", "tab", "range"]) url.searchParams.delete(key);
+    url.searchParams.set("channel", channel);
+    if (channel === "social" && activeSection !== "overview") url.searchParams.set("tab", activeSection);
+    url.searchParams.set("range", dateRange);
+    if (url.href !== window.location.href) window.history.replaceState(window.history.state, "", url);
+  }, [mounted, channel, activeSection, dateRange]);
 
   const showingPlatform = channel === "social" && activeSection !== "overview";
   const query = useChannelAnalytics(channel, dateRange, !showingPlatform);
@@ -412,8 +438,13 @@ export function AnalyticsView() {
           ) : (
             <>
 
-        {/* Top-Right Action Pills Bar (in dark hero band, directly above right rail) */}
+        {/* Action Pills Bar (in dark hero band); on the split Social tab it also labels the website figures */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-end gap-2.5">
+          {channel === "social" && snapshot?.meta.layout === "split" && (
+            <div className="sm:mr-auto">
+              <WebsiteSectionHeader />
+            </div>
+          )}
           <div className="flex flex-wrap items-center justify-end gap-2.5 w-full sm:w-auto">
             {/* Pill 1: Channel Anchor Buttons (Website | Social media) */}
             <div
@@ -496,13 +527,6 @@ export function AnalyticsView() {
           />
         ) : (
           <>
-
-        {channel === "social" && snapshot.meta.layout === "split" && snapshot.meta.platformStatuses && (
-          <>
-            <PlatformStatusStrip statuses={snapshot.meta.platformStatuses} onOpen={(p) => setActiveSection(p)} />
-            <WebsiteSectionHeader platformName="Social media" syncedLabel={snapshot.meta.syncedLabel} />
-          </>
-        )}
 
         {/* Primary 3-Column Bento Grid */}
         <div className="grid grid-cols-1 xl:grid-cols-[minmax(300px,0.84fr)_minmax(0,1.22fr)_minmax(345px,0.98fr)] gap-5 items-start">
