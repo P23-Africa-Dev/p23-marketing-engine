@@ -11,11 +11,13 @@ import {
   Cell,
 } from "recharts";
 import {
+  ArrowDown,
   Calendar,
   Download,
   Globe,
   Link2,
   MousePointerClick,
+  Plug,
   Share2,
   ShieldCheck,
   TrendingUp,
@@ -252,15 +254,29 @@ export function SocialPlatformView({
     >
       {/* Top-Right Controls Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div className="flex min-w-0 items-center gap-2">
         <span
           data-testid="platform-api-source"
-          className="inline-flex w-fit items-center gap-1.5 rounded-full border border-[#2ae9c9]/25 bg-white/[0.06] px-3 py-1 text-[11px] font-semibold text-[#2ae9c9]"
+          title={snapshot?.apiSource}
+          className="inline-flex w-fit min-w-0 items-center gap-1.5 rounded-full border border-[#2ae9c9]/25 bg-white/[0.06] px-3 py-1 text-[11px] font-semibold text-[#2ae9c9]"
         >
           <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-          {snapshot ? <span>{snapshot.apiSource}</span> : <span className="h-3 w-32 rounded bg-white/15 motion-safe:animate-pulse" />}
+          {snapshot ? <span className="truncate">{snapshot.apiSource}</span> : <span className="h-3 w-32 rounded bg-white/15 motion-safe:animate-pulse" />}
         </span>
+        {split && snapshot?.account && (snapshot.account.state === "not_connected" || snapshot.account.state === "reconnect") && (
+          <a
+            href="#platform-account-card"
+            data-testid="account-connect-shortcut"
+            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#2ae9c9] px-3 py-1 text-[11px] font-bold text-[#09232d] hover:bg-[#5ff0d8]"
+          >
+            <Plug className="h-3.5 w-3.5" aria-hidden />
+            {snapshot.account.state === "reconnect" ? "Reconnect" : "Connect"} {snapshot.account.platformName}
+            <ArrowDown className="h-3.5 w-3.5" aria-hidden />
+          </a>
+        )}
+        </div>
 
-        <div className="flex flex-wrap items-center justify-end gap-2.5">
+        <div className="flex flex-wrap items-center justify-end gap-2.5 lg:shrink-0 lg:flex-nowrap">
           {/* Keep Website | Social media toggle accessible from individual platform views */}
           <div
             role="tablist"
@@ -464,7 +480,6 @@ export function SocialPlatformView({
               )}
             </div>
           </div>
-          {split && donut}
         </div>
 
         {/* Column 2: Mint Hero Card + 2 Stacked Dark KPI Bars + Fluid Donut */}
@@ -524,7 +539,6 @@ export function SocialPlatformView({
             </div>
 
             {/* Split layout: the account card takes this slot (the classic layout's account figures). */}
-            {split && snapshot.account && <PlatformAccountCard section={snapshot.account} />}
             {!split && (
             <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-white/10 rounded-[14px] border border-[#294f5d]/40 bg-[#09232d] shadow-[var(--exec-dark-card-shadow)] overflow-hidden">
               <div className="px-4 py-3 flex items-center justify-between gap-2">
@@ -567,8 +581,8 @@ export function SocialPlatformView({
             )}
           </div>
 
-          {/* Donut: in column 1 when the account card is shown, to keep the columns even. */}
-          {!split && donut}
+          {/* Container-Responsive Donut */}
+          {donut}
         </div>
 
         {/* Column 3: Crisp White Rail (Pastel Funnel + Top Posts) */}
@@ -691,6 +705,9 @@ export function SocialPlatformView({
           </div>
         </aside>
       </div>
+
+      {/* Split layout: the account card, full width under the bento grid so the columns stay even. */}
+      {split && snapshot.account && <PlatformAccountCard section={snapshot.account} />}
 
       {/* Bottom Elevated White Post-Level Telemetry Table */}
       <div

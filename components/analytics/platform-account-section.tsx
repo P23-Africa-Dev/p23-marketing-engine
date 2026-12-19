@@ -81,11 +81,15 @@ export function PlatformAccountCard({ section }: { section: Section }) {
   const locked = section.state === "not_connected";
   const first = section.accounts[0];
   const names = section.accounts.map((a) => a.name ?? a.handle).filter(Boolean).join(", ");
-  const cols = section.cards.length >= 5 ? "sm:grid-cols-3" : "sm:grid-cols-4";
+  // Literal class names so Tailwind keeps them. Locked, the tiles share the row with "Connecting adds".
+  const cols = locked
+    ? section.cards.length >= 5 ? "sm:grid-cols-3" : "sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4"
+    : ({ 4: "sm:grid-cols-4", 5: "sm:grid-cols-3 lg:grid-cols-5", 6: "sm:grid-cols-3 lg:grid-cols-6" } as Record<number, string>)[section.cards.length] ?? "sm:grid-cols-4";
 
   const card = (
     <section
-      className="rounded-[18px] bg-[#09232d] p-4 sm:p-5 text-white"
+      id="platform-account-card"
+      className="scroll-mt-24 rounded-[20px] bg-[#09232d] p-5 sm:p-6 text-white"
       data-testid="platform-account-section"
       data-state={section.state}
     >
@@ -118,7 +122,8 @@ export function PlatformAccountCard({ section }: { section: Section }) {
               .join(" · ") || section.subtitle}
       </p>
 
-      <div className={`mt-3 grid grid-cols-2 ${cols} gap-2`}>
+      <div className={`mt-4 ${locked ? "grid gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-start" : ""}`}>
+      <div className={`grid grid-cols-2 ${cols} gap-2.5`}>
         {section.cards.map((c) => (
           <div
             key={c.key}
@@ -141,7 +146,7 @@ export function PlatformAccountCard({ section }: { section: Section }) {
       </div>
 
       {locked && (
-        <div className="mt-3 flex flex-col gap-3">
+        <div className="flex flex-col gap-3 rounded-[16px] border border-white/10 bg-white/[0.04] p-4">
           <div data-testid="account-unlocks">
             <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#b8f78e]">Connecting adds</p>
             <ul className="mt-1.5 grid gap-x-4 gap-y-1 sm:grid-cols-2">
@@ -159,11 +164,12 @@ export function PlatformAccountCard({ section }: { section: Section }) {
           </div>
         </div>
       )}
+      </div>
 
       {section.note && (
         <div
           data-testid="account-note"
-          className={`mt-3 flex flex-col gap-2.5 rounded-[12px] px-3.5 py-2.5 text-[12px] leading-relaxed ${
+          className={`mt-3 flex flex-col gap-2.5 rounded-[12px] px-3.5 py-2.5 text-[12px] leading-relaxed sm:flex-row sm:items-center sm:justify-between ${
             section.state === "reconnect" ? "bg-amber-400/10 text-amber-100" : "bg-[#b8f78e]/10 text-[#e3fcd0]"
           }`}
         >
