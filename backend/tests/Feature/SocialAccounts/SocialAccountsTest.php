@@ -584,7 +584,8 @@ class SocialAccountsTest extends CustomersTestCase
     }
 
     #[DataProvider('platforms')]
-    public function test_each_platform_explains_a_quiet_account_and_asks_for_a_reconnect(string $platform, string $label, string $viewsLabel): void
+    /** @param list<string> $cards unused here; the shared provider lists each platform's card keys */
+    public function test_each_platform_explains_a_quiet_account_and_asks_for_a_reconnect(string $platform, string $label, string $viewsLabel, array $cards): void
     {
         $a = $this->account($platform, ['last_synced_at' => now()]);
         $this->metric($a, '2026-12-14', 'views', 0);
