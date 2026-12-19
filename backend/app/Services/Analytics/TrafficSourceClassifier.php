@@ -19,7 +19,7 @@ use Illuminate\Support\Str;
 class TrafficSourceClassifier
 {
     /**
-     * @return array{source: string, platform: ?string, referrer_host: ?string, utm_source: ?string, utm_medium: ?string, utm_campaign: ?string}
+     * @return array{source: string, platform: ?string, referrer_host: ?string, utm_source: ?string, utm_medium: ?string, utm_campaign: ?string, utm_content: ?string}
      */
     public function classify(?string $url, ?string $referrer): array
     {
@@ -29,6 +29,7 @@ class TrafficSourceClassifier
         $utmSource = $utm('utm_source');
         $utmMedium = $utm('utm_medium');
         $utmCampaign = $utm('utm_campaign');
+        $utmContent = $utm('utm_content');
         $host = $this->host($referrer);
 
         $result = fn (string $source, ?string $platform = null) => [
@@ -38,6 +39,7 @@ class TrafficSourceClassifier
             'utm_source' => $utmSource,
             'utm_medium' => $utmMedium,
             'utm_campaign' => $utmCampaign,
+            'utm_content' => $utmContent,
         ];
 
         // 1. UTM tags.

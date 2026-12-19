@@ -3,9 +3,11 @@
 namespace Tests\Feature\SocialAccounts;
 
 use App\Jobs\SyncSocialAccountJob;
+use App\Models\Crm\CrmLead;
 use App\Models\Social\SocialAccount;
 use App\Models\Social\SocialPost;
 use App\Models\User;
+use App\Services\SocialAccounts\Providers\SocialProvider;
 use App\Services\SocialAccounts\SocialAccountService;
 use App\Services\SocialAccounts\SocialOAuth;
 use App\Support\OrgContext;
@@ -610,5 +612,137 @@ class SocialAccountsTest extends CustomersTestCase
         $states = collect($d['meta']['platformStatuses'])->pluck('state', 'platform')->all();
         $this->assertSame(['linkedin' => 'connected', 'x' => 'not_connected', 'instagram' => 'not_connected', 'youtube' => 'reconnect', 'tiktok' => 'not_connected', 'facebook' => 'no_activity'], $states);
         $this->assertSame('meta', collect($d['meta']['platformStatuses'])->firstWhere('platform', 'instagram')['provider']);
+    }
+
+    // ---- Post → visit → lead attribution (all platforms) --------------------------
+
+    public function test_the_first_outside_link_and_its_tags_are_read_from_a_post(): void
+    {
+        $link = SocialProvider::firstLink(null, 'See https://www.facebook.com/p23 and https://p23africa.com/kenya?utm_source=fb&utm_campaign=Kenya-Playbook&utm_content=post-12.');
+        $this->assertSame('https://p23africa.com/kenya?utm_source=fb&utm_campaign=Kenya-Playbook&utm_content=post-12', $link);
+        $this->assertSame(['utm_campaign' => 'Kenya-Playbook', 'utm_content' => 'post-12'], SocialProvider::utm($link));
+        $this->assertNull(SocialProvider::firstLink('Only https://x.com/p23 and https://t.co/abc here'));
+        $this->assertSame(['utm_campaign' => null, 'utm_content' => null], SocialProvider::utm(null));
+    }
+
+    public function test_each_provider_keeps_its_posts_link_and_instagram_and_tiktok_keep_none(): void
+    {
+        $tagged = 'https://p23africa.com/playbooks?utm_source=%s&utm_medium=social&utm_campaign=kenya&utm_content=%s';
+        $accounts = [];
+        foreach (['facebook', 'instagram', 'linkedin', 'youtube', 'x', 'tiktok'] as $platform) {
+            $accounts[$platform] = $this->account($platform, ['external_id' => $platform.'-1', 'meta' => $platform === 'youtube' ? ['uploads' => 'UU1'] : null]);
+        }
+        $day = CarbonImmutable::parse('2026-12-15', 'UTC')->getTimestampMs();
+        Http::fake(function (HttpRequest $r) use ($tagged, $day) {
+            $url = $r->url();
+
+            return match (true) {
+                // Meta: the post's attachment (Facebook), caption only (Instagram).
+                str_contains($url, 'facebook-1/posts') => Http::response(['data' => [['id' => 'fb1', 'created_time' => '2026-12-14T10:00:00+0000', 'message' => 'Read it',
+                    'attachments' => ['data' => [['unshimmed_url' => sprintf($tagged, 'facebook', 'fb1')]]]]]]),
+                str_contains($url, 'instagram-1/media') => Http::response(['data' => [['id' => 'ig1', 'caption' => 'Link in bio https://p23africa.com/?utm_campaign=kenya', 'timestamp' => '2026-12-14T10:00:00+0000']]]),
+                str_contains($url, 'graph.facebook.com') && str_contains($url, '/insights') => Http::response(['data' => []]),
+                str_contains($url, 'graph.facebook.com') => Http::response(['followers_count' => 10]),
+                // LinkedIn: the article source.
+                str_contains($url, 'rest/posts') => Http::response(['elements' => [['id' => 'urn:li:share:1', 'commentary' => 'New playbook', 'publishedAt' => $day,
+                    'content' => ['article' => ['source' => sprintf($tagged, 'linkedin', 'li1')]]]]]),
+                str_contains($url, 'linkedin.com') => Http::response(['elements' => [], 'firstDegreeSize' => 5]),
+                // YouTube: the description.
+                str_contains($url, 'youtube/v3/videos') => Http::response(['items' => [['id' => 'yt1', 'snippet' => ['title' => 'Kenya', 'publishedAt' => '2026-12-14T10:00:00Z',
+                    'description' => "Download it:\n".sprintf($tagged, 'youtube', 'yt1')], 'statistics' => []]]]),
+                str_contains($url, 'youtube/v3/playlistItems') => Http::response(['items' => [['contentDetails' => ['videoId' => 'yt1']]]]),
+                str_contains($url, 'youtube/v3/channels') => Http::response(['items' => [['statistics' => ['subscriberCount' => '1'], 'contentDetails' => ['relatedPlaylists' => ['uploads' => 'UU1']]]]]),
+                str_contains($url, 'youtubeanalytics') => Http::response(['columnHeaders' => [], 'rows' => []]),
+                // X: the expanded URL from entities.
+                str_contains($url, 'api.x.com/2/users/x-1/tweets') => Http::response(['data' => [['id' => 'x1', 'text' => 'Playbook https://t.co/a', 'created_at' => '2026-12-14T10:00:00Z',
+                    'entities' => ['urls' => [['url' => 'https://t.co/a', 'expanded_url' => sprintf($tagged, 'x', 'x1')]]]]]]),
+                str_contains($url, 'api.x.com') => Http::response(['data' => ['id' => 'x-1', 'public_metrics' => ['followers_count' => 1]]]),
+                // TikTok: no outbound link in the API.
+                str_contains($url, 'video/list') => Http::response(['data' => ['videos' => [['id' => 'tt1', 'title' => 'Lagos https://p23africa.com/?utm_campaign=kenya', 'create_time' => 1765800000]], 'has_more' => false], 'error' => ['code' => 'ok']]),
+                str_contains($url, 'tiktokapis') => Http::response(['data' => ['user' => ['follower_count' => 1]], 'error' => ['code' => 'ok']]),
+                default => Http::response([]),
+            };
+        });
+
+        foreach ($accounts as $a) {
+            $this->assertSame('connected', $this->sync($a)->status, $a->platform.': '.$a->fresh()->last_error);
+        }
+
+        $posts = SocialPost::with('account')->get()->keyBy(fn ($p) => $p->account->platform);
+        foreach (['facebook' => 'fb1', 'linkedin' => 'li1', 'youtube' => 'yt1', 'x' => 'x1'] as $platform => $content) {
+            $this->assertSame(['kenya', $content], [$posts[$platform]->utm_campaign, $posts[$platform]->utm_content], $platform);
+            $this->assertStringStartsWith('https://p23africa.com/playbooks', (string) $posts[$platform]->link_url, $platform);
+        }
+        foreach (['instagram', 'tiktok'] as $platform) {
+            $this->assertNull($posts[$platform]->link_url, $platform.' posts carry no link');
+            $this->assertNull($posts[$platform]->utm_campaign, $platform);
+        }
+    }
+
+    public function test_tagged_posts_are_credited_with_matching_visits_and_leads_and_nothing_is_guessed(): void
+    {
+        $a = $this->account('linkedin', ['last_synced_at' => now()]);
+        $post = fn (string $id, ?string $campaign, ?string $content, ?string $link = 'https://p23africa.com/') => SocialPost::create([
+            'social_account_id' => $a->id, 'external_id' => $id, 'title' => $id, 'published_at' => '2026-12-14 10:00:00', 'metrics' => ['views' => 10, 'engagements' => 5],
+            'link_url' => $link, 'utm_campaign' => $campaign, 'utm_content' => $content,
+        ]);
+        $post('tagged', 'kenya', 'li1');
+        $post('untagged', null, null);
+        $post('no link', null, null, null);
+        $post('shared A', 'webinar', null);
+        $post('shared B', 'webinar', null);
+        $session = fn (string $key, ?string $campaign, ?string $content) => DB::table('web_sessions')->insert([
+            'session_key' => $key, 'visitor_key' => 'v-'.$key, 'started_at' => '2026-12-15 09:00:00', 'ended_at' => '2026-12-15 09:05:00',
+            'entry_route' => 'home', 'source' => 'social', 'platform' => 'linkedin', 'utm_source' => 'linkedin', 'utm_medium' => 'social',
+            'utm_campaign' => $campaign, 'utm_content' => $content, 'page_views' => 2, 'routes' => '["home"]', 'engaged' => 1, 'high_intent' => 0,
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $session('s1', 'kenya', 'li1');
+        $session('s2', 'Kenya', 'LI1');
+        $session('s3', 'kenya', 'other-post');
+        $session('s4', null, null);
+        $session('s5', 'webinar', null);
+        $visit = fn (?string $campaign, ?string $content) => ['source' => 'social', 'platform' => 'linkedin', 'landing_route' => 'home', 'referrer_host' => null,
+            'utm_source' => 'linkedin', 'utm_medium' => 'social', 'utm_campaign' => $campaign, 'utm_content' => $content, 'session_key' => 's1', 'matched_by' => 'session'];
+        foreach ([['kenya', 'li1', 22000], ['kenya', 'other-post', 5000], [null, null, 1000]] as $i => [$campaign, $content, $budget]) {
+            (new CrmLead)->forceFill([
+                'organization_id' => OrgContext::workspace()->id, 'name' => "Lead {$i}", 'email' => "lead{$i}@example.com",
+                'source' => 'website', 'capture_method' => 'website_form', 'status' => 'new', 'acquired_at' => '2026-12-15 09:10:00',
+                'budget_amount' => $budget, 'budget_currency' => 'GBP', 'created_by_user_id' => $this->admin->id,
+                'meta' => ['web_visit' => $visit($campaign, $content)],
+            ])->save();
+        }
+        $this->as($this->admin);
+
+        $items = collect($this->getJson('/api/v1/analytics/social/linkedin?range=7d&fresh=1')->assertOk()->json('data.account.topPosts.items'))->keyBy('title');
+
+        $this->assertSame(['tracked', 2, 1], [$items['tagged']['attribution']['status'], $items['tagged']['attribution']['visits'], $items['tagged']['attribution']['leads']]);
+        $this->assertSame('£22,000', $items['tagged']['attribution']['pipelineFormatted'], 'only the lead whose visit carried this post\'s tags');
+        $this->assertSame('untagged', $items['untagged']['attribution']['status']);
+        $this->assertSame("No tracked link: visits can't be credited to this post", $items['untagged']['attribution']['label']);
+        $this->assertSame('No link in this post', $items['no link']['attribution']['label']);
+        $this->assertSame(['shared', 0], [$items['shared A']['attribution']['status'], $items['shared A']['attribution']['visits']], 'never split a shared tag by guesswork');
+    }
+
+    public function test_instagram_and_tiktok_credit_tagged_bio_links_to_the_account_and_offer_a_bio_link_builder(): void
+    {
+        foreach (['instagram' => 'ig', 'tiktok' => 'tiktok', 'linkedin' => 'linkedin'] as $platform => $utm) {
+            $this->account($platform, ['last_synced_at' => now()]);
+            DB::table('web_sessions')->insert([
+                'session_key' => 'bio-'.$platform, 'visitor_key' => 'v', 'started_at' => '2026-12-15 09:00:00', 'ended_at' => '2026-12-15 09:01:00',
+                'entry_route' => 'home', 'source' => 'social', 'platform' => $platform, 'utm_source' => $utm, 'utm_campaign' => 'bio',
+                'page_views' => 1, 'routes' => '["home"]', 'engaged' => 0, 'high_intent' => 0, 'created_at' => now(), 'updated_at' => now(),
+            ]);
+        }
+        $this->as($this->admin);
+
+        foreach (['instagram' => 'ig', 'tiktok' => 'tiktok'] as $platform => $utm) {
+            $acct = $this->getJson("/api/v1/analytics/social/{$platform}?range=7d&fresh=1")->assertOk()->json('data.account');
+            $this->assertSame(['utmSource' => $utm, 'perPost' => false, 'siteUrl' => 'https://p23africa.com/'], $acct['linkBuilder'], $platform);
+            $this->assertSame('1', $acct['taggedVisits']['valueFormatted'], $platform);
+        }
+        $li = $this->getJson('/api/v1/analytics/social/linkedin?range=7d&fresh=1')->assertOk()->json('data.account');
+        $this->assertTrue($li['linkBuilder']['perPost']);
+        $this->assertNull($li['taggedVisits']);
     }
 }

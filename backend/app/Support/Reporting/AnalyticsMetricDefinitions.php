@@ -2,6 +2,8 @@
 
 namespace App\Support\Reporting;
 
+use App\Services\Analytics\SocialPostAttribution;
+
 /**
  * Plain-English definitions of every /analytics figure, sent with each
  * response (data.definitions) for the ⓘ hints and written into the CSV
@@ -204,8 +206,11 @@ final class AnalyticsMetricDefinitions
             ],
             'platform.account.posts' => [
                 'what' => "P23's best {$label} posts in the period.",
-                'how' => "Posts published in the period, ranked by engagements, with their lifetime {$views} and engagements as {$label} reports them.",
-                'note' => '',
+                'how' => "Posts published in the period, ranked by engagements, with their lifetime {$views} and engagements as {$label} reports them. "
+                    .'Visits and leads are credited to a post only when the visit came through the tracked link in that post: same utm_campaign, and the same utm_content when the link has one. Nothing is inferred from timing.',
+                'note' => in_array(strtolower($label), SocialPostAttribution::NO_POST_LINKS, true)
+                    ? "{$label} posts can't carry links: visits from your tagged bio and story links are credited to the account instead."
+                    : 'Use "Copy tracked link" below for each post. Without utm_content, a campaign shared by several posts can\'t be credited to any one of them.',
             ],
         ];
     }

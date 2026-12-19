@@ -51,6 +51,17 @@ export interface PlatformTopPost {
   secondaryMetric: string;
   /** The post on the platform (connected accounts only). */
   url?: string | null;
+  /** Website visits and leads its tracked link brought (split layout). Never inferred from timing. */
+  attribution?: PostAttribution;
+}
+
+/** tracked: tags matched · untagged / no link · shared: tag used by several posts · no_post_links: Instagram/TikTok. */
+export interface PostAttribution {
+  status: "tracked" | "untagged" | "shared" | "no_post_links";
+  visits: number;
+  leads: number;
+  pipelineFormatted: string;
+  label: string;
 }
 
 export interface PlatformTableRow {
@@ -160,4 +171,8 @@ export interface PlatformAccountSection {
   /** What connecting adds, shown while not connected. */
   unlocks: string[];
   topPosts: { title: string; subtitle: string; items: PlatformTopPost[] };
+  /** Builds tracked links: per post, or a bio link where posts can't carry links. */
+  linkBuilder?: { utmSource: string; perPost: boolean; siteUrl: string };
+  /** Instagram and TikTok: visits from tagged bio and story links, credited to the account. */
+  taggedVisits?: { label: string; valueFormatted: string; subValue: string } | null;
 }

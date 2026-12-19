@@ -20,6 +20,7 @@ class SocialPlatformAnalyticsService
         private readonly SocialAnalyticsService $social,
         private readonly SocialAccountStats $stats,
         private readonly SocialAccountSection $section,
+        private readonly SocialPostAttribution $attribution,
     ) {}
 
     /** @return array<string, mixed> */
@@ -117,7 +118,16 @@ class SocialPlatformAnalyticsService
             ],
             // Split layout: website links stay with the website figures; posts go with the account.
             'topPosts' => ! $split && $posts->isNotEmpty() ? $this->topPosts($posts, $label, $viewsLabel) : $this->topLinks($sessions, $visitLeads, $label, $platform, $connected, $split),
-            'account' => $account + ['topPosts' => $this->topPosts($posts, $label, $viewsLabel)],
+            'account' => $account + [
+                'topPosts' => $this->topPosts($posts, $label, $viewsLabel, $this->attribution->forPosts($platform, $posts, $sessions, $visitLeads)),
+                'linkBuilder' => [
+                    'utmSource' => (string) (((array) ($cfg['utm'] ?? []))[0] ?? $platform),
+                    'perPost' => ! in_array($platform, SocialPostAttribution::NO_POST_LINKS, true),
+                    'siteUrl' => 'https://'.((array) config('analytics.own_hosts'))[0].'/',
+                ],
+                'taggedVisits' => $connected && in_array($platform, SocialPostAttribution::NO_POST_LINKS, true)
+                    ? $this->taggedVisitsCard($this->attribution->taggedVisits($sessions, $visitLeads), $label) : null,
+            ],
             'table' => $this->table($sessions, $visitLeads, $platform),
             'meta' => [
                 'generatedAt' => CarbonImmutable::now('UTC')->toIso8601String(),
@@ -180,20 +190,46 @@ class SocialPlatformAnalyticsService
         ];
     }
 
-    /** @return array<string, mixed> */
-    private function topPosts($posts, string $label, string $viewsLabel): array
+    /**
+     * @param  array<int, array<string, mixed>>  $attribution  by post id (SocialPostAttribution::forPosts)
+     * @return array<string, mixed>
+     */
+    private function topPosts($posts, string $label, string $viewsLabel, array $attribution = []): array
     {
         return [
             'title' => "Top {$label} Posts",
-            'subtitle' => 'Published in this period, by engagements (lifetime figures from '.$label.')',
-            'items' => $posts->map(fn ($p, $i) => [
+            'subtitle' => 'Published in this period, by engagements (lifetime figures from '.$label.')'
+                .($attribution ? ', with the website visits and leads their tracked links brought in this period' : ''),
+            'items' => $posts->values()->map(fn ($p, $i) => [
                 'id' => 'tp-'.$i,
                 'title' => $p->title ? mb_strimwidth($p->title, 0, 90, '…') : ($p->format ?: 'Post'),
                 'meta' => trim(($p->format ?: 'Post').' · '.$p->published_at?->format('j M Y')),
                 'primaryMetric' => isset($p->metrics['views']) ? D::num($p->metrics['views']).' '.strtolower($viewsLabel) : '— '.strtolower($viewsLabel),
                 'secondaryMetric' => D::num($p->metrics['engagements'] ?? 0).' engagements',
                 'url' => $p->url,
-            ])->all(),
+            ] + (isset($attribution[$p->id]) ? ['attribution' => [
+                'status' => $attribution[$p->id]['status'],
+                'visits' => $attribution[$p->id]['visits'],
+                'leads' => $attribution[$p->id]['leads'],
+                'pipelineFormatted' => D::gbp($attribution[$p->id]['pipeline']),
+                'label' => $attribution[$p->id]['label'],
+            ]] : []))->all(),
+        ];
+    }
+
+    /**
+     * Instagram and TikTok: visits from their tagged links (bio, stories), credited to the account.
+     *
+     * @param  array{visits: int, leads: int, pipeline: float}  $t
+     * @return array<string, mixed>
+     */
+    private function taggedVisitsCard(array $t, string $label): array
+    {
+        return [
+            'label' => 'Visits from tagged links',
+            'valueFormatted' => D::num($t['visits']),
+            'subValue' => D::num($t['leads']).' '.($t['leads'] === 1 ? 'lead' : 'leads').($t['pipeline'] > 0 ? ' · '.D::gbp($t['pipeline']) : '')
+                ." · {$label} posts can't carry links, so tagged bio and story links are credited to the account",
         ];
     }
 

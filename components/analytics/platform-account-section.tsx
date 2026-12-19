@@ -9,6 +9,7 @@ import { InfoHint } from "@/components/dashboard/executive/widgets/info-hint";
 import { useConnectSocialProvider, type SocialProviderKey } from "@/hooks/use-social-accounts";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { DeltaPill } from "./analytics-bits";
+import { TrackedLinkBuilder } from "./tracked-link-builder";
 
 const BADGE: Record<SocialAccountState, { label: string; className: string }> = {
   not_connected: { label: "Not connected", className: "bg-white/10 text-white/70" },
@@ -115,6 +116,14 @@ export function PlatformAccountSection({ section }: { section: Section }) {
         </p>
       )}
 
+      {section.taggedVisits && (
+        <div className="mt-2.5 rounded-[14px] bg-white/[0.05] border border-white/10 px-4 py-3" data-testid="account-tagged-visits">
+          <span className="text-[11px] font-medium text-white/60">{section.taggedVisits.label}</span>
+          <strong className="mt-1 block text-[22px] font-bold leading-none tabular-nums">{section.taggedVisits.valueFormatted}</strong>
+          <span className="mt-1 block text-[10.5px] text-white/50">{section.taggedVisits.subValue}</span>
+        </div>
+      )}
+
       {locked ? (
         <div className="mt-4 grid gap-3 lg:grid-cols-[1fr_auto] lg:items-end">
           <div className="rounded-[14px] bg-white/[0.05] px-4 py-3" data-testid="account-unlocks">
@@ -171,6 +180,15 @@ export function PlatformAccountSection({ section }: { section: Section }) {
                       )}
                     </p>
                     <p className="truncate text-[10.5px] text-white/50">{post.meta}</p>
+                    {post.attribution && (
+                      <p
+                        data-testid={`post-attribution-${post.id}`}
+                        data-status={post.attribution.status}
+                        className={`truncate text-[10.5px] font-semibold ${post.attribution.status === "tracked" ? "text-[#b8f78e]" : "text-white/40"}`}
+                      >
+                        {post.attribution.label}
+                      </p>
+                    )}
                   </div>
                   <div className="shrink-0 text-right tabular-nums">
                     <span className="block text-[12px] font-bold">{post.primaryMetric}</span>
@@ -181,6 +199,15 @@ export function PlatformAccountSection({ section }: { section: Section }) {
             </ul>
           )}
         </div>
+      )}
+
+      {section.linkBuilder && (
+        <TrackedLinkBuilder
+          platformName={section.platformName}
+          utmSource={section.linkBuilder.utmSource}
+          perPost={section.linkBuilder.perPost}
+          siteUrl={section.linkBuilder.siteUrl}
+        />
       )}
     </section>
   );

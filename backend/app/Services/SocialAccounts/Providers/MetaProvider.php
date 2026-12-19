@@ -87,7 +87,7 @@ class MetaProvider extends SocialProvider
         $this->snapshot($a, 'followers', $page['followers_count'] ?? $page['fan_count'] ?? null);
 
         $posts = $this->get($a->external_id.'/posts', [
-            'fields' => 'id,permalink_url,created_time,message,status_type,shares,reactions.summary(total_count).limit(0),comments.summary(total_count).limit(0)',
+            'fields' => 'id,permalink_url,created_time,message,status_type,shares,attachments{unshimmed_url,url},reactions.summary(total_count).limit(0),comments.summary(total_count).limit(0)',
             'limit' => min(100, (int) config('social_accounts.max_posts')),
         ], $token)['data'] ?? [];
         foreach ($posts as $p) {
@@ -97,7 +97,7 @@ class MetaProvider extends SocialProvider
                 'likes' => (int) ($p['reactions']['summary']['total_count'] ?? 0),
                 'comments' => (int) ($p['comments']['summary']['total_count'] ?? 0),
                 'shares' => (int) ($p['shares']['count'] ?? 0),
-            ]);
+            ], self::firstLink($p['attachments']['data'][0]['unshimmed_url'] ?? null, $p['attachments']['data'][0]['url'] ?? null, $p['message'] ?? null));
         }
     }
 

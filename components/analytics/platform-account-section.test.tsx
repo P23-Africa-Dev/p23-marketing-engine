@@ -61,8 +61,24 @@ function section(platform: SocialPlatformSlug, state: Section["state"]): Section
     topPosts: {
       title: `Top ${p.name} Posts`,
       subtitle: "Published in this period",
-      items: state === "connected" ? [{ id: "tp-0", title: "Kenya playbook", meta: "Post · 14 Dec 2026", primaryMetric: "2,000 views", secondaryMetric: "60 engagements", url: "https://example.test/p" }] : [],
+      items:
+        state === "connected"
+          ? [
+              {
+                id: "tp-0", title: "Kenya playbook", meta: "Post · 14 Dec 2026", primaryMetric: "2,000 views", secondaryMetric: "60 engagements", url: "https://example.test/p",
+                attribution: ["instagram", "tiktok"].includes(platform)
+                  ? { status: "no_post_links", visits: 0, leads: 0, pipelineFormatted: "£0", label: "Posts can't carry links here: tag your bio link instead" }
+                  : { status: "tracked", visits: 96, leads: 3, pipelineFormatted: "£22,000", label: "96 visits · 3 leads · £22,000" },
+              },
+              {
+                id: "tp-1", title: "Founder panel", meta: "Video · 12 Dec 2026", primaryMetric: "900 views", secondaryMetric: "40 engagements",
+                attribution: { status: "untagged", visits: 0, leads: 0, pipelineFormatted: "£0", label: "No tracked link: visits can't be credited to this post" },
+              },
+            ]
+          : [],
     },
+    linkBuilder: { utmSource: platform === "instagram" ? "ig" : platform, perPost: !["instagram", "tiktok"].includes(platform), siteUrl: "https://p23africa.com/" },
+    taggedVisits: ["instagram", "tiktok"].includes(platform) && !locked ? { label: "Visits from tagged links", valueFormatted: "41", subValue: "2 leads" } : null,
   };
 }
 
@@ -102,6 +118,11 @@ describe.each(Object.keys(PLATFORMS) as SocialPlatformSlug[])("PlatformAccountSe
     expect(screen.getByTestId("account-subtitle").textContent).toContain("connected by Deen on 18 Dec 2026");
     expect(screen.getByTestId("account-card-followers").textContent).toContain("1,200");
     expect(within(screen.getByTestId("account-top-posts")).getByText("Kenya playbook")).toBeTruthy();
+    const noLinks = ["instagram", "tiktok"].includes(platform);
+    expect(screen.getByTestId("post-attribution-tp-0").textContent).toBe(noLinks ? "Posts can't carry links here: tag your bio link instead" : "96 visits · 3 leads · £22,000");
+    expect(screen.getByTestId("post-attribution-tp-1").textContent).toBe("No tracked link: visits can't be credited to this post");
+    expect(screen.queryByTestId("account-tagged-visits") !== null).toBe(noLinks);
+    expect(within(screen.getByTestId("tracked-link-builder")).getByText(noLinks ? "Build your bio link" : "Copy tracked link")).toBeTruthy();
     expect(screen.queryByTestId("account-note")).toBeNull();
     expect(screen.queryByTestId("account-unlocks")).toBeNull();
   });

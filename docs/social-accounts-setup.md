@@ -298,6 +298,20 @@ One sign-in can share several accounts: every Facebook Page the person administe
 
 An account with no posts and no views in the last **90 days** (Settings → Business rules → *Social account analytics* → *Quiet account after*) shows a blue note such as *"No posts since 28 Jul 2025: Facebook reports 0 views. These are true zeros, not a sync problem."* The sync is fine; the account simply hasn't been active. Check it's the right account, or post on it.
 
+### Which posts brought visits and leads
+
+Each platform page lists the top posts with the website visits, leads and pipeline their **tracked link** brought. Facts only: a visit is credited to a post when the link the visitor clicked carries the same `utm_campaign` as the link in that post, and the same `utm_content` when the post's link has one. Nothing is inferred from timing.
+
+| Post shows | Meaning | What to do |
+|---|---|---|
+| *96 visits · 3 leads · £22,000* | Visits and leads that came through this post's link in the period | Nothing |
+| *No tracked link* | The post links to the site without UTM tags | Use **Copy tracked link** on the page for the next post |
+| *No link in this post* | The post has no outside link | — |
+| *Tracked link shared by several posts* | Several posts use the same campaign tag and no `utm_content` | Give each post its own post name in **Copy tracked link** |
+| *Posts can't carry links here* | Instagram and TikTok | Tag your bio and story links; their visits show on the account as *Visits from tagged links* |
+
+Where the post link comes from: Facebook (the post's attachment, or a link in its text), LinkedIn (the article link, or a link in the text), YouTube (the first outside link in the description), X (the post's expanded links).
+
 ### Account statuses
 
 | Status | Meaning | What to do |
