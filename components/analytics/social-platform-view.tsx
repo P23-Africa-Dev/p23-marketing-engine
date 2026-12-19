@@ -32,7 +32,7 @@ import { SearchableSelect } from "@/components/ui/searchable-select";
 import { MetricDefinitionsContext } from "@/lib/dashboard/metric-definitions";
 import { ChartSkeleton } from "./analytics-skeleton";
 import { AnalyticsStatus, DeltaPill } from "./analytics-bits";
-import { PlatformAccountSection } from "./platform-account-section";
+import { PlatformAccountCard, PlatformAccountDetails } from "./platform-account-section";
 
 const FUNNEL_THEMES = [
   {
@@ -406,7 +406,8 @@ export function SocialPlatformView({
               <DeltaPill delta={snapshot.bar1.deltaPct} />
             </div>
 
-            {/* Split layout: account figures live in "From your account" below. */}
+            {/* Split layout: the account card takes this slot (the classic layout's account figures). */}
+            {split && snapshot.account && <PlatformAccountCard section={snapshot.account} />}
             {!split && (
             <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-white/10 rounded-[14px] border border-[#294f5d]/40 bg-[#09232d] shadow-[var(--exec-dark-card-shadow)] overflow-hidden">
               <div className="px-4 py-3 flex items-center justify-between gap-2">
@@ -760,7 +761,7 @@ export function SocialPlatformView({
         </div>
       </div>
 
-      {split && snapshot.account && <PlatformAccountSection section={snapshot.account} />}
+      {split && snapshot.account && <PlatformAccountDetails section={snapshot.account} />}
         </>
       )}
     </div>

@@ -1,7 +1,17 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { PlatformAccountSection as Section, PlatformAccountCard, SocialPlatformSlug } from "@/lib/api/contracts/social-platform-analytics";
-import { PlatformAccountSection } from "./platform-account-section";
+import type { PlatformAccountSection as Section, PlatformAccountCard as AccountCardData, SocialPlatformSlug } from "@/lib/api/contracts/social-platform-analytics";
+import { PlatformAccountCard, PlatformAccountDetails } from "./platform-account-section";
+
+/** The page renders both parts: the card near the top and the details further down. */
+function PlatformAccountSection({ section }: { section: Section }) {
+  return (
+    <>
+      <PlatformAccountCard section={section} />
+      <PlatformAccountDetails section={section} />
+    </>
+  );
+}
 
 const connect = vi.fn();
 let canManageSocial = true;
@@ -21,7 +31,7 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-const PLATFORMS: Record<SocialPlatformSlug, { name: string; provider: string; views: string; extra: PlatformAccountCard["key"][] }> = {
+const PLATFORMS: Record<SocialPlatformSlug, { name: string; provider: string; views: string; extra: AccountCardData["key"][] }> = {
   facebook: { name: "Facebook", provider: "meta", views: "Views", extra: [] },
   instagram: { name: "Instagram", provider: "meta", views: "Views", extra: ["link_clicks"] },
   linkedin: { name: "LinkedIn", provider: "linkedin", views: "Impressions", extra: ["link_clicks"] },
@@ -33,7 +43,7 @@ const PLATFORMS: Record<SocialPlatformSlug, { name: string; provider: string; vi
 function section(platform: SocialPlatformSlug, state: Section["state"]): Section {
   const p = PLATFORMS[platform];
   const locked = state === "not_connected";
-  const keys: PlatformAccountCard["key"][] = ["followers", "views", "engagement", "posts", ...p.extra];
+  const keys: AccountCardData["key"][] = ["followers", "views", "engagement", "posts", ...p.extra];
   const label = { followers: platform === "youtube" ? "Subscribers" : "Followers", views: p.views, engagement: "Engagement rate", posts: "Posts", watch_time: "Watch time", link_clicks: "Link clicks" };
   return {
     state,
@@ -113,6 +123,10 @@ describe.each(Object.keys(PLATFORMS) as SocialPlatformSlug[])("PlatformAccountSe
     for (const extra of p.extra) expect(within(root).getByTestId(`account-card-${extra}`)).toBeTruthy();
     expect(within(root).getByTestId("account-unlocks").textContent).toContain("Which posts brought website visits");
     expect(screen.queryByTestId("content-insights")).toBeNull();
+    expect(screen.getByTestId("platform-account-frame").getAttribute("data-emphasis")).toBe("action");
+    expect(screen.queryByTestId("account-details-link")).toBeNull();
+    expect(screen.getByTestId("platform-account-details").textContent).toContain(`${p.name} posts & links`);
+    expect(screen.getByTestId("tracked-link-builder")).toBeTruthy();
 
     fireEvent.click(within(root).getByTestId("account-connect"));
     expect(connect).toHaveBeenCalledWith(p.provider, expect.anything());
@@ -141,6 +155,8 @@ describe.each(Object.keys(PLATFORMS) as SocialPlatformSlug[])("PlatformAccountSe
     expect(within(screen.getByTestId("insights-weekday")).getByText("—")).toBeTruthy();
     expect(screen.queryByTestId("account-note")).toBeNull();
     expect(screen.queryByTestId("account-unlocks")).toBeNull();
+    expect(screen.getByTestId("platform-account-frame").getAttribute("data-emphasis")).toBe("quiet");
+    expect(screen.getByTestId("account-details-link").getAttribute("href")).toBe("#platform-account-details");
   });
 
   it("explains a quiet account's true zeros and links to choosing accounts", () => {
@@ -156,6 +172,11 @@ describe.each(Object.keys(PLATFORMS) as SocialPlatformSlug[])("PlatformAccountSe
   it("asks for a reconnect when the sign-in stopped working", () => {
     render(<PlatformAccountSection section={section(platform, "reconnect")} />);
     expect(screen.getByTestId("account-state-badge").textContent).toBe("Reconnect needed");
-    expect(within(screen.getByTestId("account-note")).getByRole("link", { name: "Reconnect in Settings" })).toBeTruthy();
+    const note = screen.getByTestId("account-note");
+    expect(within(note).getByRole("link", { name: "Reconnect in Settings" })).toBeTruthy();
+    expect(screen.getByTestId("platform-account-frame").getAttribute("data-emphasis")).toBe("action");
+    fireEvent.click(within(note).getByTestId("account-connect"));
+    expect(connect).toHaveBeenCalledWith(p.provider, expect.anything());
+    expect(within(note).getByTestId("account-connect").textContent).toBe(`Reconnect ${p.name}`);
   });
 });

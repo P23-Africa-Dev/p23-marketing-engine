@@ -79,44 +79,44 @@ export function TrackedLinkBuilder({
   }
 
   return (
-    <div className="mt-4 rounded-[14px] border border-white/10 bg-white/[0.04] p-4" data-testid="tracked-link-builder">
-      <p className="inline-flex items-center gap-1.5 text-[13px] font-semibold">
-        <Link2 className="h-4 w-4 text-[#2ae9c9]" aria-hidden />
+    <div className="rounded-[16px] border border-[#09232d]/[0.08] bg-[#f4fbfa] p-4 text-[#09232d]" data-testid="tracked-link-builder">
+      <p className="inline-flex items-center gap-1.5 text-[13px] font-bold">
+        <Link2 className="h-4 w-4 text-[#0f9f8a]" aria-hidden />
         {perPost ? "Copy tracked link" : "Build your bio link"}
       </p>
-      <p className="mt-0.5 text-[11.5px] text-white/55">
+      <p className="mt-0.5 text-[11.5px] text-[#09232d]/60">
         {perPost
           ? `Fill in the campaign, copy the link, and use it in ${where(platformName)} instead of a plain p23africa.com link. Everyone who clicks it is counted, and their visits and leads are credited to that post here.`
           : `${platformName} posts can't carry links, so use this in your bio or stories instead of a plain p23africa.com link. Its visits and leads are credited to the account.`}
       </p>
       <div className={`mt-3 grid gap-2 ${perPost ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
-        <label className="flex flex-col gap-1 text-[11px] text-white/60">
+        <label className="flex flex-col gap-1 text-[11px] font-medium text-[#09232d]/60">
           Page on the website
           <input
             value={page}
             onChange={(e) => setPage(e.target.value)}
-            className="rounded-lg border border-white/15 bg-[#04141a] px-2.5 py-1.5 text-[12px] text-white"
+            className="rounded-lg border border-[#09232d]/15 bg-white px-2.5 py-1.5 text-[12px] text-[#09232d] placeholder:text-[#09232d]/35 focus:border-[#2ae9c9] focus:outline-none"
             data-testid="link-page"
           />
         </label>
-        <label className="flex flex-col gap-1 text-[11px] text-white/60">
+        <label className="flex flex-col gap-1 text-[11px] font-medium text-[#09232d]/60">
           Campaign
           <input
             value={campaign}
             onChange={(e) => setCampaign(e.target.value)}
             placeholder="e.g. Kenya playbook"
-            className="rounded-lg border border-white/15 bg-[#04141a] px-2.5 py-1.5 text-[12px] text-white"
+            className="rounded-lg border border-[#09232d]/15 bg-white px-2.5 py-1.5 text-[12px] text-[#09232d] placeholder:text-[#09232d]/35 focus:border-[#2ae9c9] focus:outline-none"
             data-testid="link-campaign"
           />
         </label>
         {perPost && (
-          <label className="flex flex-col gap-1 text-[11px] text-white/60">
+          <label className="flex flex-col gap-1 text-[11px] font-medium text-[#09232d]/60">
             Post name (tells posts in one campaign apart)
             <input
               value={postRef}
               onChange={(e) => setPostRef(e.target.value)}
               placeholder="e.g. launch post (optional)"
-              className="rounded-lg border border-white/15 bg-[#04141a] px-2.5 py-1.5 text-[12px] text-white"
+              className="rounded-lg border border-[#09232d]/15 bg-white px-2.5 py-1.5 text-[12px] text-[#09232d] placeholder:text-[#09232d]/35 focus:border-[#2ae9c9] focus:outline-none"
               data-testid="link-post"
             />
           </label>
@@ -124,7 +124,7 @@ export function TrackedLinkBuilder({
       </div>
       <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
         <code
-          className={`min-w-0 flex-1 truncate rounded-lg bg-[#04141a] px-2.5 py-1.5 text-[11.5px] ${"url" in result ? "text-[#2ae9c9]" : "font-sans text-white/45"}`}
+          className={`min-w-0 flex-1 truncate rounded-lg bg-[#09232d] px-2.5 py-1.5 text-[11.5px] ${"url" in result ? "text-[#2ae9c9]" : "font-sans text-white/55"}`}
           data-testid="link-output"
         >
           {"url" in result ? result.url : `${error}: your tracked link appears here.`}
@@ -132,7 +132,7 @@ export function TrackedLinkBuilder({
         <button
           type="button"
           onClick={() => void copy()}
-          className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-white/20 px-4 py-1.5 text-[12px] font-semibold hover:bg-white/10"
+          className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#09232d] px-4 py-1.5 text-[12px] font-semibold text-white hover:bg-[#123744]"
           data-testid="link-copy"
         >
           {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
@@ -140,7 +140,7 @@ export function TrackedLinkBuilder({
         </button>
       </div>
       {touched && error && (
-        <p className="mt-1.5 text-[11.5px] text-red-300" data-testid="link-error">
+        <p className="mt-1.5 text-[11.5px] text-red-600" data-testid="link-error">
           {error}
         </p>
       )}
