@@ -38,7 +38,7 @@ class SocialAccountAlerts
                 'Reconnect in Settings', '/settings/social-accounts'];
         } elseif ($previousStatus === SocialAccount::CONNECTED && $account->status === SocialAccount::ERROR) {
             $alerts['status:error:'.now()->toDateString()] = ["{$label}: {$name} failed to sync",
-                "{$name} couldn't be synced: ".($account->last_error ?: 'the platform returned an error').'. It will try again at the next daily sync.',
+                "{$name} couldn't be synced: ".($account->last_error ?: 'the platform returned an error').'. It will try again at the next scheduled sync.',
                 'Open Social accounts', '/settings/social-accounts'];
         }
 

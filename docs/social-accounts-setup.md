@@ -285,7 +285,10 @@ docker compose up -d --force-recreate --no-deps marketing-php marketing-queue ma
    - followers
    - views and engagements in the funnel
    - top posts
-4. Every day at **04:20** the server re-fetches the **last 7 days**, because platforms revise recent figures. **Sync now** in Settings does the same for one account straight away.
+4. Every **3 hours** (X: every **24 hours**) the server re-fetches the **last 7 days**, because platforms revise recent figures. An hourly check, at 20 past, syncs each account whose interval has passed. **Sync now** in Settings does the same for one account straight away.
+   - Change the intervals in Settings → Business rules → *Social account analytics* → *Sync accounts every* and *Sync X every*.
+   - Syncing more often updates followers and per-post likes and comments sooner. Facebook, LinkedIn and YouTube finalise a day's views and engagement about a day later, whatever the interval.
+   - X bills each post read ($0.001; up to 50 posts a sync): daily is about $1–2 a month, hourly about $35–40. The other platforms' limits are far above even hourly syncs.
 
 ### Choosing which accounts count
 
@@ -318,7 +321,7 @@ Once an account has **10 synced posts** (Settings → Business rules → *Social
 
 ### Alerts
 
-After each daily sync, the admins and anyone assigned social setup get an email, once per event, when a counted account:
+After each sync, the admins and anyone assigned social setup get an email, once per event, when a counted account:
 
 | Alert | When | Setting |
 |---|---|---|
@@ -384,7 +387,9 @@ Then, in Settings → Social accounts: untrack any account that isn't P23's (for
 | Variable | Default | Meaning |
 |---|---|---|
 | `SOCIAL_ACCOUNTS_INITIAL_DAYS` | 90 | Days fetched on first connect |
-| `SOCIAL_ACCOUNTS_DAILY_DAYS` | 7 | Days re-fetched each day |
+| `SOCIAL_ACCOUNTS_DAILY_DAYS` | 7 | Days re-fetched on each sync |
+| `SOCIAL_ACCOUNTS_SYNC_EVERY_HOURS` | 3 | Hours between syncs (all but X); also in Settings |
+| `SOCIAL_ACCOUNTS_X_SYNC_EVERY_HOURS` | 24 | Hours between X syncs; also in Settings |
 | `SOCIAL_ACCOUNTS_MAX_POSTS` | 50 | Recent posts kept per account |
 | `META_GRAPH_VERSION` | v24.0 | Meta Graph API version |
 | `LINKEDIN_API_VERSION` | 202611 | LinkedIn API version |

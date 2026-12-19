@@ -412,8 +412,8 @@ export function SocialAccountsPanel() {
             />
           ))}
           <p className="text-xs text-gray-500">
-            Figures are fetched once a day (the last 7 days, as platforms revise recent numbers) and on first connect
-            (the last 90 days). Platforms that only report per post (X, TikTok) are counted by the posts published in a
+            Figures are fetched every 3 hours, and X once a day (the last 7 days, as platforms revise recent numbers;
+            change this in Business rules → Social account analytics), and on first connect (the last 90 days). Platforms that only report per post (X, TikTok) are counted by the posts published in a
             period.
           </p>
         </div>
