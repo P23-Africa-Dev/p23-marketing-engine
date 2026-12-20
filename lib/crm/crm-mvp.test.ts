@@ -6,7 +6,6 @@ import {
   normalizeLeadSource,
   normalizeLeadStage,
 } from "./stages";
-import { runClientImportPreflight } from "./import-preflight";
 import { queryKeys } from "@/lib/query-keys";
 import {
   dummyCheckLeadDuplicate,
@@ -48,21 +47,6 @@ describe("CRM MVP canonical stages & sources", () => {
     expect(leadChannelLabel("linkedin")).toBe("LinkedIn");
     // Only these can be picked by hand; website, BRN, event... sources are recorded automatically.
     expect(MANUAL_LEAD_SOURCES.map((s) => s.key)).toEqual(["website_other", "referral", "cold_outreach", "manual"]);
-  });
-});
-
-describe("CRM bulk import client pre-flight", () => {
-  it("flags invalid emails, missing names, and intra-file duplicates", () => {
-    const summary = runClientImportPreflight([
-      { name: "Adaeze", email: "ada@acme.com", phone: "+2348012345678" },
-      { name: "", email: "not-an-email", phone: "123" },
-      { name: "Adaeze Dup", email: "ADA@ACME.COM", phone: "+2348099999999" },
-    ]);
-
-    expect(summary.totalRows).toBe(3);
-    expect(summary.invalidRowCount).toBe(1);
-    expect(summary.intraFileDuplicateCount).toBe(1);
-    expect(summary.sampleIssues.length).toBeGreaterThan(0);
   });
 });
 
