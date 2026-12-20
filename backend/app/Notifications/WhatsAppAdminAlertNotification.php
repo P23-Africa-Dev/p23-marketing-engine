@@ -2,6 +2,9 @@
 
 namespace App\Notifications;
 
+use App\Enums\NotificationCategory;
+use App\Enums\NotificationPriority;
+use App\Notifications\Channels\InAppChannel;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -22,7 +25,7 @@ class WhatsAppAdminAlertNotification extends Notification implements ShouldQueue
      */
     public function via(object $notifiable): array
     {
-        return ['mail'];
+        return ['mail', InAppChannel::class];
     }
 
     public function toMail(object $notifiable): MailMessage
@@ -32,5 +35,20 @@ class WhatsAppAdminAlertNotification extends Notification implements ShouldQueue
             ->greeting('Hi '.($notifiable->name ?? 'there').',')
             ->line($this->body)
             ->action('Open WhatsApp settings', rtrim((string) config('marketing.frontend_url'), '/').'/settings#settings-whatsapp');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function toInApp(object $notifiable): array
+    {
+        return [
+            'type' => 'whatsapp.admin_alert',
+            'category' => NotificationCategory::WHATSAPP->value,
+            'priority' => NotificationPriority::HIGH->value,
+            'title' => 'WhatsApp: '.$this->subjectLine,
+            'message' => $this->body,
+            'action_url' => '/settings/whatsapp',
+        ];
     }
 }

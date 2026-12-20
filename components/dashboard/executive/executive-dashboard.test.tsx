@@ -119,8 +119,8 @@ describe("ExecutiveDashboardView", () => {
     expect(screen.getByTestId("kpi-conversion-rate").textContent).toContain("18.7%");
     expect(screen.queryByTestId("kpi-active-opps")).toBeNull();
 
-    const emailAutoLink = screen.getByTestId("dashboard-view-email-automation-btn");
-    expect(emailAutoLink.getAttribute("href")).toBe("/email-automation?source=dashboard");
+    // Email Automation is a switched-off module, so the dashboard does not link to it.
+    expect(screen.queryByTestId("dashboard-view-email-automation-btn")).toBeNull();
   });
 
   it("asks for the new period when the timeframe changes", async () => {

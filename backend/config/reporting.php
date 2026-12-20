@@ -72,7 +72,7 @@ return [
     | Revenue forecast (transparent formula, see ExecutiveDashboardService::forecast).
     */
     'forecast' => [
-        'version' => '2026-12-16.1',
+        'version' => '2026-12-20.1',
         'history_months' => 12,
         // Paid transactions in the history window needed for full confidence.
         'full_confidence_transactions' => 60,

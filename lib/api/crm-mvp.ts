@@ -1,6 +1,6 @@
 "use client";
 
-import { ApiRequestError } from "./onboarding";
+import { ApiRequestError } from "./errors";
 import { nativeCrmRequest } from "./native-crm";
 import { updateLead } from "./crm";
 import type { DuplicateCheckResponse } from "./contracts/crm-lead";

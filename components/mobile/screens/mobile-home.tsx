@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { isPathDisabled } from "@/lib/config/feature-flags";
 import { useState } from "react";
 import {
   ArrowUpRight,
@@ -465,16 +466,18 @@ export function MobileHome() {
         </div>
 
         {/* Actions — two equal tiles */}
-        <div className="grid grid-cols-2 gap-3">
-          <Link href="/email-automation?source=dashboard" className={`${CARD} flex h-[60px] items-center gap-2 px-2.5 active:scale-[0.98]`}>
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#2ae9c9]/15 text-[#2ae9c9]">
-              <Mail size={16} />
-            </span>
-            <span className="min-w-0">
-              <span className="block text-[12px] font-bold leading-tight text-white">Email Automation</span>
-              <span className="block truncate text-[10px] text-white/50">Sequences &amp; stats</span>
-            </span>
-          </Link>
+        <div className={`grid gap-3 ${isPathDisabled("/email-automation") ? "grid-cols-1" : "grid-cols-2"}`}>
+          {!isPathDisabled("/email-automation") && (
+            <Link href="/email-automation?source=dashboard" className={`${CARD} flex h-[60px] items-center gap-2 px-2.5 active:scale-[0.98]`}>
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#2ae9c9]/15 text-[#2ae9c9]">
+                <Mail size={16} />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-[12px] font-bold leading-tight text-white">Email Automation</span>
+                <span className="block truncate text-[10px] text-white/50">Sequences &amp; stats</span>
+              </span>
+            </Link>
+          )}
           <button type="button" onClick={handleExportCsv} className={`${CARD} flex h-[60px] items-center gap-2 px-2.5 text-left active:scale-[0.98]`}>
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#c974f4]/20 text-[#e0aaff]">
               <Download size={16} />

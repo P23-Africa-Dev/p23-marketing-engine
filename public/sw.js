@@ -101,17 +101,6 @@ self.addEventListener("message", (event) => {
   }
 });
 
-self.addEventListener("sync", (event) => {
-  if (event.tag === "dashboard-offline-sync") {
-    event.waitUntil(notifyClients({ type: "SYNC_REQUESTED" }));
-  }
-});
-
-async function notifyClients(message) {
-  const clients = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-  clients.forEach((client) => client.postMessage(message));
-}
-
 async function handleNavigation(request) {
   try {
     const response = await fetch(request);

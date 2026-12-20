@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\Legacy\QuizSubmissionController;
 use App\Http\Controllers\Api\Legacy\ResourceHubController;
 use App\Http\Controllers\Api\Legacy\SyncStatusController;
 use App\Http\Controllers\Api\Legacy\WebhookController;
+use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\OrganizationController;
 use App\Http\Controllers\Api\PasswordResetController;
 use App\Http\Controllers\Api\TeamController;
@@ -25,6 +26,7 @@ use App\Http\Controllers\Api\V1\ChatController;
 use App\Http\Controllers\Api\V1\CompanyController;
 use App\Http\Controllers\Api\V1\CountryController;
 use App\Http\Controllers\Api\V1\Crm\CrmEmailController;
+use App\Http\Controllers\Api\V1\Crm\EmailDraftAssistController;
 use App\Http\Controllers\Api\V1\Crm\LeadFieldController;
 use App\Http\Controllers\Api\V1\CustomerController;
 use App\Http\Controllers\Api\V1\DashboardController;
@@ -388,6 +390,15 @@ Route::middleware(['auth:sanctum', 'active', 'role:admin|supervisor|staff', 'org
         Route::get('/activity', 'activity')->name('activity');
     });
 
+    // In-app notifications (the bell): the signed-in user's own.
+    Route::prefix('notifications')->name('notifications.')->controller(NotificationController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/unread-count', 'unreadCount')->name('unread-count');
+        Route::patch('/read', 'markRead')->middleware('throttle:api')->name('read');
+        Route::patch('/read-all', 'markAllRead')->middleware('throttle:api')->name('read-all');
+        Route::delete('/{id}', 'destroy')->whereNumber('id')->middleware('throttle:api')->name('destroy');
+    });
+
     // Settings → Business rules: read by everyone, changed by admins.
     Route::prefix('settings/rules')->name('settings.rules.')->controller(BusinessRuleSettingsController::class)->group(function () {
         Route::get('/', 'index')->name('index');
@@ -467,6 +478,7 @@ Route::middleware(['auth:sanctum', 'active', 'role:admin|supervisor|staff', 'org
 
         // Lead email (Factory23): send, reply and sync through the user's connected mailbox.
         Route::get('/emails/activity', [CrmEmailController::class, 'activity'])->name('emails.activity');
+        Route::post('/emails/assist', EmailDraftAssistController::class)->middleware('throttle:20,1')->name('emails.assist');
         Route::get('/emails/attachments/{attachment}', [CrmEmailController::class, 'downloadAttachment'])->name('emails.attachments.download');
         Route::get('/emails/gmail/labels', [CrmEmailController::class, 'listLabels'])->name('emails.gmail.labels.index');
         Route::post('/emails/gmail/labels', [CrmEmailController::class, 'createLabel'])->middleware('throttle:api')->name('emails.gmail.labels.store');

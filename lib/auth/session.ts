@@ -1,5 +1,3 @@
-import { isSupportSessionActiveInDocument } from "@/lib/auth/support-session";
-
 export const AUTH_TOKEN_COOKIE = "factory_auth_token";
 export const ONBOARDING_DONE_COOKIE = "factory_onboarding_done";
 
@@ -60,10 +58,6 @@ export function getAuthTokenFromDocument() {
     return "";
   }
 
-  if (isSupportSessionActiveInDocument()) {
-    return "";
-  }
-
   const tokenCookie = document.cookie
     .split("; ")
     .find((cookie) => cookie.startsWith(`${AUTH_TOKEN_COOKIE}=`));
@@ -73,4 +67,9 @@ export function getAuthTokenFromDocument() {
   }
 
   return decodeURIComponent(tokenCookie.split("=")[1] ?? "");
+}
+
+/** True when a session token is present, so authenticated queries may run. */
+export function hasActiveApiSession(token?: string | null): boolean {
+  return Boolean(token?.trim());
 }

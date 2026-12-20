@@ -188,9 +188,14 @@ export interface ExecutiveDashboardData {
     quarters: RevenueForecastQuarter[];
     model?: {
       version: string;
+      /** Daily revenue without first deals won from CRM leads (those are forecast by the pipeline). */
       runRateDailyGbp: number;
+      /** Absent before forecast version 2026-12-20.1. */
+      newBusinessExcludedGbp?: number;
       openQualifiedPipelineGbp: number;
+      /** Won ÷ (won + lost) among qualified leads closed in the window. */
       winRatePercent: number;
+      closedLeads?: number;
       paidTransactions: number;
     };
   };

@@ -3,6 +3,8 @@
 namespace App\Services\Crm;
 
 use App\Enums\LeadFieldStatus;
+use App\Enums\NotificationCategory;
+use App\Enums\NotificationPriority;
 use App\Models\Crm\CrmLabel;
 use App\Models\Crm\CrmLead;
 use App\Models\Crm\CrmLeadActivity;
@@ -17,6 +19,7 @@ use App\Models\User;
 use App\Services\Company\CompanyContextService;
 use App\Services\Customers\CustomerConversionService;
 use App\Services\Intent\SignalToLeadService;
+use App\Services\Notification\NotificationService;
 use App\Services\Reporting\LeadMilestones;
 use App\Support\CompanyLogo;
 use App\Support\Crm\LeadOrigin;
@@ -627,7 +630,7 @@ class CrmLeadService
 
         $customFields = $this->resolvedCustomFields($data, [], 'create') ?? [];
 
-        return DB::transaction(function () use ($data, $user, $pipeline, $status, $assignee, $customFields) {
+        $lead = DB::transaction(function () use ($data, $user, $pipeline, $status, $assignee, $customFields) {
             $lead = new CrmLead;
             $lead->fill(Arr::only($data, self::LEAD_FIELDS));
             $lead->fill([
@@ -655,6 +658,10 @@ class CrmLeadService
 
             return $lead->fresh($this->relations());
         });
+
+        $this->notifyAssignee($lead, $user);
+
+        return $lead;
     }
 
     /**
@@ -690,7 +697,9 @@ class CrmLeadService
             unset($data['source']);
         }
 
-        return DB::transaction(function () use ($lead, $data, $user, $customFields) {
+        $assigneeBefore = $lead->assigned_to_user_id;
+
+        $updated = DB::transaction(function () use ($lead, $data, $user, $customFields) {
             $previousStatus = $lead->status;
             $lead->fill(Arr::only($data, self::LEAD_FIELDS));
             if ($customFields !== null) {
@@ -723,6 +732,33 @@ class CrmLeadService
 
             return $lead->fresh($this->relations());
         });
+
+        if ((int) $updated->assigned_to_user_id !== (int) $assigneeBefore) {
+            $this->notifyAssignee($updated, $user);
+        }
+
+        return $updated;
+    }
+
+    /** Tell a rep in the bell when someone else gives them a lead. */
+    private function notifyAssignee(CrmLead $lead, User $actor): void
+    {
+        $assigneeId = (int) $lead->assigned_to_user_id;
+        if ($assigneeId === 0 || $assigneeId === (int) $actor->id) {
+            return;
+        }
+
+        $company = $lead->company_name ? " ({$lead->company_name})" : '';
+        app(NotificationService::class)->notifyUser($assigneeId, [
+            'type' => $lead->is_hot ? 'lead.hot_assigned' : 'lead.assigned',
+            'category' => NotificationCategory::LEAD->value,
+            'priority' => $lead->is_hot ? NotificationPriority::HIGH->value : NotificationPriority::NORMAL->value,
+            'title' => ($lead->is_hot ? 'Hot lead assigned: ' : 'Lead assigned: ').$lead->name,
+            'message' => "{$actor->name} assigned {$lead->name}{$company} to you.",
+            'action_url' => '/crm/leads?leadId='.$lead->id,
+            'reference_type' => 'crm_lead',
+            'reference_id' => $lead->id,
+        ]);
     }
 
     public function delete(CrmLead $lead, User $user): void

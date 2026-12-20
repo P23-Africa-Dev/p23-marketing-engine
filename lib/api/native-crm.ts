@@ -1,6 +1,6 @@
 "use client";
 
-import { ApiRequestError, type ApiEnvelope } from "./onboarding";
+import { ApiRequestError, type ApiEnvelope } from "./errors";
 import {
   MODULES_API_BASE_URL,
   getModulesToken,

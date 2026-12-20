@@ -7,6 +7,7 @@ import {
   stripMobilePrefix,
   toMobilePath,
 } from "@/lib/pwa/mobile-routes";
+import { isPathDisabled } from "@/lib/config/feature-flags";
 
 /**
  * Device routing for the mobile PWA.
@@ -41,6 +42,15 @@ export function proxy(request: NextRequest): NextResponse {
 
 function route(request: NextRequest): NextResponse {
   const { pathname } = request.nextUrl;
+
+  // A module that is switched off is closed by URL too, not only hidden from the nav.
+  const appPath = isMobileTreePath(pathname) ? stripMobilePrefix(pathname) : pathname;
+  if (isPathDisabled(appPath)) {
+    const url = request.nextUrl.clone();
+    url.pathname = isPathDisabled("/dashboard") ? "/settings" : "/dashboard";
+    url.search = "";
+    return NextResponse.redirect(url);
+  }
 
   const isMobile = shouldServeMobile(
     request.headers.get("user-agent"),

@@ -6,7 +6,7 @@
  * sent to the Marketing Engine API with its session token. Factory23 role
  * prefixes (/admin, /agent) are dropped: one API serves every role.
  */
-import { ApiRequestError, type ApiEnvelope } from "./onboarding";
+import { ApiRequestError, type ApiEnvelope } from "./errors";
 import {
   MODULES_API_BASE_URL,
   getModulesToken,

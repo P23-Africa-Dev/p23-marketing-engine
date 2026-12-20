@@ -1,4 +1,4 @@
-import { ApiRequestError } from "./onboarding";
+import { ApiRequestError } from "./errors";
 import { nativeCrmRequest } from "./native-crm";
 import { SalesEngineApiError } from "./sales-engine";
 import type { DuplicateReview } from "./contracts/duplicate";

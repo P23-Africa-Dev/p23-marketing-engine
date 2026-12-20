@@ -1,7 +1,14 @@
 import { create } from "zustand";
+
+export type ActiveCompany = {
+  id: number;
+  company_id: string;
+  name: string;
+  status: string;
+  role: string;
+};
 import { persist } from "zustand/middleware";
 
-import { ActiveCompany } from "@/lib/api/onboarding";
 
 export type AuthUser = {
   id: number;

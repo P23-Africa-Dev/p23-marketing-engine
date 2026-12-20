@@ -2,13 +2,14 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Search, X } from "lucide-react";
-import { useInternalUsers } from "@/hooks/use-internal-users";
+import { useTeamMembers } from "@/hooks/use-team-members";
 import type { EmailRecipient } from "@/lib/api/crm-emails";
 
 type EmailRecipientFieldProps = {
     label: string;
     recipients: EmailRecipient[];
     onChange: (recipients: EmailRecipient[]) => void;
+    /** @deprecated Unused: suggestions come from the team list. */
     companyId?: number | string;
     placeholder?: string;
 };
@@ -21,7 +22,6 @@ export function EmailRecipientField({
     label,
     recipients,
     onChange,
-    companyId,
     placeholder = "Add email...",
 }: EmailRecipientFieldProps) {
     const [input, setInput] = useState("");
@@ -50,9 +50,12 @@ export function EmailRecipientField({
         };
     }, []);
 
-    const { data: internalUsers = [] } = useInternalUsers({
-        company_id: companyId,
-    });
+    const { data: members = [] } = useTeamMembers();
+    // Team members with an email address, as recipient suggestions.
+    const internalUsers = useMemo(
+        () => members.flatMap((m) => (m.email ? [{ id: m.id, name: m.name || m.email, email: m.email }] : [])),
+        [members],
+    );
 
     const filteredUsers = useMemo(() => {
         const q = search.trim().toLowerCase();

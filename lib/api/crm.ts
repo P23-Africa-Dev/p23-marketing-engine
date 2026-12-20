@@ -1,6 +1,6 @@
 "use client";
 
-import { ApiEnvelope, ApiRequestError } from "./onboarding";
+import { ApiEnvelope, ApiRequestError } from "./errors";
 import { nativeCrmRequest as apiRequest } from "./native-crm";
 import { MODULES_API_BASE_URL, getModulesToken } from "@/lib/sales-engine/modules-transport";
 

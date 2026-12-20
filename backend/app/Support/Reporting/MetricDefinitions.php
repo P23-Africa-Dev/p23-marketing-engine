@@ -86,8 +86,8 @@ final class MetricDefinitions
             ],
             'forecast.projection' => [
                 'what' => 'Expected revenue in the next 90 days.',
-                'how' => 'Average daily revenue of the last 12 months × 90, plus the budgets of open qualified leads × the share of leads won in the last 12 months.',
-                'note' => 'A formula, not a promise: it assumes the coming months look like the last year.',
+                'how' => 'Average daily revenue of the last 12 months × 90, plus the budgets of open qualified leads × the win rate. The daily average leaves out first deals won from CRM leads, because the pipeline part already forecasts new deals.',
+                'note' => 'Win rate = qualified leads won ÷ those won or lost in the last 12 months; leads still open are not counted. A formula, not a promise: it assumes the coming months look like the last year.',
             ],
             'forecast.growth' => [
                 'what' => 'How fast revenue is moving.',
@@ -101,7 +101,7 @@ final class MetricDefinitions
             ],
             'forecast.months' => [
                 'what' => 'The next three months, one by one.',
-                'how' => 'Each month = the monthly run rate plus a third of the weighted pipeline. The band is ± how much monthly revenue has varied over the last year.',
+                'how' => 'Each month = the monthly run rate (without first deals won from leads) plus a third of the weighted pipeline. The band is ± how much that monthly revenue has varied over the last year.',
                 'note' => 'Confidence rises with the number of paid transactions behind it (full at 60) and drops 5 points per month ahead.',
             ],
         ];

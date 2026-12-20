@@ -76,6 +76,20 @@ return [
         'referral' => ['referral', 'partner'],
     ],
 
+    // Ad click ids that ad platforms add to the landing URL. Any of them marks the
+    // visit as a paid ad click, even when the referrer (google.com, linkedin.com…)
+    // or a UTM tag would say otherwise. Value = the social platform, or null.
+    'paid_click_ids' => [
+        'gclid' => null,      // Google Ads
+        'gbraid' => null,     // Google Ads (iOS app campaigns)
+        'wbraid' => null,     // Google Ads (iOS web campaigns)
+        'dclid' => null,      // Google Display & Video 360
+        'msclkid' => null,    // Microsoft Advertising (Bing)
+        'li_fat_id' => 'linkedin',
+        'ttclid' => 'tiktok',
+        'twclid' => 'x',
+    ],
+
     // Pages that show buying intent (pricing, services, market entry, applications, playbooks).
     'high_intent_routes' => [
         'Contact_Page', 'Service_Page', 'Market_Entry_Page', 'Market_Entry_Nigeria_Page', 'Market_Entry_Ghana_Page',

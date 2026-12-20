@@ -1,6 +1,6 @@
 "use client";
 
-import { ApiRequestError } from "./onboarding";
+import { ApiRequestError } from "./errors";
 import { nativeCrmRequest } from "./native-crm";
 import {
   MODULES_API_BASE_URL,

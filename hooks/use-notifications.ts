@@ -1,92 +1,61 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { getAuthTokenFromDocument } from "@/lib/auth/session";
-import { hasActiveApiSession } from "@/lib/auth/support-session";
+import { getMarketingToken } from "@/lib/api/marketing-engine";
+import { useAuthStore } from "@/store/auth";
 import {
-  listNotifications,
-  getUnreadCount,
-  markNotificationsRead,
-  markAllNotificationsRead,
   deleteNotification,
+  getUnreadCount,
+  listNotifications,
+  markAllNotificationsRead,
+  markNotificationsRead,
   type ListNotificationsParams,
-  type NotificationsListData,
-  type UnreadCountData,
 } from "@/lib/api/notifications";
 
 export const NOTIFICATION_KEYS = {
   all: ["notifications"] as const,
   list: (params: ListNotificationsParams) => ["notifications", "list", params] as const,
-  unread: (companyId?: number | string) => ["notifications", "unread", companyId] as const,
+  unread: ["notifications", "unread"] as const,
 };
 
-export function useNotifications(params: ListNotificationsParams = {}) {
-  const token = typeof window !== "undefined" ? getAuthTokenFromDocument() : "";
+/** Only poll once the session is restored and a token exists. */
+function useSignedIn(): boolean {
+  const hydrated = useAuthStore((s) => s._hasHydrated);
+  const user = useAuthStore((s) => s.user);
+  return hydrated && Boolean(user) && typeof window !== "undefined" && Boolean(getMarketingToken());
+}
+
+export function useNotifications(params: ListNotificationsParams = {}, enabled = true) {
+  const signedIn = useSignedIn();
   return useQuery({
     queryKey: NOTIFICATION_KEYS.list(params),
-    queryFn: async (): Promise<NotificationsListData> => {
-      const res = await listNotifications(params, token);
-      return res.data;
-    },
-    enabled: hasActiveApiSession(token),
+    queryFn: () => listNotifications(params),
+    enabled: signedIn && enabled,
     staleTime: 30_000,
     refetchInterval: 60_000,
   });
 }
 
-export function useUnreadCount(companyId?: number | string) {
-  const token = typeof window !== "undefined" ? getAuthTokenFromDocument() : "";
+export function useUnreadCount() {
+  const signedIn = useSignedIn();
   return useQuery({
-    queryKey: NOTIFICATION_KEYS.unread(companyId),
-    queryFn: async (): Promise<UnreadCountData> => {
-      const res = await getUnreadCount(token, companyId);
-      return res.data;
-    },
-    enabled: hasActiveApiSession(token),
+    queryKey: NOTIFICATION_KEYS.unread,
+    queryFn: getUnreadCount,
+    enabled: signedIn,
     staleTime: 30_000,
-    refetchInterval: 30_000,
+    refetchInterval: 60_000,
+    refetchIntervalInBackground: false,
   });
 }
 
-export function useMarkRead() {
+function useInvalidating<TArg>(fn: (arg: TArg) => Promise<void>) {
   const queryClient = useQueryClient();
-  const token = typeof window !== "undefined" ? getAuthTokenFromDocument() : "";
-
   return useMutation({
-    mutationFn: ({
-      ids,
-      companyId,
-    }: {
-      ids: number[];
-      companyId?: number | string;
-    }) => markNotificationsRead(ids, token, companyId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: NOTIFICATION_KEYS.all });
-    },
+    mutationFn: fn,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: NOTIFICATION_KEYS.all }),
   });
 }
 
-export function useMarkAllRead() {
-  const queryClient = useQueryClient();
-  const token = typeof window !== "undefined" ? getAuthTokenFromDocument() : "";
-
-  return useMutation({
-    mutationFn: (companyId?: number | string) =>
-      markAllNotificationsRead(token, companyId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: NOTIFICATION_KEYS.all });
-    },
-  });
-}
-
-export function useDeleteNotification() {
-  const queryClient = useQueryClient();
-  const token = typeof window !== "undefined" ? getAuthTokenFromDocument() : "";
-
-  return useMutation({
-    mutationFn: (notificationId: number) => deleteNotification(notificationId, token),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: NOTIFICATION_KEYS.all });
-    },
-  });
-}
+export const useMarkRead = () => useInvalidating((ids: number[]) => markNotificationsRead(ids));
+export const useMarkAllRead = () => useInvalidating<void>(() => markAllNotificationsRead());
+export const useDeleteNotification = () => useInvalidating((id: number) => deleteNotification(id));

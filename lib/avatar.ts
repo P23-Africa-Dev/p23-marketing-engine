@@ -1,49 +1,18 @@
 import type { SyntheticEvent } from "react";
+import { MARKETING_API_BASE_URL } from "@/lib/api/marketing-engine";
 
-const SPACES_ORIGIN =
-  process.env.NEXT_PUBLIC_SPACES_ORIGIN_URL ??
-  "https://factory23-storage.lon1.digitaloceanspaces.com";
+/** Bundled placeholder shown when a user has no photo. */
+export const DEFAULT_AVATAR = "/avatars/default-ghost.svg";
 
-export const DEFAULT_AVATAR =
-  process.env.NEXT_PUBLIC_AVATAR_DEFAULT_URL ??
-  `${SPACES_ORIGIN}/avatar/default/ghost.svg`;
-
-/**
- * DigitalOcean CDN hostnames can 404 when CDN is disabled or not yet propagated.
- * Rewrite to the direct Spaces origin so stale API URLs still load.
- */
-export function normalizeSpacesAvatarUrl(url: string): string {
-  try {
-    const parsed = new URL(url);
-
-    if (!parsed.hostname.endsWith(".cdn.digitaloceanspaces.com")) {
-      return url;
-    }
-
-    const origin = new URL(SPACES_ORIGIN);
-    parsed.hostname = origin.hostname;
-    parsed.protocol = origin.protocol;
-
-    return parsed.toString();
-  } catch {
-    return url.replace(
-      /\.cdn\.digitaloceanspaces\.com/g,
-      ".digitaloceanspaces.com",
-    );
-  }
-}
-
+/** The API's origin, for relative storage paths. */
 function apiOrigin(): string {
-  const apiBase =
-    process.env.NEXT_PUBLIC_API_BASE_URL ?? "https://api.thefactory23.com/api/v1";
-
-  return apiBase.replace(/\/api\/v1\/?$/, "");
+  return MARKETING_API_BASE_URL.replace(/\/api\/v1\/?$/, "");
 }
 
 /**
  * Normalize avatar values from API payloads into a browser-safe image src.
- * Prefers absolute Spaces URLs returned by the backend; retains legacy relative
- * path support during the storage migration cutover.
+ * The backend returns absolute URLs; bare storage paths are resolved against
+ * the API's origin.
  */
 export function getSafeAvatarSrc(
   rawAvatar: string | null | undefined,
@@ -68,7 +37,7 @@ export function getSafeAvatarSrc(
   try {
     const parsed = new URL(trimmed);
     if (parsed.protocol === "http:" || parsed.protocol === "https:") {
-      return normalizeSpacesAvatarUrl(parsed.toString());
+      return parsed.toString();
     }
 
     return null;
@@ -96,5 +65,5 @@ export function onAvatarError(
   }
 
   target.dataset.avatarFallbackApplied = "true";
-  target.src = normalizeSpacesAvatarUrl(fallback);
+  target.src = fallback;
 }

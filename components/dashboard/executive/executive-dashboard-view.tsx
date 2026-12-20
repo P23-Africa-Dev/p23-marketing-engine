@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { isPathDisabled } from "@/lib/config/feature-flags";
 import { AlertCircle, Calendar, CheckCircle2, Download, Mail } from "lucide-react";
 import { downloadExecutiveReport, useExecutiveDashboard } from "@/hooks/use-executive-dashboard";
 import { MetricDefinitionsContext } from "@/lib/dashboard/metric-definitions";
@@ -93,15 +94,17 @@ export function ExecutiveDashboardView() {
               </div>
             </div>
 
-            {/* Pill 2: View Email Automation */}
-            <Link
-              href="/email-automation?source=dashboard"
-              data-testid="dashboard-view-email-automation-btn"
-              className="inline-flex items-center justify-center gap-2 rounded-full border border-white/15 bg-white/[0.1] backdrop-blur-sm px-3.5 py-1.5 text-[12px] font-semibold text-white hover:bg-white/[0.16] hover:border-[#2ae9c9]/50 transition-colors whitespace-nowrap"
-            >
-              <Mail size={13.5} className="text-[#2ae9c9] shrink-0" />
-              <span className="truncate">View Email Automation</span>
-            </Link>
+            {/* Pill 2: View Email Automation (hidden while the module is switched off) */}
+            {!isPathDisabled("/email-automation") && (
+              <Link
+                href="/email-automation?source=dashboard"
+                data-testid="dashboard-view-email-automation-btn"
+                className="inline-flex items-center justify-center gap-2 rounded-full border border-white/15 bg-white/[0.1] backdrop-blur-sm px-3.5 py-1.5 text-[12px] font-semibold text-white hover:bg-white/[0.16] hover:border-[#2ae9c9]/50 transition-colors whitespace-nowrap"
+              >
+                <Mail size={13.5} className="text-[#2ae9c9] shrink-0" />
+                <span className="truncate">View Email Automation</span>
+              </Link>
+            )}
 
             {/* Pill 3: Export Report */}
             <button

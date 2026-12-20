@@ -22,3 +22,33 @@ export type FeatureFlagKey = keyof typeof FEATURE_FLAGS;
 export function isFeatureEnabled(flag: FeatureFlagKey): boolean {
   return FEATURE_FLAGS[flag];
 }
+
+/**
+ * Pages that belong to a flagged module. proxy.ts redirects a disabled
+ * module's pages to the dashboard, so hiding a tab also closes its URL.
+ * Prefixes match the path and everything under it.
+ */
+const FLAGGED_ROUTES: ReadonlyArray<readonly [prefix: string, flag: FeatureFlagKey]> = [
+  ["/dashboard", "dashboard"],
+  ["/smart-leads", "smartLeads"],
+  ["/social-listening", "socialListening"],
+  ["/crm", "crm"],
+  ["/customers", "customers"],
+  ["/campaigns", "campaigns"],
+  ["/email-automation", "campaigns"],
+  ["/reports", "reports"],
+  ["/analytics", "analytics"],
+  ["/legacy", "legacy"],
+];
+
+/** The flag guarding a path, or null when the path is not part of a flagged module. */
+export function featureFlagForPath(pathname: string): FeatureFlagKey | null {
+  const match = FLAGGED_ROUTES.find(([prefix]) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+  return match ? match[1] : null;
+}
+
+/** True when the path belongs to a module whose flag is off. */
+export function isPathDisabled(pathname: string): boolean {
+  const flag = featureFlagForPath(pathname);
+  return flag !== null && !isFeatureEnabled(flag);
+}

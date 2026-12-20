@@ -34,7 +34,7 @@ The page is live end to end. The sections that follow are the original design sp
   - `GET /social` and `GET /social/export`
   - `GET /social/{platform}` and `GET /social/{platform}/export`
   - `GET /details`, which drills down from a figure to its records
-- **Data:** website figures come from `web_sessions`, which `analytics:build-sessions` builds from tracked page visits. `TrafficSourceClassifier` classifies the traffic source, and `LeadVisitMatcher` links visits to CRM leads. Social figures come from P23's connected accounts (see `docs/social-accounts-setup.md`).
+- **Data:** website figures come from `web_sessions`, which `analytics:build-sessions` builds from tracked page visits. `TrafficSourceClassifier` classifies the traffic source, and `LeadVisitMatcher` links visits to CRM leads. An ad click id in the landing URL (`gclid`, `gbraid`, `wbraid`, `dclid`, `msclkid`, `li_fat_id`, `ttclid`, `twclid`; see `analytics.paid_click_ids`) marks the visit as paid, whatever its referrer or UTM tags say. After changing these rules, run `php artisan analytics:build-sessions` to reclassify past sessions. Social figures come from P23's connected accounts (see `docs/social-accounts-setup.md`).
 - **Not built yet:** none of this is simulated any more. Campaign ROI, scheduled reports and anomaly alerts are still to come (see the improvement plan, Phases 4 and 5).
 
 ## New read and export routes
