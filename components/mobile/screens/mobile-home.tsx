@@ -468,7 +468,7 @@ export function MobileHome() {
         {/* Actions — two equal tiles */}
         <div className={`grid gap-3 ${isPathDisabled("/email-automation") ? "grid-cols-1" : "grid-cols-2"}`}>
           {!isPathDisabled("/email-automation") && (
-            <Link href="/email-automation?source=dashboard" className={`${CARD} flex h-[60px] items-center gap-2 px-2.5 active:scale-[0.98]`}>
+            <Link href="/email-automation" className={`${CARD} flex h-[60px] items-center gap-2 px-2.5 active:scale-[0.98]`}>
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#2ae9c9]/15 text-[#2ae9c9]">
                 <Mail size={16} />
               </span>

@@ -8,10 +8,11 @@ export const FEATURE_FLAGS = {
   socialListening: true,
   crm: true,
   customers: true,
-  campaigns: false,
+  /** Campaigns and Email Automation. */
+  campaigns: true,
   /** Profile menu → Analytics (admin/owner surface, not in primary top nav). */
   analytics: true,
-  reports: false,
+  reports: true,
   outreachWorkspace: false,
   /** Profile menu → Legacy: P23 Africa website data (Content + Applications). */
   legacy: true,

@@ -97,7 +97,7 @@ export function ExecutiveDashboardView() {
             {/* Pill 2: View Email Automation (hidden while the module is switched off) */}
             {!isPathDisabled("/email-automation") && (
               <Link
-                href="/email-automation?source=dashboard"
+                href="/email-automation"
                 data-testid="dashboard-view-email-automation-btn"
                 className="inline-flex items-center justify-center gap-2 rounded-full border border-white/15 bg-white/[0.1] backdrop-blur-sm px-3.5 py-1.5 text-[12px] font-semibold text-white hover:bg-white/[0.16] hover:border-[#2ae9c9]/50 transition-colors whitespace-nowrap"
               >
