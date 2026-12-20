@@ -18,7 +18,7 @@ import {
   useSalesEngineAccount,
   useReportUnsaved,
 } from "@/components/settings/settings-ui";
-import { updateSalesEngineProfile } from "@/lib/api/sales-engine-native-auth";
+import { updateProfile } from "@/lib/api/account";
 import { resolveAvatarSrc } from "@/lib/avatar";
 import { useAuthStore } from "@/store/auth";
 
@@ -33,7 +33,7 @@ export function ProfilePanel() {
 
   const profile = useMutation({
     mutationFn: (file?: File) =>
-      updateSalesEngineProfile(tokenOrThrow(), { name: currentName.trim() || user?.name, avatar: file }),
+      updateProfile(tokenOrThrow(), { name: currentName.trim() || user?.name, avatar: file }),
     onSuccess: (saved, file) => {
       setUser({ id: saved.id, name: saved.name, email: saved.email, avatar: saved.avatar_url ?? null, active_company: null });
       toast.success(file ? "Photo updated." : "Profile saved.");

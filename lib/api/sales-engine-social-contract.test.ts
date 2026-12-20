@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   createSignalOutreach,
   fetchSocialSignals,
@@ -9,12 +9,8 @@ import {
   updateSocialListeningSettings,
 } from "./sales-engine";
 
-vi.mock("@/lib/sales-engine/session", () => ({
-  getSalesEngineOrgId: () => "7",
-  getSalesEngineToken: () => "native-token",
-  clearSalesEngineSession: vi.fn(),
-  setSalesEngineSession: vi.fn(),
-}));
+// The Marketing Engine session token every module request sends.
+beforeEach(() => localStorage.setItem("marketing_engine_token", "native-token"));
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -29,7 +25,7 @@ function respond(data: unknown, meta?: unknown) {
 }
 
 describe("Social Listening backend contracts", () => {
-  it("keeps pagination and filters and sends the native organization session", async () => {
+  it("keeps pagination and filters and sends the session token", async () => {
     const meta = { current_page: 2, last_page: 3, per_page: 10, total: 25 };
     const fetch = respond([{ id: 14, company: "Example" }], meta);
     const result = await fetchSocialSignals({ page: 2, per_page: 10, search: "CRM & sales", source: "all", signal_type: "vendor_switch", buying_stage: "Decision" });
@@ -42,7 +38,8 @@ describe("Social Listening backend contracts", () => {
     expect(query.get("signal_type")).toBe("vendor_switch");
     expect(query.get("buying_stage")).toBe("Decision");
     expect(query.has("source")).toBe(false);
-    expect(init.headers).toMatchObject({ Authorization: "Bearer native-token", "X-Organization-Id": "7" });
+    expect(init.headers).toMatchObject({ Authorization: "Bearer native-token" });
+    expect(init.headers).not.toHaveProperty("X-Organization-Id");
   });
 
   it("persists listening settings and starts a forced scan with the backend payload", async () => {

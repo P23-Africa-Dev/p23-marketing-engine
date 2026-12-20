@@ -11,7 +11,6 @@ import {
   seRequest,
   type OutreachActivity,
 } from "@/lib/api/sales-engine";
-import { getSalesEngineOrgId } from "@/lib/sales-engine/session";
 import { useResetSalesEngineAuth, useSalesEngineAuth } from "@/hooks/use-sales-engine-auth";
 
 export const SALES_ENGINE_OUTREACH_KEYS = {
@@ -135,7 +134,7 @@ export type OutreachListMetrics = { total: number; deliveredCount: number; opene
 export function useOutreachActivities(params: { page: number; per_page: number; search: string; channel: string; status: string; sort: string }) {
   const auth = useSalesEngineAuth();
   const query = useQuery({
-    queryKey: ["sales-engine", "outreach", "list", getSalesEngineOrgId(), params],
+    queryKey: ["sales-engine", "outreach", "list", params],
     queryFn: () => seRequest<{ items: OutreachActivity[]; total: number; last_page: number; current_page: number; metrics: OutreachListMetrics }>({ method: "GET", path: `/outreach/activities?${new URLSearchParams(Object.entries(params).map(([key, value]) => [key, String(value)]))}` }),
     enabled: Boolean(auth.data), staleTime: 0, refetchOnMount: "always",
   });

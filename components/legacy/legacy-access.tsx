@@ -11,7 +11,6 @@ import {
   MarketingApiError,
   type MarketingUser,
 } from "@/lib/api/marketing-engine";
-import { isMarketingAuth } from "@/lib/config/auth-provider";
 import { loginUrlWithReturn } from "@/lib/auth/return-to";
 import { clearAuthSession } from "@/lib/auth/session";
 import { legacyKeys, useMarketingMe } from "@/hooks/use-legacy";
@@ -35,28 +34,22 @@ export function useLegacyAccess(): LegacyAccess {
 
 /**
  * Ensures there is a Marketing Engine session before rendering the Back Office
- * workspace. With the default Sales Engine login, the user connects once here.
+ * workspace; if it has lapsed, the user signs in again here.
  */
 export function LegacyAccessGate({ children }: { children: ReactNode }) {
-  const queryClient = useQueryClient();
   const { data: user, isLoading, isError, error, refetch } = useMarketingMe();
 
   useEffect(() => {
     const onUnauthorized = () => {
-      if (isMarketingAuth) {
-        // The main session itself expired: sign in again and come back to this page.
-        const target = loginUrlWithReturn();
-        clearAuthSession();
-        clearMarketingToken();
-        window.location.href = target;
-        return;
-      }
+      // The session expired: sign in again and come back to this page.
+      const target = loginUrlWithReturn();
+      clearAuthSession();
       clearMarketingToken();
-      queryClient.setQueryData(legacyKeys.me(), null);
+      window.location.href = target;
     };
     window.addEventListener(MARKETING_UNAUTHORIZED_EVENT, onUnauthorized);
     return () => window.removeEventListener(MARKETING_UNAUTHORIZED_EVENT, onUnauthorized);
-  }, [queryClient]);
+  }, []);
 
   if (isLoading) {
     return (
@@ -164,9 +157,7 @@ function ConnectCard() {
 
         <div className="p-6">
           <p className="text-[13px] text-[#475569] leading-relaxed">
-            {isMarketingAuth
-              ? "Your session has expired. Sign in again to continue."
-              : "Sign in with your P23 Marketing Engine account. You only need to do this once on this browser."}
+            Your session has expired. Sign in again to continue.
           </p>
 
           <div className="mt-5 space-y-3.5">

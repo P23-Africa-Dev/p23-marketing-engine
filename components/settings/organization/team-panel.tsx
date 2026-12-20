@@ -26,7 +26,7 @@ import {
   resendOrganizationInvitation,
   revokeOrganizationInvitation,
   updateOrganizationMember,
-} from "@/lib/api/sales-engine-native-auth";
+} from "@/lib/api/account";
 import { resolveAvatarSrc } from "@/lib/avatar";
 
 const MEMBERS_KEY = ["sales-engine-members"] as const;

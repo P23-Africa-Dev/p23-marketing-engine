@@ -4,7 +4,6 @@ import { describe, expect, it, vi } from "vitest";
 import { OutreachActivityHistory } from "./outreach-activity-history";
 const { request, detail } = vi.hoisted(() => ({ request: vi.fn(), detail: vi.fn() }));
 vi.mock("@/lib/api/sales-engine", () => ({ seRequest: request, fetchOutreachActivity: detail }));
-vi.mock("@/lib/sales-engine/session", () => ({ getSalesEngineOrgId: () => "7" }));
 function show(props: Parameters<typeof OutreachActivityHistory>[0]) {
   render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><OutreachActivityHistory {...props} /></QueryClientProvider>);
 }

@@ -2,8 +2,7 @@
  * Client for the P23 Marketing Engine API (Laravel app in /backend).
  *
  * Auth: Sanctum bearer token kept in localStorage under MARKETING_TOKEN_KEY.
- * When NEXT_PUBLIC_AUTH_PROVIDER=marketing the main login writes it; otherwise
- * the Legacy workspace asks the user to connect once (see LegacyConnectGate).
+ * The login form writes it, and every module request sends it.
  */
 
 const DEFAULT_MARKETING_API_URL = "https://api.marketing.p23africa.com/api/v1";

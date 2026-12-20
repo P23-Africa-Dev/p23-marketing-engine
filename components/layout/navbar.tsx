@@ -3,13 +3,9 @@
 import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useAuthStore } from "@/store/auth";
-import { clearAuthSession, getAuthTokenFromDocument } from "@/lib/auth/session";
-import { logoutFromSalesEngine } from "@/lib/api/sales-engine-native-auth";
-import { getSalesEngineToken, clearSalesEngineSession } from "@/lib/sales-engine/session";
-import { getMarketingToken, logoutFromMarketingEngine } from "@/lib/api/marketing-engine";
-import { isMarketingAuth } from "@/lib/config/auth-provider";
+import { performLogout } from "@/lib/auth/logout";
 import {
   ChevronDown,
   Menu,
@@ -17,10 +13,8 @@ import {
   LogOut,
   Settings,
   BarChart3,
-  Users,
   Search,
   Bell,
-  FileSpreadsheet,
   Sparkles,
   Archive,
   Smartphone,
@@ -71,7 +65,6 @@ const RECENT_NOTIFICATIONS = [
 
 export function Navbar({ inMobileApp = false }: { inMobileApp?: boolean } = {}) {
   const pathname = usePathname();
-  const router = useRouter();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -82,7 +75,6 @@ export function Navbar({ inMobileApp = false }: { inMobileApp?: boolean } = {}) 
   const notifRef = useRef<HTMLDivElement>(null);
 
   const user = useAuthStore((s) => s.user);
-  const clearUser = useAuthStore((s) => s.clearUser);
   const { isAdminOrOwner } = useCurrentUser();
   const { theme } = useP23Theme();
 
@@ -118,29 +110,7 @@ export function Navbar({ inMobileApp = false }: { inMobileApp?: boolean } = {}) 
   }, []);
 
   async function handleLogout() {
-    try {
-      if (isMarketingAuth) {
-        await logoutFromMarketingEngine(getMarketingToken() ?? getAuthTokenFromDocument());
-      } else {
-        const token = getSalesEngineToken() ?? getAuthTokenFromDocument();
-        if (token) {
-          await logoutFromSalesEngine(token);
-        }
-        // Also revoke a Back Office workspace token, if one was connected.
-        await logoutFromMarketingEngine();
-      }
-    } catch {
-      // Continue local logout cleanup
-    }
-
-    clearAuthSession();
-    clearSalesEngineSession();
-    clearUser();
-    if (typeof window !== "undefined") {
-      window.location.href = "/login";
-    } else {
-      router.push("/login");
-    }
+    await performLogout();
   }
 
   const userInitials = (() => {
@@ -351,16 +321,6 @@ export function Navbar({ inMobileApp = false }: { inMobileApp?: boolean } = {}) 
                   </div>
 
                   <div className="p-1.5">
-                    {isFeatureEnabled("websiteEnquiryDemo") && (
-                      <Link
-                        href="/demo/enquiry"
-                        onClick={() => setProfileOpen(false)}
-                        className="w-full flex items-center gap-3 px-3 py-2 rounded-xl opacity-85 hover:opacity-100 hover:bg-current/5 transition-colors text-xs font-medium"
-                      >
-                        <FileSpreadsheet size={14} className="text-emerald-400" />
-                        Website Enquiry Demo
-                      </Link>
-                    )}
                     {isFeatureEnabled("outreachWorkspace") && (
                       <Link
                         href="/sales-engine/outreach"
@@ -388,23 +348,10 @@ export function Navbar({ inMobileApp = false }: { inMobileApp?: boolean } = {}) 
                             Analytics
                           </Link>
                         )}
-                        {isFeatureEnabled("userManagement") && (
-                          <Link
-                            href="/users"
-                            onClick={() => setProfileOpen(false)}
-                            className="w-full flex items-center gap-3 px-3 py-2 rounded-xl opacity-85 hover:opacity-100 hover:bg-current/5 transition-colors text-xs font-medium"
-                          >
-                            <Users size={14} />
-                            User Management
-                          </Link>
-                        )}
                       </>
                     )}
-                    {(isFeatureEnabled("websiteEnquiryDemo") ||
-                      isFeatureEnabled("outreachWorkspace") ||
-                      (isAdminOrOwner &&
-                        (isFeatureEnabled("analytics") ||
-                          isFeatureEnabled("userManagement")))) && (
+                    {(isFeatureEnabled("outreachWorkspace") ||
+                      (isAdminOrOwner && isFeatureEnabled("analytics"))) && (
                       <div className="my-1 border-t border-current/10" />
                     )}
                     {isFeatureEnabled("legacy") && (
@@ -559,16 +506,6 @@ export function Navbar({ inMobileApp = false }: { inMobileApp?: boolean } = {}) 
                     >
                       <BarChart3 size={15} className="text-[#2ae9c9]" />
                       <span>Analytics</span>
-                    </Link>
-                  )}
-                  {isAdminOrOwner && isFeatureEnabled("userManagement") && (
-                    <Link
-                      href="/users"
-                      onClick={() => setIsMobileMenuOpen(false)}
-                      className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs font-semibold opacity-80 hover:opacity-100 hover:bg-current/5 transition-colors"
-                    >
-                      <Users size={15} />
-                      <span>User Management</span>
                     </Link>
                   )}
                   {isFeatureEnabled("legacy") && (

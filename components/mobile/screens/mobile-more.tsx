@@ -96,7 +96,7 @@ export function MobileMore() {
       title: "Admin",
       items: [
         { label: "Analytics", hint: "Email automation analytics", icon: BarChart3, href: "/analytics", show: isAdminOrOwner && isFeatureEnabled("analytics") },
-        { label: "Users", hint: "Team members and invitations", icon: ShieldCheck, href: "/users", show: isAdminOrOwner },
+        { label: "Users", hint: "Team members and invitations", icon: ShieldCheck, href: "/settings?section=team", show: isAdminOrOwner },
         { label: "Duplicates", hint: "Duplicate review queue", icon: CopyCheck, href: "/duplicates", show: isAdminOrOwner },
         { label: "Settings", hint: "Profile, password, organisation", icon: Settings, href: "/settings" },
       ],

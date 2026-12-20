@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useId, useRef, type ButtonHTMLAtt
 import { createPortal } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
 import { AlertCircle, Loader2, X } from "lucide-react";
-import { fetchSalesEngineAccount, getAccountToken, SalesEngineAuthError } from "@/lib/api/sales-engine-native-auth";
+import { fetchAccount, getAccountToken, AccountApiError } from "@/lib/api/account";
 import { cn } from "@/lib/utils/sample";
 import { InfoHint } from "@/components/dashboard/executive/widgets/info-hint";
 
@@ -12,7 +12,7 @@ import { InfoHint } from "@/components/dashboard/executive/widgets/info-hint";
 
 export function tokenOrThrow() {
   const token = getAccountToken();
-  if (!token) throw new SalesEngineAuthError("Sign in again to manage settings.", 401);
+  if (!token) throw new AccountApiError("Sign in again to manage settings.", 401);
   return token;
 }
 
@@ -21,7 +21,7 @@ export const SALES_ENGINE_ACCOUNT_KEY = ["sales-engine-account"] as const;
 export function useSalesEngineAccount() {
   return useQuery({
     queryKey: SALES_ENGINE_ACCOUNT_KEY,
-    queryFn: () => fetchSalesEngineAccount(tokenOrThrow()),
+    queryFn: () => fetchAccount(tokenOrThrow()),
   });
 }
 

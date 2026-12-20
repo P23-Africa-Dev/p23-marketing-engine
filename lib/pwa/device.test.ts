@@ -92,7 +92,7 @@ describe("mobile routes", () => {
     expect(hasMobileScreen("/crm/automation")).toBe(true);
     expect(hasMobileScreen("/legacy/events")).toBe(true);
     expect(hasMobileScreen("/customers")).toBe(true);
-    expect(hasMobileScreen("/users")).toBe(true);
+    expect(hasMobileScreen("/users")).toBe(false);
     expect(hasMobileScreen("/campaigns")).toBe(false);
     expect(hasMobileScreen("/reports")).toBe(false);
     expect(hasMobileScreen("/onboarding")).toBe(false);

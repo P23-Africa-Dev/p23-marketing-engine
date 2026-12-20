@@ -1,16 +1,17 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nativeCrmRequest } from "./native-crm";
 import { pushLeadToCrm, syncLeadsBatch } from "./sales-engine";
 
-vi.mock("@/lib/sales-engine/session", () => ({ getSalesEngineOrgId: () => "7", getSalesEngineToken: () => "native-token", clearSalesEngineSession: vi.fn(), setSalesEngineSession: vi.fn() }));
+// The Marketing Engine session token every module request sends.
+beforeEach(() => localStorage.setItem("marketing_engine_token", "native-token"));
 afterEach(() => vi.unstubAllGlobals());
 
 describe("native CRM integration", () => {
-  it("uses the native token and organization instead of Factory role-prefixed endpoints", async () => {
+  it("uses the Marketing Engine token instead of Factory role-prefixed endpoints", async () => {
     const fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ data: { items: [] } }) });
     vi.stubGlobal("fetch", fetch);
     await nativeCrmRequest({ method: "GET", path: "/admin/crm/pipelines", token: "factory-token" });
-    expect(fetch).toHaveBeenCalledWith(expect.stringMatching(/\/api\/v1\/crm\/pipelines$/), expect.objectContaining({ headers: expect.objectContaining({ Authorization: "Bearer native-token", "X-Organization-Id": "7" }) }));
+    expect(fetch).toHaveBeenCalledWith(expect.stringMatching(/\/api\/v1\/crm\/pipelines$/), expect.objectContaining({ headers: expect.objectContaining({ Authorization: "Bearer native-token" }) }));
   });
 
   it("explains an undeployed CRM API without masking a missing lead", async () => {
@@ -18,7 +19,7 @@ describe("native CRM integration", () => {
       .mockResolvedValueOnce({ ok: false, status: 404, json: async () => ({ message: "The route api/v1/crm/pipelines could not be found." }) })
       .mockResolvedValueOnce({ ok: false, status: 404, json: async () => ({ message: "Lead not found" }) });
     vi.stubGlobal("fetch", fetch);
-    await expect(nativeCrmRequest({ method: "GET", path: "/crm/pipelines" })).rejects.toThrow("Deploy the backend changes");
+    await expect(nativeCrmRequest({ method: "GET", path: "/crm/pipelines" })).rejects.toThrow("Deploy the latest backend");
     await expect(nativeCrmRequest({ method: "GET", path: "/crm/leads/123" })).rejects.toThrow("Lead not found");
   });
 

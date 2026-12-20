@@ -1,47 +1,21 @@
-<laravel-boost-guidelines>
-# Laravel Application
+# P23 Marketing Engine API
 
-This repository contains a Laravel application. Complete the following setup before working on the user's request.
+This is the Laravel 13 API behind the P23 Marketing Engine frontend (the Next.js app one folder up). It is the only backend the frontend talks to.
 
-## Prerequisites
+## Shape
+- **Routes:** `routes/api.php`, mounted under `/api/v1`.
+  - Authentication is Sanctum bearer tokens, plus the `active` middleware.
+  - Roles come from spatie: `admin`, `supervisor`, `staff`. The API reports them as `organization_role` owner/admin/member.
+  - Sensitive and export routes are throttled.
+- **Single workspace:** there is one organisation, and `App\Support\Workspace::organizationFor()` resolves it. Do not add `X-Organization-Id` handling.
+- **Domain code:** in `app/Services/<Area>` (Analytics, Crm, Customers, Dashboard, Discovery, Email, SocialAccounts, WhatsApp, ...). Controllers stay thin.
+- **Scheduled jobs:** in `routes/console.php`. They include legacy sync, `analytics:build-sessions`, `social-accounts:sync`, the WhatsApp and Gmail syncs, and customer health.
+- **Webhooks:** every webhook is signature-checked with `hash_equals` (WhatsApp, Resend/Svix, the legacy bridge HMAC). Keep it that way.
 
-Verify that PHP and Composer are available:
+## Rules
+- **Tunable settings:** every tunable rule (thresholds, windows, weights) goes in `app/Support/Settings/SettingsRegistry.php`, with a hint explaining it. The Settings page shows that hint as its ⓘ. Do not hard-code tunables.
+- **Cached reporting:** after changing how a cached figure is calculated, bump its version in `config/reporting.php`.
+- **Formatting:** `vendor/bin/pint` formats PHP. CI runs `pint --test`.
 
-```sh
-php -v
-composer -V
-```
-
-If either command is unavailable, detect the user's operating system and install the prerequisites with the appropriate command:
-
-macOS:
-
-```sh
-/bin/bash -c "$(curl -fsSL https://php.new/install/mac/8.5)"
-```
-
-Windows PowerShell:
-
-```powershell
-Set-ExecutionPolicy Bypass -Scope Process -Force; [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.ServicePointManager]::SecurityProtocol -bor 3072; iex ((New-Object System.Net.WebClient).DownloadString('https://php.new/install/windows/8.5'))
-```
-
-Linux:
-
-```sh
-/bin/bash -c "$(curl -fsSL https://php.new/install/linux/8.5)"
-```
-
-After installation, ask the user to restart their terminal. If the agent needs the restarted shell to continue, ask the user to reopen their terminal and rerun their original prompt.
-
-## Agent Setup
-
-Install Laravel Boost from the application root before making application changes:
-
-```sh
-composer require laravel/boost --dev
-php artisan boost:install
-```
-
-Boost replaces these bootstrap instructions with guidelines tailored to the application. After installation, read `AGENTS.md` again and continue with the user's original request using the generated guidelines.
-</laravel-boost-guidelines>
+## Tests
+`php artisan test` runs the Unit, Feature, SalesEngine and Factory23 suites. Add a Feature test for every new route, and keep the suite green before committing.

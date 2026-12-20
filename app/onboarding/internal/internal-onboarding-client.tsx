@@ -3,12 +3,11 @@
 import Button from "@/components/ui/button";
 import Input from "@/components/ui/input";
 import {
-  acceptSalesEngineInvitation,
-  previewSalesEngineInvitation,
-  SalesEngineAuthError,
-} from "@/lib/api/sales-engine-native-auth";
+  acceptInvitation,
+  previewInvitation,
+  AccountApiError,
+} from "@/lib/api/account";
 import { resolvePostLoginPath } from "@/lib/auth/return-to";
-import { isMarketingAuth } from "@/lib/config/auth-provider";
 import { useAuthStore } from "@/store/auth";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -41,13 +40,13 @@ export default function InternalOnboardingClient() {
   const setUser = useAuthStore((state) => state.setUser);
   const preview = useQuery({
     queryKey: ["sales-engine-invitation", token],
-    queryFn: () => previewSalesEngineInvitation(token),
+    queryFn: () => previewInvitation(token),
     enabled: token.length > 0,
     retry: false,
   });
   const { register, handleSubmit, formState: { errors } } = useForm<Values>({ resolver: zodResolver(schema) });
   const accept = useMutation({
-    mutationFn: (values: Values) => acceptSalesEngineInvitation({ token, ...values }),
+    mutationFn: (values: Values) => acceptInvitation({ token, ...values }),
     onSuccess: (session) => {
       setUser({
         id: session.user.id,
@@ -61,7 +60,7 @@ export default function InternalOnboardingClient() {
       router.push(resolvePostLoginPath(session.user.id, null));
     },
     onError: (error) => {
-      toast.error(error instanceof SalesEngineAuthError ? error.message : "Could not accept the invitation.");
+      toast.error(error instanceof AccountApiError ? error.message : "Could not accept the invitation.");
     },
   });
 

@@ -4,7 +4,6 @@ import { ApiRequestError } from "./onboarding";
 import { nativeCrmRequest } from "./native-crm";
 import {
   MODULES_API_BASE_URL,
-  getModulesOrgId,
   getModulesToken,
 } from "@/lib/sales-engine/modules-transport";
 import type {
@@ -123,13 +122,11 @@ export async function downloadCustomersExport(filters: CustomersListFilters = {}
   const { page: _page, per_page: _perPage, ...rest } = filters;
   void _page;
   void _perPage;
-  const orgId = getModulesOrgId();
   const response = await fetch(`${MODULES_API_BASE_URL}/customers/export${query({ ...rest })}`, {
     method: "GET",
     headers: {
       Authorization: `Bearer ${getModulesToken() ?? ""}`,
       Accept: "text/csv",
-      ...(orgId ? { "X-Organization-Id": orgId } : {}),
     },
   });
   if (!response.ok) {

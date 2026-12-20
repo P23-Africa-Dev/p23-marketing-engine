@@ -1,26 +1,11 @@
 "use client";
 
-import { apiRequest } from "@/lib/api/onboarding";
-import { getAuthTokenFromDocument, getCompanyId } from "@/lib/auth/session";
-import {
-  clearSalesEngineSession,
-  getSalesEngineToken,
-  setSalesEngineSession,
-} from "@/lib/sales-engine/session";
-import { useAuthStore } from "@/store/auth";
 import type { IcpConfig, IcpProfile } from "@/components/sales-engine/icp-builder-modal";
-import { resolveSalesEngineApiUrl } from "@/lib/api/sales-engine-url";
 import {
   MODULES_API_BASE_URL,
-  getModulesOrgId,
   getModulesToken,
   notifyModulesUnauthorized,
 } from "@/lib/sales-engine/modules-transport";
-
-export const SALES_ENGINE_API_BASE_URL = resolveSalesEngineApiUrl(
-  process.env.NEXT_PUBLIC_SALES_ENGINE_API_URL,
-  process.env.NEXT_PUBLIC_API_BASE_URL,
-);
 
 export class SalesEngineApiError extends Error {
   status: number;
@@ -34,40 +19,6 @@ export class SalesEngineApiError extends Error {
     this.code = code ?? null;
   }
 }
-
-type SeAssertionData = {
-  assertion: string;
-  expires_in: number;
-  exchange_url: string;
-};
-
-type SeExchangeResponse = {
-  token: string;
-  token_type: "Bearer";
-  organization: { id: number };
-};
-
-export type SalesEngineAccessRequestStatus = "none" | "pending" | "approved" | "declined";
-
-export type SalesEngineAccessState =
-  | "ready"
-  | "needs_access"
-  | "pending"
-  | "declined"
-  | "error";
-
-type SeAccessRequestPayload = {
-  status: SalesEngineAccessRequestStatus;
-  request: {
-    id: number;
-    status: string;
-    email: string;
-    name: string;
-    company_name: string | null;
-    requested_at: string | null;
-    reviewed_at: string | null;
-  } | null;
-};
 
 const DEFAULT_ICP_CONFIG: IcpConfig = {
   profileName: "",
@@ -141,70 +92,17 @@ export function mapApiIcpProfile(raw: IcpProfile): IcpProfile {
   };
 }
 
-function resolveAssertionPath(accessRole: string | undefined): string {
-  return accessRole === "agent"
-    ? "/agent/sales-engine/assertion"
-    : "/admin/sales-engine/assertion";
-}
-
-function resolveAccessRequestBasePath(accessRole: string | undefined): string {
-  return accessRole === "agent"
-    ? "/agent/sales-engine/access-requests"
-    : "/admin/sales-engine/access-requests";
-}
-
-async function fetchFactory23Assertion(): Promise<{
-  assertion: string;
-  f23Token: string;
-}> {
-  const f23Token = getAuthTokenFromDocument();
-  if (!f23Token) {
-    throw new SalesEngineApiError("Factory23 session is not available.", 401);
-  }
-
-  const accessRole = useAuthStore.getState().user?.access_role;
-  const companyId = resolveCompanyId();
-
-  const assertionRes = await apiRequest<SeAssertionData>({
-    method: "POST",
-    path: resolveAssertionPath(accessRole),
-    token: f23Token,
-    body: companyId ? { company_id: companyId } : undefined,
-  });
-
-  return { assertion: assertionRes.data.assertion, f23Token };
-}
-
-function applyExchangeSession(exchange: SeExchangeResponse): void {
-  setSalesEngineSession(exchange.token, exchange.organization.id);
-}
-
-function resolveCompanyId(): number | undefined {
-  const fromStorage = getCompanyId();
-  if (fromStorage) {
-    const parsed = Number(fromStorage);
-    if (!Number.isNaN(parsed) && parsed > 0) return parsed;
-  }
-
-  const activeCompany = useAuthStore.getState().user?.active_company;
-  if (activeCompany?.id) return activeCompany.id;
-
-  return undefined;
-}
-
 export async function seRequest<T>({
   method,
   path,
   body,
   token,
-  orgId,
   timeoutMs,
 }: {
   method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
   path: string;
   body?: unknown;
   token?: string;
-  orgId?: string | null;
   timeoutMs?: number;
 }): Promise<T> {
   const authToken = token ?? getModulesToken();
@@ -212,7 +110,6 @@ export async function seRequest<T>({
     throw new SalesEngineApiError("Sales Engine session is not ready.", 401);
   }
 
-  const organizationId = orgId ?? getModulesOrgId();
   const headers: Record<string, string> = {
     Accept: "application/json",
     Authorization: `Bearer ${authToken}`,
@@ -220,9 +117,6 @@ export async function seRequest<T>({
 
   if (body !== undefined) {
     headers["Content-Type"] = "application/json";
-  }
-  if (organizationId) {
-    headers["X-Organization-Id"] = organizationId;
   }
 
   const controller = timeoutMs ? new AbortController() : undefined;
@@ -286,243 +180,57 @@ export async function seRequest<T>({
   return payload as T;
 }
 
-export async function ensureSalesEngineSession(): Promise<void> {
-  if (getModulesToken()) return;
-  throw new SalesEngineApiError("Your Sales Engine session expired. Please sign in again.", 401);
-}
-
-export async function fetchSalesEngineAccessRequestStatus(): Promise<SeAccessRequestPayload> {
-  const f23Token = getAuthTokenFromDocument();
-  if (!f23Token) {
-    throw new SalesEngineApiError("Factory23 session is not available.", 401);
-  }
-
-  const accessRole = useAuthStore.getState().user?.access_role;
-  const res = await apiRequest<SeAccessRequestPayload>({
-    method: "GET",
-    path: `${resolveAccessRequestBasePath(accessRole)}/status`,
-    token: f23Token,
-  });
-
-  return res.data;
-}
-
-export async function requestSalesEngineAccess(): Promise<SeAccessRequestPayload> {
-  const f23Token = getAuthTokenFromDocument();
-  if (!f23Token) {
-    throw new SalesEngineApiError("Factory23 session is not available.", 401);
-  }
-
-  const accessRole = useAuthStore.getState().user?.access_role;
-  const companyId = resolveCompanyId();
-
-  const res = await apiRequest<SeAccessRequestPayload>({
-    method: "POST",
-    path: resolveAccessRequestBasePath(accessRole),
-    token: f23Token,
-    body: companyId ? { company_id: companyId } : undefined,
-  });
-
-  return res.data;
-}
-
-/**
- * Log in with existing Sales Engine credentials and link this Factory23 identity.
- * Used when F23 email ≠ SE email (or user prefers explicit SE login).
- */
-export async function loginLinkSalesEngineSession(
-  email: string,
-  password: string,
-): Promise<void> {
-  const { assertion, f23Token } = await fetchFactory23Assertion();
-
-  const response = await fetch(`${SALES_ENGINE_API_BASE_URL}/auth/factory23/login-link`, {
-    method: "POST",
-    headers: {
-      Accept: "application/json",
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      assertion,
-      email,
-      password,
-      f23_access_token: f23Token,
-    }),
-  });
-
-  const payload = (await response.json().catch(() => null)) as
-    | SeExchangeResponse
-    | { message?: string }
-    | null;
-
-  if (!response.ok) {
-    const message =
-      payload &&
-      typeof payload === "object" &&
-      "message" in payload &&
-      typeof payload.message === "string"
-        ? payload.message
-        : `Sales Engine login failed (${response.status})`;
-    throw new SalesEngineApiError(message, response.status);
-  }
-
-  applyExchangeSession(payload as SeExchangeResponse);
-  await ensureFactory23CrmLink({ skipSessionRetry: true });
-}
-
-/**
- * Resolve whether the current Factory23 user can enter Sales Engine.
- * Prefers an existing local SE session; otherwise attempts exchange / request status.
- */
-export async function resolveSalesEngineAccess(): Promise<{
-  state: SalesEngineAccessState;
-  token: string | null;
-  message?: string;
-}> {
-  if (getSalesEngineToken()) {
-    return { state: "ready", token: getSalesEngineToken() };
-  }
-
-  try {
-    await ensureSalesEngineSession();
-    return { state: "ready", token: getSalesEngineToken() };
-  } catch (error) {
-    if (!(error instanceof SalesEngineApiError) || error.reason !== "access_required") {
-      return {
-        state: "error",
-        token: null,
-        message: error instanceof Error ? error.message : "Could not connect to Sales Engine.",
-      };
-    }
-  }
-
-  try {
-    const statusPayload = await fetchSalesEngineAccessRequestStatus();
-    if (statusPayload.status === "pending") {
-      return { state: "pending", token: null };
-    }
-    if (statusPayload.status === "declined") {
-      return { state: "declined", token: null };
-    }
-    if (statusPayload.status === "approved") {
-      // Approved but exchange still failed — treat as needs_access so user can retry/login.
-      return { state: "needs_access", token: null };
-    }
-    return { state: "needs_access", token: null };
-  } catch (error) {
-    return {
-      state: "error",
-      token: null,
-      message: error instanceof Error ? error.message : "Could not load access status.",
-    };
-  }
-}
-
-/** Bridges the signed-in Factory23 session to Sales Engine CRM sync (no manual API tokens). */
-export async function ensureFactory23CrmLink(options?: {
-  skipSessionRetry?: boolean;
-}): Promise<Factory23IntegrationStatus> {
-  const f23Token = getAuthTokenFromDocument();
-  if (!f23Token) {
-    throw new SalesEngineApiError("Factory23 session is not available.", 401);
-  }
-
-  const request = () =>
-    seRequest<{
-      linked: boolean;
-      token_registered: boolean;
-      status: Factory23IntegrationStatus;
-    }>({
-      method: "POST",
-      path: "/integrations/factory23/ensure",
-      body: { f23_access_token: f23Token },
-    });
-
-  const result = options?.skipSessionRetry ? await request() : await withSessionRetry(request);
-
-  return result.status;
-}
-
-/** Surface expiry through native authentication without reconnecting to Factory. */
-async function withSessionRetry<T>(fn: () => Promise<T>): Promise<T> {
-  try {
-    return await fn();
-  } catch (error) {
-    if (error instanceof SalesEngineApiError && error.status === 401) {
-      clearSalesEngineSession();
-      await ensureSalesEngineSession();
-      return await fn();
-    }
-    throw error;
-  }
-}
-
 export type IcpProfilePayload = {
   name: string;
   description?: string;
   config: IcpConfig;
 };
 
-export function searchGeoPlaces(
+export async function searchGeoPlaces(
   query: string,
   limit = 20
 ): Promise<Array<{ label: string; type: string; country: string; gl: string }>> {
-  return withSessionRetry(async () => {
-    const data = await seRequest<Array<{ label: string; type: string; country: string; gl: string }>>({
-      method: "GET",
-      path: `/geo/places?q=${encodeURIComponent(query)}&limit=${limit}`,
-    });
-    return data ?? [];
+  const data = await seRequest<Array<{ label: string; type: string; country: string; gl: string }>>({
+    method: "GET",
+    path: `/geo/places?q=${encodeURIComponent(query)}&limit=${limit}`,
   });
+  return data ?? [];
 }
 
-export function fetchIcpProfiles(): Promise<IcpProfile[]> {
-  return withSessionRetry(async () => {
-    const data = await seRequest<IcpProfile[]>({ method: "GET", path: "/icp-profiles" });
-    return (data ?? []).map(mapApiIcpProfile);
-  });
+export async function fetchIcpProfiles(): Promise<IcpProfile[]> {
+  const data = await seRequest<IcpProfile[]>({ method: "GET", path: "/icp-profiles" });
+  return (data ?? []).map(mapApiIcpProfile);
 }
 
 /** @deprecated kept for compatibility — same as {@link fetchIcpProfiles}, which now retries on 401 itself. */
-export const refreshSalesEngineProfiles = fetchIcpProfiles;
 
-export function createIcpProfile(payload: IcpProfilePayload): Promise<IcpProfile> {
-  return withSessionRetry(async () => {
-    const data = await seRequest<IcpProfile>({ method: "POST", path: "/icp-profiles", body: payload });
-    return mapApiIcpProfile(data);
-  });
+export async function createIcpProfile(payload: IcpProfilePayload): Promise<IcpProfile> {
+  const data = await seRequest<IcpProfile>({ method: "POST", path: "/icp-profiles", body: payload });
+  return mapApiIcpProfile(data);
 }
 
-export function updateIcpProfile(id: string, payload: Partial<IcpProfilePayload>): Promise<IcpProfile> {
-  return withSessionRetry(async () => {
-    const data = await seRequest<IcpProfile>({
-      method: "PATCH",
-      path: `/icp-profiles/${id}`,
-      body: payload,
-    });
-    return mapApiIcpProfile(data);
+export async function updateIcpProfile(id: string, payload: Partial<IcpProfilePayload>): Promise<IcpProfile> {
+  const data = await seRequest<IcpProfile>({
+    method: "PATCH",
+    path: `/icp-profiles/${id}`,
+    body: payload,
   });
+  return mapApiIcpProfile(data);
 }
 
-export function deleteIcpProfile(id: string): Promise<null> {
-  return withSessionRetry(async () => {
-    await seRequest<null>({ method: "DELETE", path: `/icp-profiles/${id}` });
-    return null;
-  });
+export async function deleteIcpProfile(id: string): Promise<null> {
+  await seRequest<null>({ method: "DELETE", path: `/icp-profiles/${id}` });
+  return null;
 }
 
-export function activateIcpProfile(id: string): Promise<IcpProfile> {
-  return withSessionRetry(async () => {
-    const data = await seRequest<IcpProfile>({ method: "POST", path: `/icp-profiles/${id}/activate` });
-    return mapApiIcpProfile(data);
-  });
+export async function activateIcpProfile(id: string): Promise<IcpProfile> {
+  const data = await seRequest<IcpProfile>({ method: "POST", path: `/icp-profiles/${id}/activate` });
+  return mapApiIcpProfile(data);
 }
 
-export function duplicateIcpProfile(id: string): Promise<IcpProfile> {
-  return withSessionRetry(async () => {
-    const data = await seRequest<IcpProfile>({ method: "POST", path: `/icp-profiles/${id}/duplicate` });
-    return mapApiIcpProfile(data);
-  });
+export async function duplicateIcpProfile(id: string): Promise<IcpProfile> {
+  const data = await seRequest<IcpProfile>({ method: "POST", path: `/icp-profiles/${id}/duplicate` });
+  return mapApiIcpProfile(data);
 }
 
 export type IcpSearchBriefSuggestMode = "generate" | "improve" | "regenerate";
@@ -538,7 +246,7 @@ export type IcpSearchBriefSuggestResult = {
   minMatchScore?: number;
 };
 
-export function suggestIcpSearchBrief(payload: {
+export async function suggestIcpSearchBrief(payload: {
   mode?: IcpSearchBriefSuggestMode;
   profileName?: string;
   customPrompt?: string;
@@ -552,28 +260,26 @@ export function suggestIcpSearchBrief(payload: {
   minMatchScore?: number;
   exclusions?: string[];
 }): Promise<IcpSearchBriefSuggestResult> {
-  return withSessionRetry(async () => {
-    const data = await seRequest<IcpSearchBriefSuggestResult>({
-      method: "POST",
-      path: "/icp-profiles/suggest-search-brief",
-      body: payload,
-      timeoutMs: 30000,
-    });
-    const asStrings = (value: unknown): string[] =>
-      Array.isArray(value)
-        ? value.filter((item): item is string => typeof item === "string" && item.trim() !== "")
-        : [];
-    return {
-      brief: typeof data?.brief === "string" ? data.brief : "",
-      keywords: asStrings(data?.keywords),
-      source: typeof data?.source === "string" ? data.source : "heuristic",
-      industries: asStrings(data?.industries),
-      decisionMakers: asStrings(data?.decisionMakers),
-      companySizes: asStrings(data?.companySizes),
-      exclusions: asStrings(data?.exclusions),
-      minMatchScore: typeof data?.minMatchScore === "number" ? data.minMatchScore : undefined,
-    };
+  const data = await seRequest<IcpSearchBriefSuggestResult>({
+    method: "POST",
+    path: "/icp-profiles/suggest-search-brief",
+    body: payload,
+    timeoutMs: 30000,
   });
+  const asStrings = (value: unknown): string[] =>
+    Array.isArray(value)
+      ? value.filter((item): item is string => typeof item === "string" && item.trim() !== "")
+      : [];
+  return {
+    brief: typeof data?.brief === "string" ? data.brief : "",
+    keywords: asStrings(data?.keywords),
+    source: typeof data?.source === "string" ? data.source : "heuristic",
+    industries: asStrings(data?.industries),
+    decisionMakers: asStrings(data?.decisionMakers),
+    companySizes: asStrings(data?.companySizes),
+    exclusions: asStrings(data?.exclusions),
+    minMatchScore: typeof data?.minMatchScore === "number" ? data.minMatchScore : undefined,
+  };
 }
 
 // ── Chat ─────────────────────────────────────────────────────────────────────
@@ -796,54 +502,39 @@ export function mapDiscoveryStage(
   };
 }
 
-/** @deprecated Use mapDiscoveryStage for structured stage info. */
-export function formatDiscoveryStage(stages?: string[] | null, intent?: ChatIntent): string {
-  return mapDiscoveryStage(stages, intent).label;
-}
-
 export function createChatSession(icpProfileId?: string): Promise<ChatSessionApi> {
-  return withSessionRetry(async () =>
-    seRequest<ChatSessionApi>({
+  return seRequest<ChatSessionApi>({
       method: "POST",
       path: "/chat/sessions",
       body: icpProfileId ? { icp_profile_id: Number(icpProfileId) } : {},
-    })
-  );
+    });
 }
 
 export function fetchCurrentChatSession(icpProfileId?: string): Promise<ChatSessionApi | null> {
-  return withSessionRetry(async () => {
-    const query = icpProfileId ? `?icp_profile_id=${encodeURIComponent(icpProfileId)}` : "";
+  const query = icpProfileId ? `?icp_profile_id=${encodeURIComponent(icpProfileId)}` : "";
 
-    return seRequest<ChatSessionApi | null>({
-      method: "GET",
-      path: `/chat/sessions/current${query}`,
-    });
+  return seRequest<ChatSessionApi | null>({
+    method: "GET",
+    path: `/chat/sessions/current${query}`,
   });
 }
 
 export function clearChatMessages(sessionId: number): Promise<{ cleared: boolean }> {
-  return withSessionRetry(async () =>
-    seRequest<{ cleared: boolean }>({
+  return seRequest<{ cleared: boolean }>({
       method: "DELETE",
       path: `/chat/sessions/${sessionId}/messages`,
-    })
-  );
+    });
 }
 
 export function fetchDiscoveryRun(id: number): Promise<DiscoveryRunApi> {
-  return withSessionRetry(async () =>
-    seRequest<DiscoveryRunApi>({ method: "GET", path: `/discovery/runs/${id}` })
-  );
+  return seRequest<DiscoveryRunApi>({ method: "GET", path: `/discovery/runs/${id}` });
 }
 
 export function cancelDiscoveryRun(id: number): Promise<{ id: number; status: string; cancelled: boolean }> {
-  return withSessionRetry(async () =>
-    seRequest<{ id: number; status: string; cancelled: boolean }>({
+  return seRequest<{ id: number; status: string; cancelled: boolean }>({
       method: "POST",
       path: `/discovery/runs/${id}/cancel`,
-    })
-  );
+    });
 }
 
 export async function pollDiscoveryRunUntilComplete(
@@ -959,12 +650,10 @@ function findLatestAssistantMessage(messages: ChatMessageApi[]): ChatMessageApi 
 }
 
 export function listChatMessages(sessionId: number): Promise<ChatMessageApi[]> {
-  return withSessionRetry(async () =>
-    seRequest<ChatMessageApi[]>({
+  return seRequest<ChatMessageApi[]>({
       method: "GET",
       path: `/chat/sessions/${sessionId}/messages`,
-    })
-  );
+    });
 }
 
 export type SendChatMessagePayload = {
@@ -1009,14 +698,12 @@ export async function sendChatMessage(
 
   // Only the POST is retried on 401. The poll below uses calls that re-auth on their own,
   // so an expired token mid-poll can never re-POST and start a duplicate run.
-  const initial = await withSessionRetry(() =>
-    seRequest<SendChatMessageResult>({
+  const initial = await seRequest<SendChatMessageResult>({
       method: "POST",
       path: `/chat/sessions/${sessionId}/messages`,
       body: buildChatMessageRequestBody(payload),
       timeoutMs,
-    })
-  );
+    });
 
   if (
     ASYNC_CHAT_INTENTS.includes(payload.intent) &&
@@ -1097,9 +784,7 @@ export type SalesEngineMetrics = {
 };
 
 export function fetchMetrics(): Promise<SalesEngineMetrics> {
-  return withSessionRetry(async () =>
-    seRequest<SalesEngineMetrics>({ method: "GET", path: "/metrics" })
-  );
+  return seRequest<SalesEngineMetrics>({ method: "GET", path: "/metrics" });
 }
 
 export type MetricsTrend = {
@@ -1113,9 +798,7 @@ export function fetchMetricsTrend(
   metric: "leads_discovered" | "leads_in_crm" | "outreach_sent" = "leads_discovered",
   range: "7d" | "30d" = "7d"
 ): Promise<MetricsTrend> {
-  return withSessionRetry(() =>
-    seRequest<MetricsTrend>({ method: "GET", path: `/metrics/trend?metric=${metric}&range=${range}` })
-  );
+  return seRequest<MetricsTrend>({ method: "GET", path: `/metrics/trend?metric=${metric}&range=${range}` });
 }
 
 export type UsageSnapshot = {
@@ -1125,46 +808,38 @@ export type UsageSnapshot = {
 };
 
 export function fetchUsage(): Promise<UsageSnapshot> {
-  return withSessionRetry(() => seRequest<UsageSnapshot>({ method: "GET", path: "/usage" }));
+  return seRequest<UsageSnapshot>({ method: "GET", path: "/usage" });
 }
 
 export function submitLeadFeedback(id: number, reason?: string): Promise<{ id: number; save_status: string }> {
-  return withSessionRetry(() =>
-    seRequest<{ id: number; save_status: string }>({
+  return seRequest<{ id: number; save_status: string }>({
       method: "POST",
       path: `/leads/${id}/feedback`,
       body: { verdict: "not_relevant", reason },
-    })
-  );
+    });
 }
 
 export function submitLeadFeedbackBulk(leadIds: number[], reason?: string): Promise<{ rejected: number[] }> {
-  return withSessionRetry(() =>
-    seRequest<{ rejected: number[] }>({
+  return seRequest<{ rejected: number[] }>({
       method: "POST",
       path: "/leads/feedback",
       body: { lead_ids: leadIds, verdict: "not_relevant", reason },
-    })
-  );
+    });
 }
 
 export function submitChatFeedback(id: number, rating: "up" | "down"): Promise<{ feedback_rating: string }> {
-  return withSessionRetry(() =>
-    seRequest<{ feedback_rating: string }>({
+  return seRequest<{ feedback_rating: string }>({
       method: "POST",
       path: `/chat/messages/${id}/feedback`,
       body: { rating },
-    })
-  );
+    });
 }
 
 export function fetchSocialFilters(): Promise<{
   sources: Array<{ value: string; label?: string; count: number }>;
   buying_stages: Array<{ value: string; count: number }>;
 }> {
-  return withSessionRetry(() =>
-    seRequest({ method: "GET", path: "/social-listening/filters" })
-  );
+  return seRequest({ method: "GET", path: "/social-listening/filters" });
 }
 
 export type SignalReminderItem = {
@@ -1174,19 +849,17 @@ export type SignalReminderItem = {
   signal?: { company?: string | null; profile?: string | null };
 };
 
-export function listReminders(status: "upcoming" | "done" = "upcoming"): Promise<SignalReminderItem[]> {
-  return withSessionRetry(async () => {
-    const data = await seRequest<SignalReminderItem[]>({ method: "GET", path: `/reminders?status=${status}` });
-    return data ?? [];
-  });
+export async function listReminders(status: "upcoming" | "done" = "upcoming"): Promise<SignalReminderItem[]> {
+  const data = await seRequest<SignalReminderItem[]>({ method: "GET", path: `/reminders?status=${status}` });
+  return data ?? [];
 }
 
 export function updateReminder(id: number, payload: { remind_at?: string; note?: string }): Promise<SignalReminderItem> {
-  return withSessionRetry(() => seRequest<SignalReminderItem>({ method: "PATCH", path: `/reminders/${id}`, body: payload }));
+  return seRequest<SignalReminderItem>({ method: "PATCH", path: `/reminders/${id}`, body: payload });
 }
 
 export function cancelReminder(id: number): Promise<unknown> {
-  return withSessionRetry(() => seRequest({ method: "DELETE", path: `/reminders/${id}` }));
+  return seRequest({ method: "DELETE", path: `/reminders/${id}` });
 }
 
 // ── Outreach ────────────────────────────────────────────────────────────────
@@ -1226,9 +899,7 @@ export function outreachActivitySortTime(item: Pick<OutreachActivity, "occurred_
 }
 
 export function fetchRecentOutreach(): Promise<OutreachActivity[]> {
-  return withSessionRetry(async () =>
-    seRequest<OutreachActivity[]>({ method: "GET", path: "/outreach/recent" })
-  );
+  return seRequest<OutreachActivity[]>({ method: "GET", path: "/outreach/recent" });
 }
 
 export function sendOutreachActivity(
@@ -1248,8 +919,7 @@ export function sendOutreachActivity(
   delivery_status?: string;
   activity_id: number;
 }> {
-  return withSessionRetry(async () =>
-    seRequest<{
+  return seRequest<{
       message_id: string | null;
       sent: boolean;
       queued?: boolean;
@@ -1259,43 +929,36 @@ export function sendOutreachActivity(
       method: "POST",
       path: `/outreach/activities/${activityId}/send`,
       body: payload,
-    })
-  );
+    });
 }
 
 export function fetchOutreachActivity(
   id: number
 ): Promise<OutreachDraft & { activity_id: number }> {
-  return withSessionRetry(async () =>
-    seRequest<OutreachDraft & { activity_id: number }>({
+  return seRequest<OutreachDraft & { activity_id: number }>({
       method: "GET",
       path: `/outreach/activities/${id}`,
-    })
-  );
+    });
 }
 
 export function regenerateOutreachActivity(
   id: number,
   payload?: { instructions?: string; channel?: "email" | "sms" | "whatsapp" }
 ): Promise<OutreachDraft & { activity_id: number; regeneration_count?: number }> {
-  return withSessionRetry(async () =>
-    seRequest<OutreachDraft & { activity_id: number; regeneration_count?: number }>({
+  return seRequest<OutreachDraft & { activity_id: number; regeneration_count?: number }>({
       method: "POST",
       path: `/outreach/activities/${id}/regenerate`,
       body: payload ?? {},
-    })
-  );
+    });
 }
 
 export function deleteOutreachActivity(
   id: number
 ): Promise<{ deleted: boolean; id: number }> {
-  return withSessionRetry(async () =>
-    seRequest<{ deleted: boolean; id: number }>({
+  return seRequest<{ deleted: boolean; id: number }>({
       method: "DELETE",
       path: `/outreach/activities/${id}`,
-    })
-  );
+    });
 }
 
 /**
@@ -1699,20 +1362,17 @@ async function seRequestPaginated<T>({
   path,
   body,
   token,
-  orgId,
 }: {
   method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
   path: string;
   body?: unknown;
   token?: string;
-  orgId?: string | null;
 }): Promise<PaginatedResponse<T>> {
   const authToken = token ?? getModulesToken();
   if (!authToken) {
     throw new SalesEngineApiError("Sales Engine session is not ready.", 401);
   }
 
-  const organizationId = orgId ?? getModulesOrgId();
   const headers: Record<string, string> = {
     Accept: "application/json",
     Authorization: `Bearer ${authToken}`,
@@ -1720,9 +1380,6 @@ async function seRequestPaginated<T>({
 
   if (body !== undefined) {
     headers["Content-Type"] = "application/json";
-  }
-  if (organizationId) {
-    headers["X-Organization-Id"] = organizationId;
   }
 
   const response = await fetch(`${MODULES_API_BASE_URL}${path}`, {
@@ -1767,7 +1424,7 @@ async function seRequestPaginated<T>({
   };
 }
 
-export function fetchSocialSignals(params?: {
+export async function fetchSocialSignals(params?: {
   page?: number;
   per_page?: number;
   search?: string;
@@ -1775,28 +1432,20 @@ export function fetchSocialSignals(params?: {
   signal_type?: string;
   buying_stage?: string;
 }): Promise<PaginatedSocialSignals> {
-  return withSessionRetry(async () => {
-    const query = new URLSearchParams();
-    if (params?.page) query.set("page", String(params.page));
-    if (params?.per_page) query.set("per_page", String(params.per_page));
-    if (params?.search) query.set("search", params.search);
-    if (params?.source && params.source !== "all") query.set("source", params.source);
-    if (params?.signal_type && params.signal_type !== "all") query.set("signal_type", params.signal_type);
-    if (params?.buying_stage && params.buying_stage !== "all") query.set("buying_stage", params.buying_stage);
+  const query = new URLSearchParams();
+  if (params?.page) query.set("page", String(params.page));
+  if (params?.per_page) query.set("per_page", String(params.per_page));
+  if (params?.search) query.set("search", params.search);
+  if (params?.source && params.source !== "all") query.set("source", params.source);
+  if (params?.signal_type && params.signal_type !== "all") query.set("signal_type", params.signal_type);
+  if (params?.buying_stage && params.buying_stage !== "all") query.set("buying_stage", params.buying_stage);
 
-    const qs = query.toString();
-    const result = await seRequestPaginated<SocialSignalApi>({
-      method: "GET",
-      path: `/social-listening/signals${qs ? `?${qs}` : ""}`,
-    });
-    return { items: result.data, meta: result.meta };
+  const qs = query.toString();
+  const result = await seRequestPaginated<SocialSignalApi>({
+    method: "GET",
+    path: `/social-listening/signals${qs ? `?${qs}` : ""}`,
   });
-}
-
-export function fetchSocialSignal(id: number): Promise<SocialSignalApi> {
-  return withSessionRetry(async () =>
-    seRequest<SocialSignalApi>({ method: "GET", path: `/social-listening/signals/${id}` })
-  );
+  return { items: result.data, meta: result.meta };
 }
 
 export type SignalTypeDefinitionApi = {
@@ -1828,73 +1477,59 @@ export type SignalTypeInput = {
 };
 
 /** Every event type the account can edit (built-in and its own), including switched-off ones. */
-export function listManagedSignalTypes(): Promise<SignalTypeDefinitionApi[]> {
-  return withSessionRetry(async () => {
-    const data = await seRequest<SignalTypeDefinitionApi[]>({ method: "GET", path: "/signal-types/manage" });
-    return data ?? [];
-  });
+export async function listManagedSignalTypes(): Promise<SignalTypeDefinitionApi[]> {
+  const data = await seRequest<SignalTypeDefinitionApi[]>({ method: "GET", path: "/signal-types/manage" });
+  return data ?? [];
 }
 
 export function createSignalType(input: SignalTypeInput): Promise<SignalTypeDefinitionApi> {
-  return withSessionRetry(() => seRequest<SignalTypeDefinitionApi>({ method: "POST", path: "/signal-types", body: input }));
+  return seRequest<SignalTypeDefinitionApi>({ method: "POST", path: "/signal-types", body: input });
 }
 
 export function updateSignalType(key: string, input: SignalTypeInput): Promise<SignalTypeDefinitionApi> {
-  return withSessionRetry(() =>
-    seRequest<SignalTypeDefinitionApi>({ method: "PUT", path: `/signal-types/${encodeURIComponent(key)}`, body: input })
-  );
+  return seRequest<SignalTypeDefinitionApi>({ method: "PUT", path: `/signal-types/${encodeURIComponent(key)}`, body: input });
 }
 
 /** Deletes a custom type, or puts an edited built-in type back to the built-in version. */
 export function deleteSignalType(key: string): Promise<unknown> {
-  return withSessionRetry(() => seRequest({ method: "DELETE", path: `/signal-types/${encodeURIComponent(key)}` }));
+  return seRequest({ method: "DELETE", path: `/signal-types/${encodeURIComponent(key)}` });
 }
 
-export function listSignalTypes(icpProfileId?: string): Promise<SignalTypeDefinitionApi[]> {
-  return withSessionRetry(async () => {
-    const query = new URLSearchParams();
-    if (icpProfileId) query.set("icpProfileId", icpProfileId);
-    const qs = query.toString();
-    const data = await seRequest<SignalTypeDefinitionApi[]>({
-      method: "GET",
-      path: `/signal-types${qs ? `?${qs}` : ""}`,
-    });
-    return data ?? [];
+export async function listSignalTypes(icpProfileId?: string): Promise<SignalTypeDefinitionApi[]> {
+  const query = new URLSearchParams();
+  if (icpProfileId) query.set("icpProfileId", icpProfileId);
+  const qs = query.toString();
+  const data = await seRequest<SignalTypeDefinitionApi[]>({
+    method: "GET",
+    path: `/signal-types${qs ? `?${qs}` : ""}`,
   });
+  return data ?? [];
 }
 
 export function fetchSocialListeningMetrics(): Promise<SocialListeningMetrics> {
-  return withSessionRetry(async () =>
-    seRequest<SocialListeningMetrics>({ method: "GET", path: "/social-listening/metrics" })
-  );
+  return seRequest<SocialListeningMetrics>({ method: "GET", path: "/social-listening/metrics" });
 }
 
 export function fetchSocialListeningSettings(): Promise<SocialListeningSettings> {
-  return withSessionRetry(async () =>
-    seRequest<SocialListeningSettings>({ method: "GET", path: "/social-listening/settings" })
-  );
+  return seRequest<SocialListeningSettings>({ method: "GET", path: "/social-listening/settings" });
 }
 
 export function updateSocialListeningSettings(
   payload: Partial<SocialListeningSettings>
 ): Promise<SocialListeningSettings> {
-  return withSessionRetry(async () =>
-    seRequest<SocialListeningSettings>({
+  return seRequest<SocialListeningSettings>({
       method: "PUT",
       path: "/social-listening/settings",
       body: payload,
-    })
-  );
+    });
 }
 
 export function triggerSocialListeningRun(force = false): Promise<{ id: number; status: string }> {
-  return withSessionRetry(async () =>
-    seRequest<{ id: number; status: string }>({
+  return seRequest<{ id: number; status: string }>({
       method: "POST",
       path: "/social-listening/runs",
       body: force ? { force: true } : {},
-    })
-  );
+    });
 }
 
 export function bootstrapSocialListeningRun(force = false): Promise<{
@@ -1903,8 +1538,7 @@ export function bootstrapSocialListeningRun(force = false): Promise<{
   bootstrapped: boolean;
   latest_run?: SocialListeningRunStatus | null;
 }> {
-  return withSessionRetry(async () =>
-    seRequest<{
+  return seRequest<{
       id: number;
       status: string;
       bootstrapped: boolean;
@@ -1913,14 +1547,11 @@ export function bootstrapSocialListeningRun(force = false): Promise<{
       method: "POST",
       path: "/social-listening/runs/bootstrap",
       body: force ? { force: true } : {},
-    })
-  );
+    });
 }
 
 export function fetchSocialListeningRun(id: number): Promise<SocialListeningRunStatus> {
-  return withSessionRetry(async () =>
-    seRequest<SocialListeningRunStatus>({ method: "GET", path: `/social-listening/runs/${id}` })
-  );
+  return seRequest<SocialListeningRunStatus>({ method: "GET", path: `/social-listening/runs/${id}` });
 }
 
 export function createSignalOutreach(
@@ -1934,8 +1565,7 @@ export function createSignalOutreach(
   sent?: boolean;
   channel?: "email" | "whatsapp";
 }> {
-  return withSessionRetry(async () =>
-    seRequest<{
+  return seRequest<{
       subject?: string | null;
       body: string;
       to_email?: string | null;
@@ -1946,25 +1576,22 @@ export function createSignalOutreach(
       method: "POST",
       path: `/social-listening/signals/${id}/outreach`,
       body: opts ?? {},
-    })
-  );
+    });
 }
 
 export function setSignalReminder(
   id: number,
   payload?: { remind_at?: string; note?: string }
 ): Promise<{ id: number; remind_at: string }> {
-  return withSessionRetry(async () =>
-    seRequest<{ id: number; remind_at: string }>({
+  return seRequest<{ id: number; remind_at: string }>({
       method: "POST",
       path: `/social-listening/signals/${id}/reminder`,
       body: payload ?? {},
-    })
-  );
+    });
 }
 
 export async function syncSignalToCrm(id: number, opts?: { pipeline_id?: number | string }): Promise<{ lead_id: number; signal_id?: number; crm_lead_id?: number }> {
-  const result = await withSessionRetry(() => seRequest<NativeSaveBatch>({ method: "POST", path: "/crm/leads/from-social-signal", body: { signal_ids: [id], pipeline_id: opts?.pipeline_id } }));
+  const result = await seRequest<NativeSaveBatch>({ method: "POST", path: "/crm/leads/from-social-signal", body: { signal_ids: [id], pipeline_id: opts?.pipeline_id } });
   if (!result.synced[0]) throw new SalesEngineApiError(result.errors[0] || "Could not save this signal.", 422);
   return result.synced[0];
 }
@@ -1972,11 +1599,11 @@ export async function syncSignalToCrm(id: number, opts?: { pipeline_id?: number 
 export async function syncSocialSignalsBatch(ids: number[], pipelineId?: number | string): Promise<NativeSaveBatch> {
   const result: NativeSaveBatch = { synced: [], errors: [] };
   for (let offset = 0; offset < ids.length; offset += 25) {
-    const batch = await withSessionRetry(() => seRequest<NativeSaveBatch>({
+    const batch = await seRequest<NativeSaveBatch>({
       method: "POST",
       path: "/crm/leads/from-social-signal",
       body: { signal_ids: ids.slice(offset, offset + 25), pipeline_id: pipelineId },
-    }));
+    });
     result.synced.push(...(batch.synced ?? []));
     result.errors.push(...(batch.errors ?? []));
   }
@@ -1984,18 +1611,14 @@ export async function syncSocialSignalsBatch(ids: number[], pipelineId?: number 
 }
 
 export function dismissSignal(id: number): Promise<SocialSignalApi> {
-  return withSessionRetry(async () =>
-    seRequest<SocialSignalApi>({
+  return seRequest<SocialSignalApi>({
       method: "POST",
       path: `/social-listening/signals/${id}/dismiss`,
-    })
-  );
+    });
 }
 
 export function fetchOutreachSenderSettings(): Promise<OutreachSenderSettings> {
-  return withSessionRetry(async () =>
-    seRequest<OutreachSenderSettings>({ method: "GET", path: "/outreach/sender-settings" })
-  );
+  return seRequest<OutreachSenderSettings>({ method: "GET", path: "/outreach/sender-settings" });
 }
 
 export function updateOutreachSenderSettings(payload: {
@@ -2003,151 +1626,85 @@ export function updateOutreachSenderSettings(payload: {
   default_inbox_id?: number | null;
   reply_to_email?: string | null;
 }): Promise<OutreachSenderSettings> {
-  return withSessionRetry(async () =>
-    seRequest<OutreachSenderSettings>({
+  return seRequest<OutreachSenderSettings>({
       method: "PUT",
       path: "/outreach/sender-settings",
       body: payload,
-    })
-  );
+    });
 }
 
 export function fetchOutreachDomain(): Promise<OutreachDomainAuthentication> {
-  return withSessionRetry(async () =>
-    seRequest<OutreachDomainAuthentication>({ method: "GET", path: "/outreach/domain" })
-  );
+  return seRequest<OutreachDomainAuthentication>({ method: "GET", path: "/outreach/domain" });
 }
 
 export function authenticateOutreachDomain(payload: {
   domain: string;
   from_email: string;
 }): Promise<OutreachDomainAuthentication> {
-  return withSessionRetry(async () =>
-    seRequest<OutreachDomainAuthentication>({
+  return seRequest<OutreachDomainAuthentication>({
       method: "POST",
       path: "/outreach/domain",
       body: payload,
-    })
-  );
+    });
 }
 
 export function verifyOutreachDomain(): Promise<OutreachDomainAuthentication> {
-  return withSessionRetry(async () =>
-    seRequest<OutreachDomainAuthentication>({ method: "POST", path: "/outreach/domain/verify" })
-  );
+  return seRequest<OutreachDomainAuthentication>({ method: "POST", path: "/outreach/domain/verify" });
 }
 
-export function deleteOutreachDomain(): Promise<void> {
-  return withSessionRetry(async () => {
-    await seRequest<null>({ method: "DELETE", path: "/outreach/domain" });
-  });
+export async function deleteOutreachDomain(): Promise<void> {
+  await seRequest<null>({ method: "DELETE", path: "/outreach/domain" });
 }
 
 export function recheckOutreachDomainIntegrity(): Promise<
   NonNullable<OutreachDomainAuthentication>
 > {
-  return withSessionRetry(async () =>
-    seRequest<NonNullable<OutreachDomainAuthentication>>({
+  return seRequest<NonNullable<OutreachDomainAuthentication>>({
       method: "POST",
       path: "/outreach/domain/integrity-recheck",
-    })
-  );
+    });
 }
 
 export function fetchOutreachInboxes(): Promise<OutreachInbox[]> {
-  return withSessionRetry(async () =>
-    seRequest<OutreachInbox[]>({ method: "GET", path: "/outreach/inboxes" })
-  );
+  return seRequest<OutreachInbox[]>({ method: "GET", path: "/outreach/inboxes" });
 }
 
 export function createOutreachInbox(payload: {
   email: string;
   display_name?: string;
 }): Promise<OutreachInbox> {
-  return withSessionRetry(async () =>
-    seRequest<OutreachInbox>({ method: "POST", path: "/outreach/inboxes", body: payload })
-  );
+  return seRequest<OutreachInbox>({ method: "POST", path: "/outreach/inboxes", body: payload });
 }
 
 export function confirmOutreachInbox(id: number, code: string): Promise<OutreachInbox> {
-  return withSessionRetry(async () =>
-    seRequest<OutreachInbox>({
+  return seRequest<OutreachInbox>({
       method: "POST",
       path: `/outreach/inboxes/${id}/confirm`,
       body: { code },
-    })
-  );
+    });
 }
 
 export function resendOutreachInboxConfirmation(id: number): Promise<OutreachInbox> {
-  return withSessionRetry(async () =>
-    seRequest<OutreachInbox>({ method: "POST", path: `/outreach/inboxes/${id}/resend` })
-  );
+  return seRequest<OutreachInbox>({ method: "POST", path: `/outreach/inboxes/${id}/resend` });
 }
 
 export function setDefaultOutreachInbox(id: number): Promise<OutreachInbox> {
-  return withSessionRetry(async () =>
-    seRequest<OutreachInbox>({ method: "POST", path: `/outreach/inboxes/${id}/default` })
-  );
+  return seRequest<OutreachInbox>({ method: "POST", path: `/outreach/inboxes/${id}/default` });
 }
 
-export function deleteOutreachInbox(id: number): Promise<void> {
-  return withSessionRetry(async () => {
-    await seRequest<null>({ method: "DELETE", path: `/outreach/inboxes/${id}` });
-  });
-}
-
-export function fetchOutreachSetupRequest(): Promise<OutreachSetupRequest | null> {
-  return withSessionRetry(async () =>
-    seRequest<OutreachSetupRequest | null>({ method: "GET", path: "/outreach/setup-request" })
-  );
+export async function deleteOutreachInbox(id: number): Promise<void> {
+  await seRequest<null>({ method: "DELETE", path: `/outreach/inboxes/${id}` });
 }
 
 export function createOutreachSetupRequest(payload: {
   note?: string;
   domain?: string;
 }): Promise<OutreachSetupRequest> {
-  return withSessionRetry(async () =>
-    seRequest<OutreachSetupRequest>({
+  return seRequest<OutreachSetupRequest>({
       method: "POST",
       path: "/outreach/setup-request",
       body: payload,
-    })
-  );
-}
-
-export type Factory23IntegrationStatus = {
-  configured: boolean;
-  global_enabled: boolean;
-  organization_enabled: boolean;
-  f23_company_id?: string | number | null;
-  linked: boolean;
-  token_linked?: boolean;
-  can_sync: boolean;
-  block_reason?: string | null;
-  block_message?: string | null;
-};
-
-export function fetchFactory23IntegrationStatus(): Promise<Factory23IntegrationStatus> {
-  return withSessionRetry(async () =>
-    seRequest<Factory23IntegrationStatus>({
-      method: "GET",
-      path: "/integrations/factory23/status",
-    })
-  );
-}
-
-export async function fetchFactory23IntegrationStatusWithAutoEnsure(): Promise<Factory23IntegrationStatus> {
-  let status = await fetchFactory23IntegrationStatus();
-  if (!status.can_sync && status.block_reason === "not_configured") {
-    try {
-      status = await ensureFactory23CrmLink();
-    } catch {
-      return status;
-    }
-  }
-
-  return status;
+    });
 }
 
 export type NativeSaveResult = { lead_id: number; crm_lead_id?: number; pipeline_id?: number; save_status?: string; synced?: boolean; already_synced?: boolean; updated?: boolean; fields_updated?: string[]; crm_duplicate?: boolean; crm_duplicate_reason?: string | null; crm_fields_updated?: string[] };
@@ -2162,7 +1719,7 @@ export async function pushLeadToCrm(leadId: number, opts?: { pipeline_id?: numbe
 export async function syncLeadsBatch(leadIds: number[], options?: { pipeline_id?: number | string }): Promise<NativeSaveBatch> {
   const result: NativeSaveBatch = { synced: [], errors: [] };
   for (let offset = 0; offset < leadIds.length; offset += 25) {
-    const batch = await withSessionRetry(() => seRequest<NativeSaveBatch>({ method: "POST", path: "/crm/leads/from-discovery", body: { lead_ids: leadIds.slice(offset, offset + 25), pipeline_id: options?.pipeline_id } }));
+    const batch = await seRequest<NativeSaveBatch>({ method: "POST", path: "/crm/leads/from-discovery", body: { lead_ids: leadIds.slice(offset, offset + 25), pipeline_id: options?.pipeline_id } });
     result.synced.push(...batch.synced);
     result.errors.push(...batch.errors);
   }
@@ -2170,98 +1727,13 @@ export async function syncLeadsBatch(leadIds: number[], options?: { pipeline_id?
 }
 
 export async function fetchPendingReviewLeads(icpProfileId?: string): Promise<ChatLead[]> {
-  return withSessionRetry(async () => {
-    const items: ChatLead[] = [];
-    for (let page = 1; ; page++) {
-      const query = new URLSearchParams({ page: String(page), per_page: "100" });
-      if (icpProfileId && icpProfileId !== "all") query.set("icp_profile_id", icpProfileId);
-      const result = await seRequest<{ items: ChatLead[]; last_page: number }>({ method: "GET", path: `/crm/discovery-pending?${query}` });
-      items.push(...result.items);
-      if (page >= result.last_page) break;
-    }
-    return items;
-  });
-}
-
-// ── Opportunities: verified company events whose company fits the ICP ─────────
-
-export type OpportunityContactStatus = "enriched" | "company_only" | "no_contact_found" | "searching";
-
-export type OpportunityApi = {
-  id: number;
-  company: string | null;
-  signal: string | null;
-  signalTypeKey: string | null;
-  detail: string | null;
-  territory: string | null;
-  signalDate: string | null;
-  sourceUrl: string | null;
-  source: string | null;
-  /** "qualified" = every ICP check confirmed; "partial" = none failed, some unknown. */
-  icpStatus: "qualified" | "partial" | string | null;
-  icpChecks: Record<string, "verified" | "unknown" | "contradicted" | string>;
-  companyProfile: {
-    industry: string | null;
-    size: string | null;
-    headquarters: string | null;
-    website: string | null;
-    linkedinUrl: string | null;
-  };
-  contact: {
-    name: string | null;
-    role: string | null;
-    email: string | null;
-    /** verified | likely | found_on_website | search_result */
-    emailStatus: string | null;
-    phone: string | null;
-    linkedinUrl: string | null;
-  };
-  contactStatus: OpportunityContactStatus | string;
-  status: string;
-  savedAsLead: boolean;
-};
-
-export type OpportunityFilters = {
-  icp_status?: "qualified" | "partial";
-  contact_status?: OpportunityContactStatus;
-  signal_type?: string;
-  page?: number;
-};
-
-function opportunityQuery(filters: OpportunityFilters): string {
-  const query = new URLSearchParams();
-  Object.entries(filters).forEach(([key, value]) => {
-    if (value !== undefined && value !== null && value !== "") query.set(key, String(value));
-  });
-  const qs = query.toString();
-  return qs ? `?${qs}` : "";
-}
-
-export function fetchOpportunities(
-  filters: OpportunityFilters = {},
-): Promise<{ items: OpportunityApi[]; meta: PaginatedMeta }> {
-  return withSessionRetry(async () => {
-    const result = await seRequestPaginated<OpportunityApi>({ method: "GET", path: `/opportunities${opportunityQuery(filters)}` });
-    return { items: result.data ?? [], meta: result.meta };
-  });
-}
-
-/** The current list as a CSV file (same filters as the screen). */
-export async function downloadOpportunitiesCsv(filters: OpportunityFilters = {}): Promise<{ blob: Blob; filename: string }> {
-  const token = getModulesToken();
-  if (!token) {
-    throw new SalesEngineApiError("Sales Engine session is not ready.", 401);
+  const items: ChatLead[] = [];
+  for (let page = 1; ; page++) {
+    const query = new URLSearchParams({ page: String(page), per_page: "100" });
+    if (icpProfileId && icpProfileId !== "all") query.set("icp_profile_id", icpProfileId);
+    const result = await seRequest<{ items: ChatLead[]; last_page: number }>({ method: "GET", path: `/crm/discovery-pending?${query}` });
+    items.push(...result.items);
+    if (page >= result.last_page) break;
   }
-  const orgId = getModulesOrgId();
-  const { page: _page, ...rest } = filters;
-  void _page;
-  const response = await fetch(`${MODULES_API_BASE_URL}/opportunities/export${opportunityQuery(rest)}`, {
-    method: "GET",
-    headers: { Authorization: `Bearer ${token}`, Accept: "text/csv", ...(orgId ? { "X-Organization-Id": orgId } : {}) },
-  });
-  if (!response.ok) {
-    throw new SalesEngineApiError(`Export failed (${response.status}).`, response.status);
-  }
-
-  return { blob: await response.blob(), filename: "opportunities.csv" };
+  return items;
 }

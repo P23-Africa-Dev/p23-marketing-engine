@@ -1,20 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
- * Settings › Profile, Password, Organisation and Team must call the backend
- * that owns sign-in. With NEXT_PUBLIC_AUTH_PROVIDER=marketing that is the
- * Marketing Engine API, with its token (the Sales Engine answers 401).
+ * Settings › Profile, Password, Organisation and Team, and invitation
+ * acceptance, call the Marketing Engine API with its token.
  */
 
 const MARKETING_URL = "https://marketing.test/api/v1";
-const SALES_ENGINE_URL = "https://salesengine.test/api/v1";
 
-async function loadClient(provider: "marketing" | "sales-engine") {
+async function loadClient() {
   vi.resetModules();
-  vi.stubEnv("NEXT_PUBLIC_AUTH_PROVIDER", provider);
   vi.stubEnv("NEXT_PUBLIC_MARKETING_API_URL", MARKETING_URL);
-  vi.stubEnv("NEXT_PUBLIC_SALES_ENGINE_API_URL", SALES_ENGINE_URL);
-  return import("./sales-engine-native-auth");
+  return import("./account");
 }
 
 function stubFetch(body: unknown = {}) {
@@ -26,8 +22,6 @@ function stubFetch(body: unknown = {}) {
 beforeEach(() => {
   localStorage.clear();
   localStorage.setItem("marketing_engine_token", "marketing-token");
-  localStorage.setItem("sales_engine_token", "stale-sales-engine-token");
-  localStorage.setItem("sales_engine_org_id", "42");
 });
 
 afterEach(() => {
@@ -35,14 +29,13 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-describe("account API with Marketing Engine sign-in", () => {
+describe("account API", () => {
   it("uses the Marketing Engine URL and token, without an organization header", async () => {
-    const client = await loadClient("marketing");
-    expect(client.ACCOUNT_API_BASE_URL).toBe(MARKETING_URL);
+    const client = await loadClient();
     expect(client.getAccountToken()).toBe("marketing-token");
 
     const fetch = stubFetch({ user: { id: 1, name: "Ada", email: "ada@p23africa.com" }, organizations: [], current_organization: null });
-    await client.fetchSalesEngineAccount(client.getAccountToken()!);
+    await client.fetchAccount(client.getAccountToken()!);
 
     const [url, request] = fetch.mock.calls[0];
     expect(url).toBe(`${MARKETING_URL}/auth/me`);
@@ -51,10 +44,10 @@ describe("account API with Marketing Engine sign-in", () => {
   });
 
   it("sends profile updates as multipart POST (PHP ignores multipart PATCH bodies)", async () => {
-    const client = await loadClient("marketing");
+    const client = await loadClient();
     const fetch = stubFetch({ user: { id: 1, name: "Ada Lovelace", email: "ada@p23africa.com" } });
 
-    const user = await client.updateSalesEngineProfile("marketing-token", { name: "Ada Lovelace" });
+    const user = await client.updateProfile("marketing-token", { name: "Ada Lovelace" });
 
     const [url, request] = fetch.mock.calls[0];
     expect(url).toBe(`${MARKETING_URL}/auth/me`);
@@ -64,11 +57,11 @@ describe("account API with Marketing Engine sign-in", () => {
   });
 
   it("routes password, organisation, team and invitation calls to the Marketing Engine", async () => {
-    const client = await loadClient("marketing");
+    const client = await loadClient();
     const fetch = stubFetch({ message: "ok", data: [] });
     const token = "marketing-token";
 
-    await client.changeSalesEnginePassword(token, { current_password: "a", password: "b1234567", password_confirmation: "b1234567" });
+    await client.changePassword(token, { current_password: "a", password: "b1234567", password_confirmation: "b1234567" });
     await client.updateCurrentOrganization(token, { name: "P23" });
     await client.listOrganizationMembers(token);
     await client.updateOrganizationMember(token, 5, "admin");
@@ -77,7 +70,7 @@ describe("account API with Marketing Engine sign-in", () => {
     await client.inviteOrganizationMember(token, { email: "x@example.com", role: "member" });
     await client.resendOrganizationInvitation(token, 9);
     await client.revokeOrganizationInvitation(token, 9);
-    await client.previewSalesEngineInvitation("invite-token");
+    await client.previewInvitation("invite-token");
 
     const calls = fetch.mock.calls.map(([url, request]) => `${request.method} ${url}`);
     expect(calls).toEqual([
@@ -95,32 +88,15 @@ describe("account API with Marketing Engine sign-in", () => {
   });
 
   it("stores the Marketing Engine session after accepting an invitation", async () => {
-    const client = await loadClient("marketing");
+    const client = await loadClient();
     localStorage.clear();
     const session = { token: "new-token", token_type: "Bearer", user: { id: 3, name: "New", email: "new@example.com" }, organization: { id: 1, name: "P23" } };
     const fetch = stubFetch(session);
 
-    await client.acceptSalesEngineInvitation({ token: "t", name: "New", password: "secret123", password_confirmation: "secret123" });
+    await client.acceptInvitation({ token: "t", name: "New", password: "secret123", password_confirmation: "secret123" });
 
     expect(fetch.mock.calls[0][0]).toBe(`${MARKETING_URL}/invitations/accept`);
     expect(localStorage.getItem("marketing_engine_token")).toBe("new-token");
-    expect(localStorage.getItem("sales_engine_token")).toBeNull();
     expect(document.cookie).toContain("factory_auth_token=new-token");
-  });
-});
-
-describe("account API with Sales Engine sign-in", () => {
-  it("keeps using the Sales Engine with its token, organization header and PATCH", async () => {
-    const client = await loadClient("sales-engine");
-    expect(client.ACCOUNT_API_BASE_URL).toBe(SALES_ENGINE_URL);
-    expect(client.getAccountToken()).toBe("stale-sales-engine-token");
-
-    const fetch = stubFetch({ user: { id: 1, name: "Ada", email: "ada@p23africa.com" } });
-    await client.updateSalesEngineProfile("se-token", { name: "Ada" });
-
-    const [url, request] = fetch.mock.calls[0];
-    expect(url).toBe(`${SALES_ENGINE_URL}/auth/me`);
-    expect(request.method).toBe("PATCH");
-    expect(request.headers["X-Organization-Id"]).toBe("42");
   });
 });

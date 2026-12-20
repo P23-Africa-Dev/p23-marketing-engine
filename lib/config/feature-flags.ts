@@ -12,9 +12,7 @@ export const FEATURE_FLAGS = {
   /** Profile menu → Analytics (admin/owner surface, not in primary top nav). */
   analytics: true,
   reports: false,
-  websiteEnquiryDemo: false,
   outreachWorkspace: false,
-  userManagement: false,
   /** Profile menu → Legacy: P23 Africa website data (Content + Applications). */
   legacy: true,
 } as const;

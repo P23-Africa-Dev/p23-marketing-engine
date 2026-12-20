@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { changePasswordSchema, type ChangePasswordValues } from "@/components/forms/set-new-password-form";
 import { SettingsSectionCard } from "@/components/settings/settings-section-card";
 import { Field, FormActions, inputClass, SettingsButton, tokenOrThrow } from "@/components/settings/settings-ui";
-import { changeSalesEnginePassword, SalesEngineAuthError } from "@/lib/api/sales-engine-native-auth";
+import { changePassword, AccountApiError } from "@/lib/api/account";
 
 export function PasswordPanel() {
   const [saving, setSaving] = useState(false);
@@ -21,11 +21,11 @@ export function PasswordPanel() {
   async function onSubmit(values: ChangePasswordValues) {
     setSaving(true);
     try {
-      const response = await changeSalesEnginePassword(tokenOrThrow(), values);
+      const response = await changePassword(tokenOrThrow(), values);
       toast.success(response.message || "Password changed.");
       reset();
     } catch (error) {
-      toast.error(error instanceof SalesEngineAuthError ? error.message : "Could not change the password.");
+      toast.error(error instanceof AccountApiError ? error.message : "Could not change the password.");
     } finally {
       setSaving(false);
     }

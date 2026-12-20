@@ -3,14 +3,12 @@
 /**
  * Request helper for the CRM email, mailbox and lead-field clients ported
  * from Factory23. Same signature and envelope as Factory23's apiRequest, but
- * sent to the CRM modules API (the Marketing Engine with
- * NEXT_PUBLIC_AUTH_PROVIDER=marketing) with its session token. Factory23 role
+ * sent to the Marketing Engine API with its session token. Factory23 role
  * prefixes (/admin, /agent) are dropped: one API serves every role.
  */
 import { ApiRequestError, type ApiEnvelope } from "./onboarding";
 import {
   MODULES_API_BASE_URL,
-  getModulesOrgId,
   getModulesToken,
   notifyModulesUnauthorized,
 } from "@/lib/sales-engine/modules-transport";
@@ -30,10 +28,8 @@ export function crmModuleUrl(path: string): string {
 
 export function crmModuleAuthHeaders(token?: string): Record<string, string> {
   const authToken = getModulesToken() || token || "";
-  const orgId = getModulesOrgId();
   return {
     ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
-    ...(orgId ? { "X-Organization-Id": orgId } : {}),
   };
 }
 
