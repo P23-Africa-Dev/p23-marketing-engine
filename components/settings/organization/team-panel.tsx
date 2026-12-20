@@ -28,17 +28,10 @@ import {
   updateOrganizationMember,
 } from "@/lib/api/account";
 import { resolveAvatarSrc } from "@/lib/avatar";
+import { formatDate } from "@/lib/format";
 
 const MEMBERS_KEY = ["sales-engine-members"] as const;
 const INVITATIONS_KEY = ["sales-engine-invitations"] as const;
-
-function formatDate(value?: string | null) {
-  if (!value) return null;
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? null
-    : date.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
-}
 
 /** A text button that asks once more before doing something that can't be undone. */
 function ConfirmAction({
@@ -287,7 +280,7 @@ export function TeamPanel() {
           ) : (
             <ul className="mt-3 divide-y divide-black/5 rounded-xl border border-gray-100">
               {invitationList.map((invitation) => {
-                const expires = formatDate(invitation.expires_at);
+                const expires = formatDate(invitation.expires_at, null);
                 return (
                   <li
                     key={invitation.id}

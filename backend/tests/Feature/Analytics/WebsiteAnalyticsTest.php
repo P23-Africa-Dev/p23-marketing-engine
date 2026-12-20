@@ -11,9 +11,9 @@ use App\Services\Analytics\LeadVisitMatcher;
 use App\Services\Analytics\TrafficSourceClassifier;
 use App\Services\Analytics\WebSessionBuilder;
 use App\Services\Crm\CrmLeadService;
-use App\Services\Dashboard\ExecutiveDashboardService;
 use App\Support\CustomerEngines;
 use App\Support\OrgContext;
+use App\Support\Reporting\Format;
 use App\Support\Roles;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
@@ -313,7 +313,7 @@ class WebsiteAnalyticsTest extends CustomersTestCase
         $this->assertSame(1, $d['meta']['botViewsExcluded']);
 
         $usd = CustomerEngines::toGbp(100, 'USD');
-        $this->assertSame(ExecutiveDashboardService::gbp(2500 + $usd), $d['bar1']['valueFormatted']);
+        $this->assertSame(Format::gbp(2500 + $usd), $d['bar1']['valueFormatted']);
         $this->assertStringContainsString('from 2 website leads (1 matched to their visit)', $d['bar1']['subtext']);
         $this->assertSame('50%', $d['bar2Left']['valueFormatted']); // 2 leads ÷ 4 sessions
         $this->assertSame('3', $d['bar2Right']['valueFormatted']);

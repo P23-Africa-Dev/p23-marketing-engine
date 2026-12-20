@@ -20,6 +20,7 @@ use App\Services\Intent\SocialSourceHealth;
 use App\Services\Outreach\OutreachDraftService;
 use App\Services\Outreach\OutreachSendService;
 use App\Support\OrgContext;
+use App\Support\Reporting\Format;
 use App\Support\UserFacingError;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -196,7 +197,7 @@ class SocialListeningController extends Controller
         $priorStart = $weekAgo->copy()->subWeek();
         $detectedThisWeek = (clone $base)->where('created_at', '>=', $weekAgo)->count();
         $detectedPriorWeek = (clone $base)->whereBetween('created_at', [$priorStart, $weekAgo])->count();
-        $percent = $this->signedPercent($detectedThisWeek, $detectedPriorWeek);
+        $percent = Format::wholeDelta($detectedThisWeek, $detectedPriorWeek);
 
         $highThis = (clone $base)->where('score', '>=', $minScore)->where('created_at', '>=', $weekAgo)->count();
         $highPrior = (clone $base)->where('score', '>=', $minScore)->whereBetween('created_at', [$priorStart, $weekAgo])->count();
@@ -212,8 +213,8 @@ class SocialListeningController extends Controller
                 'added_to_crm' => $synced,
                 'percent_change' => $percent,
                 'signals_detected_change_percent' => $percent,
-                'high_opportunities_change_percent' => $this->signedPercent($highThis, $highPrior),
-                'added_to_crm_change_percent' => $this->signedPercent($crmThis, $crmPrior),
+                'high_opportunities_change_percent' => Format::wholeDelta($highThis, $highPrior),
+                'added_to_crm_change_percent' => Format::wholeDelta($crmThis, $crmPrior),
                 'last_run_at' => $settings->last_run_at?->toIso8601String(),
                 'cadence_days' => $settings->cadence_days,
                 'freshness_window_days' => min(30, (int) ($settings->freshness_window_days ?? 30)),
@@ -501,14 +502,5 @@ class SocialListeningController extends Controller
             'last_run_at' => $setting->last_run_at?->toIso8601String(),
             'source_availability' => SocialSourceHealth::forUsers($setting),
         ];
-    }
-
-    private function signedPercent(int $current, int $previous): int
-    {
-        if ($previous === 0) {
-            return $current > 0 ? 100 : 0;
-        }
-
-        return (int) round((($current - $previous) / $previous) * 100);
     }
 }

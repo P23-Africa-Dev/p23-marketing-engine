@@ -4,6 +4,7 @@ import { useLegacySyncStatus } from "@/hooks/use-legacy";
 import { ChevronLeft, ChevronRight, Loader2, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Paginated } from "@/lib/api/legacy";
+export { formatDate, formatDateTime } from "@/lib/format";
 
 export type SurfaceVariant = "white" | "hero" | "dark" | "violet" | "mint" | "amber" | "rose" | "sky";
 
@@ -87,26 +88,6 @@ const STAT_META: Record<
     skeleton: "bg-[#0284c7]/15",
   },
 };
-
-export function formatDateTime(value: string | null | undefined): string {
-  if (!value) return "—";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
-  return date.toLocaleString(undefined, {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
-export function formatDate(value: string | null | undefined): string {
-  if (!value) return "—";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
-  return date.toLocaleDateString(undefined, { day: "2-digit", month: "short", year: "numeric" });
-}
 
 export function timeAgo(value: string | null | undefined): string {
   if (!value) return "never";

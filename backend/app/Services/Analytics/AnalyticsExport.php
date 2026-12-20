@@ -2,6 +2,7 @@
 
 namespace App\Services\Analytics;
 
+use App\Support\Reporting\Format;
 use Carbon\CarbonImmutable;
 
 /**
@@ -117,11 +118,11 @@ class AnalyticsExport
 
     private function pct(float|int|null $value): string
     {
-        return $value === null ? '—' : rtrim(rtrim(number_format((float) $value, 2, '.', ''), '0'), '.').'%';
+        return $value === null ? '—' : Format::percent((float) $value);
     }
 
     private function delta(float|int|null $value): string
     {
-        return $value === null ? '—' : ($value > 0 ? '+' : '').$this->pct($value);
+        return $value === null ? '—' : Format::signedPercent((float) $value);
     }
 }
