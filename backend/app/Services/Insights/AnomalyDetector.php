@@ -129,7 +129,7 @@ class AnomalyDetector
             $out['sessions.source.'.$source] = ['Visits from '.($sources[$source]['label'] ?? ucfirst((string) $source)), $byDay($rows, 'started_at')];
         }
 
-        $countries = $sessions->filter(fn ($s) => filled($s->country))
+        $countries = $sessions->filter(fn ($s) => filled($s->country) && ! in_array(strtolower((string) $s->country), ['local', 'localhost', 'unknown', 'n/a', '-'], true))
             ->groupBy(fn ($s) => RegionResolver::resolve($s->country)[1] ?? (string) $s->country)
             ->sortByDesc(fn ($rows) => $rows->count())
             ->take((int) config('insights.anomaly.country_limit', 8));

@@ -434,3 +434,13 @@ html.p23-has-bottom-nav div.fixed:not([data-pwa-sheet="true"]):not([data-pwa-mod
   opacity: 1 !important;
   line-height: 1.2;
 }
+
+/* Light web pages shown inside the phone app (Campaigns, Email Automation,
+   Reports, Insights): keep their light surface so dark text stays readable. */
+.p23-mobile-app .p23-light-page {
+  background: #f1f5f9;
+  color: #070b16;
+  color-scheme: light;
+  border-radius: 24px;
+  min-height: 100%;
+}

@@ -29,6 +29,9 @@ class InsightsService
 {
     public const RANGES = ['30d', '90d', '1y'];
 
+    /** Country values the website records that are not countries (local development visits and the like). */
+    private const NOT_COUNTRIES = ['local', 'localhost', 'unknown', 'n/a', '-'];
+
     private Collection $leads;
 
     /** @var array<int, CarbonImmutable> */
@@ -269,7 +272,7 @@ class InsightsService
     {
         $cfg = (array) config('insights.demand');
         $countSessions = fn (CarbonImmutable $start, CarbonImmutable $end) => $this->data->sessions($start, $end)
-            ->whereNotNull('country')->where('country', '!=', '')
+            ->whereNotNull('country')->where('country', '!=', '')->whereRaw('LOWER(country) NOT IN ('.implode(',', array_fill(0, count(self::NOT_COUNTRIES), '?')).')', self::NOT_COUNTRIES)
             ->groupBy('country')->selectRaw('country, COUNT(*) AS n')->pluck('n', 'country')
             ->reduce(function (array $carry, $n, $raw) {
                 [, $name] = RegionResolver::resolve((string) $raw);
@@ -358,7 +361,7 @@ class InsightsService
     private function leadCountry(CrmLead $lead, Collection $sessionCountry): ?string
     {
         $key = ($lead->meta['web_visit'] ?? [])['session_key'] ?? null;
-        if ($key && filled($sessionCountry[$key] ?? null)) {
+        if ($key && filled($sessionCountry[$key] ?? null) && ! in_array(strtolower((string) $sessionCountry[$key]), self::NOT_COUNTRIES, true)) {
             return RegionResolver::resolve($sessionCountry[$key])[1];
         }
         $location = trim((string) $lead->location);

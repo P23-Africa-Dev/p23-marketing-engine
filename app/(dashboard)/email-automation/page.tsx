@@ -3,9 +3,9 @@ import { Suspense } from "react";
 import { EmailAutomationView } from "@/components/email-automation/email-automation-view";
 
 export const metadata: Metadata = {
-  title: "Email Automation & AI Flows | P23 Marketing Engine",
+  title: "Email Automation | P23 Marketing Engine",
   description:
-    "AI-recommended email automation workflows, template editor, audience targeting, and trigger configurations across CRM, Customers, Campaigns, and Smart Lead.",
+    "Sequences of follow-up emails sent from your own mailbox to CRM leads, stopped by a reply, an unsubscribe or a lost deal.",
 };
 
 export default function EmailAutomationPage() {

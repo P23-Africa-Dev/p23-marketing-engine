@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import React from "react";
-import { InsightsView, hoursText } from "./insights-view";
+import { InsightsView, daysText, hoursText } from "./insights-view";
 
 const REPORT = vi.hoisted(() => ({
   meta: { range: "90d", period: { start: "", end: "", label: "Last 90 days" }, generatedAt: "2026-12-16T12:00:00Z", leads: 3 },
@@ -64,5 +64,7 @@ describe("InsightsView", () => {
     expect(hoursText(6)).toBe("6 h");
     expect(hoursText(72)).toBe("3 days");
     expect(hoursText(null)).toBe("—");
+    expect(daysText(0)).toBe("under a day");
+    expect(daysText(1)).toBe("1 day");
   });
 });

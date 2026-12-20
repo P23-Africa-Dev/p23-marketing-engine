@@ -28,7 +28,8 @@ export function hoursText(h: number | null): string {
   return `${Math.round((h / 24) * 10) / 10} days`;
 }
 
-const daysText = (d: number | null) => (d === null ? "—" : `${d} day${d === 1 ? "" : "s"}`);
+/** "under a day", "1 day", "4.5 days". */
+export const daysText = (d: number | null) => (d === null ? "—" : d < 1 ? "under a day" : `${d} day${d === 1 ? "" : "s"}`);
 
 /**
  * Insights: the "spot what you'd miss" page. What changed, how fast the team
@@ -40,7 +41,7 @@ export function InsightsView() {
   const { data, isLoading, isError, refetch } = useInsights(range);
 
   return (
-    <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-12" data-testid="insights-view">
+    <div className="p23-light-page w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-12" data-testid="insights-view">
       <PageHeader
         eyebrow="INSIGHTS"
         title="Insights"
@@ -66,7 +67,7 @@ export function InsightsView() {
           </div>
           <p className="text-[11.5px] text-[#94a3b8]">
             {data.meta.period.label} · {formatCompactNumber(data.meta.leads)} leads arrived in this period. Change the targets and alert thresholds in{" "}
-            <Link href="/settings" className="underline hover:text-[#475569]">
+            <Link href="/settings?section=rules-insights" className="underline hover:text-[#475569]">
               Settings → Insights
             </Link>
             .
@@ -251,8 +252,8 @@ function SourceQualitySection({ data }: { data: InsightsReport }) {
       <Panel title={<Title definition={d["insights.source_quality"]} id="insights-source-quality">Lead-source quality</Title>}>
         <Table head={head} rows={q.sources.map(row)} empty="No leads in this period." />
       </Panel>
-      <Panel title={<Title definition={d["insights.website_channels"]} id="insights-website-channels">Website leads by traffic source</Title>}>
-        <Table head={["Traffic source", ...head.slice(1)]} rows={q.websiteChannels.map(row)} empty="No website leads in this period." />
+      <Panel title={<Title definition={d["insights.website_channels"]} id="insights-website-channels">Website form leads by traffic source</Title>}>
+        <Table head={["Traffic source", ...head.slice(1)]} rows={q.websiteChannels.map(row)} empty="No website form leads in this period." />
       </Panel>
     </div>
   );

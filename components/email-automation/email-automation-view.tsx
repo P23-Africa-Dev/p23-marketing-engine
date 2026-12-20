@@ -157,7 +157,7 @@ export function EmailAutomationView() {
   const { data, isLoading, isError, refetch } = useSequences();
 
   return (
-    <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-12" data-testid="email-automation-view">
+    <div className="p23-light-page w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-12" data-testid="email-automation-view">
       <PageHeader
         eyebrow="EMAIL AUTOMATION"
         title="Email Automation"
@@ -222,7 +222,7 @@ export function EmailAutomationView() {
           )}
           <p className="mt-4 text-[11.5px] text-[#94a3b8]">
             Emails only go out in the send window, and nobody gets more than one automated email every few days.{" "}
-            <Link href="/settings" className="underline hover:text-[#475569]">
+            <Link href="/settings?section=rules-email-automation" className="underline hover:text-[#475569]">
               Change this in Settings → Email automation
             </Link>
             .

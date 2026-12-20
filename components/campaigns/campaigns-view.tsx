@@ -87,7 +87,7 @@ export function CampaignsView() {
   }
 
   return (
-    <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-12" data-testid="campaigns-view">
+    <div className="p23-light-page w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-12" data-testid="campaigns-view">
       <PageHeader
         eyebrow="CAMPAIGNS"
         title="Campaigns"

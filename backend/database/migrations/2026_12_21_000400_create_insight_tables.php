@@ -32,7 +32,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('crm_lead_id')->unique()->constrained('crm_leads')->cascadeOnDelete();
             $table->foreignId('notified_user_id')->nullable()->constrained('users')->nullOnDelete();
-            $table->timestamp('alerted_at');
+            $table->timestamp('alerted_at')->useCurrent();
             $table->timestamps();
         });
     }
