@@ -22,7 +22,17 @@ export type CurrentUser = {
 
 export const CURRENT_USER_QUERY_KEY = ["auth", "me"] as const;
 
-function resolveRoleFromPayload(payload: Record<string, any> | null | undefined, orgId?: string | null): MemberRole {
+type RolePayload = {
+  id?: unknown;
+  role?: unknown;
+  organization_role?: unknown;
+  organizations?: unknown;
+  current_organization?: RolePayload;
+  data?: RolePayload;
+  user?: RolePayload;
+};
+
+function resolveRoleFromPayload(payload: RolePayload | null | undefined, orgId?: string | null): MemberRole {
   if (!payload) return "owner";
   const data = payload?.data || payload?.user || payload;
 
@@ -35,7 +45,7 @@ function resolveRoleFromPayload(payload: Record<string, any> | null | undefined,
   const currentOrg =
     payload?.current_organization ||
     payload?.data?.current_organization ||
-    organizations.find((o: any) => String(o?.id) === String(orgId)) ||
+    organizations.find((o: RolePayload) => String(o?.id) === String(orgId)) ||
     organizations[0];
 
   // The Marketing Engine's `role` is its own role name (admin/supervisor/staff);
