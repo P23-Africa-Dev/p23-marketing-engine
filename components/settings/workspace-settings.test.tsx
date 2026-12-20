@@ -119,3 +119,16 @@ describe("WorkspaceSettings", () => {
     expect(push).toHaveBeenCalledWith("/settings?section=team", { scroll: false });
   });
 });
+
+describe("business rule screens", () => {
+  it("has a screen for every group in the backend settings registry", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const { RULE_SECTIONS } = await import("./workspace-settings");
+    const php = readFileSync(join(process.cwd(), "backend/app/Support/Settings/SettingsRegistry.php"), "utf8");
+    const groups = [...php.matchAll(/^ {16}'id' => '([a-z_]+)',/gm)].map((m) => m[1]);
+
+    expect(groups.length).toBeGreaterThan(5);
+    expect(groups.filter((g) => !RULE_SECTIONS.some((s) => s.group === g))).toEqual([]);
+  });
+});

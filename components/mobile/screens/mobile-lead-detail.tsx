@@ -23,20 +23,9 @@ import { BottomSheet } from "@/components/mobile/bottom-sheet";
 import { InfoRow, Pill, Spinner } from "@/components/mobile/states";
 import { AddLeadSheet } from "@/components/mobile/screens/add-lead-sheet";
 import { SearchableSelect } from "@/components/ui/searchable-select";
+import { formatDate, formatDateTime } from "@/lib/format";
 
 const CARD = "p23-m-card p-5";
-
-function formatDate(value?: string | null): string | null {
-  if (!value) return null;
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? null : date.toLocaleDateString();
-}
-
-function formatDateTime(value?: string | null): string {
-  if (!value) return "";
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "" : date.toLocaleString();
-}
 
 /** Factory LeadContactsStack — single primary-contact card. */
 function ContactCard({ lead }: { lead: LeadApiItem }) {
@@ -249,8 +238,8 @@ export function MobileLeadDetail({ leadId }: { leadId: string }) {
                 <span>{stage.label}</span>
                 {lead.score != null ? <span className="ml-auto text-[11px] font-bold text-[#2ae9c9]">Score {lead.score}</span> : null}
               </div>
-              {formatDate(lead.updated_at) ? (
-                <p className="text-[10px] text-white/40">Last updated: {formatDate(lead.updated_at)}</p>
+              {formatDate(lead.updated_at, null) ? (
+                <p className="text-[10px] text-white/40">Last updated: {formatDate(lead.updated_at, null)}</p>
               ) : null}
             </div>
 
@@ -391,7 +380,7 @@ export function MobileLeadDetail({ leadId }: { leadId: string }) {
                     <div key={n.id} className="rounded-2xl border border-white/[0.06] bg-white/[0.04] p-3">
                       <p className="whitespace-pre-wrap text-xs text-white/90">{n.note}</p>
                       <p className="mt-1 text-[10px] text-white/40">
-                        {n.creator?.name ?? "Team"} · {formatDateTime(n.created_at)}
+                        {n.creator?.name ?? "Team"} · {formatDateTime(n.created_at, "")}
                       </p>
                     </div>
                   ))}
@@ -409,7 +398,7 @@ export function MobileLeadDetail({ leadId }: { leadId: string }) {
                       </p>
                       {a.description ? <p className="mt-0.5 text-[11px] text-white/60">{a.description}</p> : null}
                       <p className="mt-1 text-[10px] text-white/40">
-                        {a.creator?.name ?? "Team"} · {formatDateTime(a.happened_at || a.created_at)}
+                        {a.creator?.name ?? "Team"} · {formatDateTime(a.happened_at || a.created_at, "")}
                       </p>
                     </div>
                   ))}

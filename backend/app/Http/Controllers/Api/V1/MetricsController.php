@@ -8,6 +8,7 @@ use App\Models\Crm\CrmLead;
 use App\Models\Lead;
 use App\Models\OutreachActivity;
 use App\Support\OrgContext;
+use App\Support\Reporting\Format;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -29,17 +30,17 @@ class MetricsController extends Controller
         return response()->json([
             'data' => [
                 'leads_discovered' => $discovered,
-                'leads_discovered_change_percent' => $this->percent(
+                'leads_discovered_change_percent' => Format::wholeDelta(
                     $this->countLeads($orgId, Lead::SAVE_SAVED, $thisWeek),
                     $this->countLeads($orgId, Lead::SAVE_SAVED, $lastWeek),
                 ),
                 'leads_pending_review' => $pending,
-                'leads_pending_review_change_percent' => $this->percent(
+                'leads_pending_review_change_percent' => Format::wholeDelta(
                     $this->countLeads($orgId, Lead::SAVE_DRAFT, $thisWeek),
                     $this->countLeads($orgId, Lead::SAVE_DRAFT, $lastWeek),
                 ),
                 'leads_in_crm' => $inCrm,
-                'leads_in_crm_change_percent' => $this->percent(
+                'leads_in_crm_change_percent' => Format::wholeDelta(
                     CrmLead::query()->where('organization_id', $orgId)->whereBetween('created_at', $thisWeek)->count(),
                     CrmLead::query()->where('organization_id', $orgId)->whereBetween('created_at', $lastWeek)->count(),
                 ),
@@ -88,7 +89,7 @@ class MetricsController extends Controller
         for ($offset = ($days * 2) - 1; $offset >= $days; $offset--) {
             $previous += $this->countOnDay($orgId, $metric, now()->startOfDay()->subDays($offset));
         }
-        $change = $this->percent($current, $previous);
+        $change = Format::wholeDelta($current, $previous);
 
         return response()->json([
             'data' => [
@@ -122,14 +123,5 @@ class MetricsController extends Controller
             'outreach_sent' => OutreachActivity::query()->where('organization_id', $orgId)->whereBetween('sent_at', [$start, $end])->count(),
             default => Lead::query()->where('organization_id', $orgId)->where('save_status', '!=', Lead::SAVE_REJECTED)->whereBetween('created_at', [$start, $end])->count(),
         };
-    }
-
-    private function percent(int $current, int $previous): int
-    {
-        if ($previous === 0) {
-            return $current > 0 ? 100 : 0;
-        }
-
-        return (int) round((($current - $previous) / $previous) * 100);
     }
 }

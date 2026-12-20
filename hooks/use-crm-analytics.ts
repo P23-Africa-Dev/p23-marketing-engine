@@ -1,8 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { getAuthTokenFromDocument } from "@/lib/auth/session";
-import { hasActiveApiSession } from "@/lib/auth/support-session";
+import { getAuthTokenFromDocument, hasActiveApiSession } from "@/lib/auth/session";
 import { queryKeys } from "@/lib/query-keys";
 import { getCrmAnalyticsDashboard } from "@/lib/api/crm-mvp";
 import type { CrmAnalyticsFilters } from "@/lib/api/contracts/crm-analytics";

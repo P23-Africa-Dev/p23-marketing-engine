@@ -2,8 +2,7 @@
 
 import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo, useState } from "react";
-import { getAuthTokenFromDocument } from "@/lib/auth/session";
-import { hasActiveApiSession } from "@/lib/auth/support-session";
+import { getAuthTokenFromDocument, hasActiveApiSession } from "@/lib/auth/session";
 import {
     addLeadActivity,
     addLeadNote,

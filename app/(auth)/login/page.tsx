@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { LoginInstallButton } from "@/components/pwa/pwa-install-banner";
-import { AuthModeTabs } from "@/components/auth/auth-mode-tabs";
 import LoginForm from "@/components/forms/login-form";
 import { AUTH_TOKEN_COOKIE } from "@/lib/auth/session";
 import { DEFAULT_APP_PATH, safeReturnPath } from "@/lib/auth/return-to";
@@ -35,7 +34,6 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       </div>
 
       <LoginInstallButton />
-      <AuthModeTabs />
       <Suspense fallback={null}>
         <LoginForm />
       </Suspense>

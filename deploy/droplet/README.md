@@ -55,17 +55,16 @@ cat secrets/marketing-admin.txt
 
 ## Frontend (Vercel, marketing.p23africa.com)
 
-The Next.js app must log in against this API, not the Sales Engine. In the Vercel
+The Next.js app signs in and loads all data from this API. In the Vercel
 project → Settings → Environment Variables (Production), set:
 
 ```
-NEXT_PUBLIC_AUTH_PROVIDER=marketing
 NEXT_PUBLIC_MARKETING_API_URL=https://api.marketing.p23africa.com/api/v1
 ```
 
-then redeploy (NEXT_PUBLIC_* values are baked in at build time). Without
-`NEXT_PUBLIC_AUTH_PROVIDER=marketing` the login form posts to the Sales Engine API and
-Marketing Engine accounts get "Invalid credentials".
+then redeploy (NEXT_PUBLIC_* values are baked in at build time).
+`NEXT_PUBLIC_AUTH_PROVIDER` and `NEXT_PUBLIC_SALES_ENGINE_API_URL` are no longer read
+and can be deleted from the project.
 
 ## Turning on the legacy bridge
 

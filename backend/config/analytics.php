@@ -19,6 +19,9 @@ return [
     // A lead is tied to a session from the same IP that started at most this long before the form was sent.
     'ip_match_hours' => 24,
 
+    // First touch: how far back before the matched visit the visitor's earliest session is looked for.
+    'first_touch_days' => (int) env('ANALYTICS_FIRST_TOUCH_DAYS', 90),
+
     // A session is "engaged" with at least this many pages, or this much measured time.
     'engaged_min_pages' => 2,
     'engaged_min_seconds' => 30,
@@ -74,6 +77,20 @@ return [
         'paid' => ['cpc', 'ppc', 'paid', 'paid_social', 'paidsocial', 'paid-social', 'display', 'ads'],
         'organic_search' => ['organic'],
         'referral' => ['referral', 'partner'],
+    ],
+
+    // Ad click ids that ad platforms add to the landing URL. Any of them marks the
+    // visit as a paid ad click, even when the referrer (google.com, linkedin.com…)
+    // or a UTM tag would say otherwise. Value = the social platform, or null.
+    'paid_click_ids' => [
+        'gclid' => null,      // Google Ads
+        'gbraid' => null,     // Google Ads (iOS app campaigns)
+        'wbraid' => null,     // Google Ads (iOS web campaigns)
+        'dclid' => null,      // Google Display & Video 360
+        'msclkid' => null,    // Microsoft Advertising (Bing)
+        'li_fat_id' => 'linkedin',
+        'ttclid' => 'tiktok',
+        'twclid' => 'x',
     ],
 
     // Pages that show buying intent (pricing, services, market entry, applications, playbooks).

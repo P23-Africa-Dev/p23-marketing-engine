@@ -1,8 +1,5 @@
-import { isSupportSessionActiveInDocument } from "@/lib/auth/support-session";
-
 export const AUTH_TOKEN_COOKIE = "factory_auth_token";
 export const ONBOARDING_DONE_COOKIE = "factory_onboarding_done";
-export const COMPANY_ID_KEY = "factory_company_id";
 
 const THIRTY_DAYS_IN_SECONDS = 60 * 60 * 24 * 30;
 
@@ -19,14 +16,6 @@ export function setAuthSession(token: string, onboardingCompleted: boolean) {
   const secure = secureAttr();
   document.cookie = `${AUTH_TOKEN_COOKIE}=${encodeURIComponent(token)}; Path=/; Max-Age=${THIRTY_DAYS_IN_SECONDS}; SameSite=Lax${secure}`;
   document.cookie = `${ONBOARDING_DONE_COOKIE}=${onboardingCompleted ? "1" : "0"}; Path=/; Max-Age=${THIRTY_DAYS_IN_SECONDS}; SameSite=Lax${secure}`;
-}
-
-export function setOnboardingCompletedCookie() {
-  if (typeof document === "undefined") {
-    return;
-  }
-
-  document.cookie = `${ONBOARDING_DONE_COOKIE}=1; Path=/; Max-Age=${THIRTY_DAYS_IN_SECONDS}; SameSite=Lax${secureAttr()}`;
 }
 
 export function clearAuthSession() {
@@ -64,22 +53,8 @@ export function clearAuthSession() {
   }
 }
 
-export function setCompanyId(id: number | string) {
-  if (typeof localStorage === "undefined") return;
-  localStorage.setItem(COMPANY_ID_KEY, String(id));
-}
-
-export function getCompanyId(): string | null {
-  if (typeof localStorage === "undefined") return null;
-  return localStorage.getItem(COMPANY_ID_KEY);
-}
-
 export function getAuthTokenFromDocument() {
   if (typeof document === "undefined") {
-    return "";
-  }
-
-  if (isSupportSessionActiveInDocument()) {
     return "";
   }
 
@@ -92,4 +67,9 @@ export function getAuthTokenFromDocument() {
   }
 
   return decodeURIComponent(tokenCookie.split("=")[1] ?? "");
+}
+
+/** True when a session token is present, so authenticated queries may run. */
+export function hasActiveApiSession(token?: string | null): boolean {
+  return Boolean(token?.trim());
 }

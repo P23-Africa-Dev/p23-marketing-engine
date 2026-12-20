@@ -8,6 +8,9 @@ use Illuminate\Support\Str;
  * Decides where a website visit came from, from its landing URL (UTM tags,
  * click ids) and its referrer, by the rules in config/analytics.php:
  *
+ * 0. An ad click id (gclid, msclkid, li_fat_id, ttclid…, config
+ *    analytics.paid_click_ids) → paid, whatever the UTM tags or referrer say:
+ *    ad platforms add it only to ad clicks.
  * 1. UTM tags win: a utm_source naming a social platform → that platform;
  *    a known utm_medium (social, email, cpc…) → its class; another utm_source
  *    is classified like a referrer host.
@@ -41,6 +44,13 @@ class TrafficSourceClassifier
             'utm_campaign' => $utmCampaign,
             'utm_content' => $utmContent,
         ];
+
+        // 0. Ad click ids.
+        foreach ((array) config('analytics.paid_click_ids') as $param => $platform) {
+            if (trim((string) ($query[$param] ?? '')) !== '') {
+                return $result('paid', $platform ?? $this->platformForUtm(Str::lower((string) $utmSource)));
+            }
+        }
 
         // 1. UTM tags.
         if ($utmSource !== null || $utmMedium !== null) {

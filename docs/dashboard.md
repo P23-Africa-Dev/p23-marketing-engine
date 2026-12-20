@@ -97,12 +97,11 @@ export type NotificationsListData = {
 
 ## Evidence and current architecture
 
-Paths below are relative to `p23-marketing-engine/`, the application serving port 3000. This is a source audit of the checked-in Laravel backend, not a claim about an external deployment.
+The executive dashboard is live. The sections that follow are the original design spec, kept as the contract the code implements.
 
-- `app/(dashboard)/dashboard/page.tsx` mounts `components/dashboard/executive/executive-dashboard-view.tsx`. Follow its `widgets/` and `revenue-modals.tsx` for actual rendering. The unrelated role-based overview and workforce methods in `lib/api/dashboard.ts` are unused here.
-- `hooks/use-executive-dashboard.ts` keys React Query by both selectors. It supplies generated placeholder data immediately and silently returns `buildExecutiveDashboardData` on network, parsing, HTTP or missing-data failure. A populated page proves nothing about connectivity. A truthy partial object bypasses fallback and can break rendering.
-- `lib/api/sales-engine.ts` and `sales-engine-url.ts` choose the first populated base from `NEXT_PUBLIC_SALES_ENGINE_API_URL`, `NEXT_PUBLIC_API_BASE_URL`, then `https://api.salesengine.thefactory23.com/api/v1`. Point this at the API serving the new route, including /api/v1 exactly once. The sibling sales-engine backend registers /dashboard and /outreach/dashboard, neither matches this request.
-- `backend/bootstrap/app.php` sets /api/v1. `backend/routes/api.php` has no executive snapshot or executive export. All existing paths below are GET relative to that prefix. Reuse scoped service queries internally to avoid combining unrelated HTTP responses.
+- `app/(dashboard)/dashboard/page.tsx` mounts `components/dashboard/executive/executive-dashboard-view.tsx`. Its widgets live in `widgets/` and `revenue-modals.tsx`.
+- `hooks/use-executive-dashboard.ts` fetches `GET /dashboard/executive` from the Marketing Engine API (`NEXT_PUBLIC_MARKETING_API_URL`) and keeps the previous range's data on screen while a new range loads. It shows no generated placeholder data. The CSV comes from `GET /dashboard/executive/export`.
+- `backend/routes/api.php` serves both under `/api/v1/dashboard` through `DashboardController` and `ExecutiveDashboardService`. Results are cached and versioned through `config/reporting.php`.
 
 ## Screen inventory and support audit
 

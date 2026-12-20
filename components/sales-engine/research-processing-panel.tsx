@@ -7,14 +7,7 @@ import {
   RESEARCH_PIPELINE_STEPS,
   RESEARCH_TIPS,
 } from "@/lib/sales-engine-processing-labels";
-
-function formatElapsed(ms: number): string {
-  const seconds = Math.floor(ms / 1000);
-  if (seconds < 60) return `${seconds}s`;
-  const minutes = Math.floor(seconds / 60);
-  const rem = seconds % 60;
-  return `${minutes}m ${rem}s`;
-}
+import { formatElapsed } from "@/lib/format";
 
 const SOURCE_PLACEHOLDERS = [
   { domain: "news & market reports", width: "72%" },

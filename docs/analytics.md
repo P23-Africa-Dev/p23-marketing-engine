@@ -26,24 +26,16 @@ Implement the shared route logic once with a strict platform allowlist and separ
 
 ## What runs today
 
-Paths are relative to `p23-marketing-engine/`, which serves port 3000. This audit covers the repository, without assuming that any remote API deployment matches it.
+The page is live end to end. The sections that follow are the original design spec, kept as the contract the code implements.
 
-- `app/(dashboard)/(admin)/analytics/page.tsx` renders `components/analytics/analytics-view.tsx`. Its synchronous `getChannelAnalyticsSnapshot(channel,dateRange,pulseOffset)` in `lib/api/contracts/channel-analytics.ts` scales constants. There is no analytics fetch. Website and 30d are initial selections.
-- Changing tab resets the chart to primary, clears donut hover and resets the table group. Changing range rebuilds the whole snapshot. The volume/rate switch, chart tooltip, donut hover, group filter, download and toast are local. Chart arrow, bar, secondary action and report row navigate via hero.secondaryCtaHref. Tracked targets are display text.
-- Simulation adds 250 sessions or 500 impressions per click locally. Disable in production or replace with a refresh of the same GET. Never send synthetic activity to reporting storage. Changing simulateLabel alone leaves the original handler active.
-- `lib/api/analytics.ts` is a separate CRM helper with fallback data. Its /crm/analytics/sources route is absent from the local route file. Neither helper is called here. The social fixture mixes platforms and includes a Facebook bar and six-platform copy. Exclude both from the five-platform API.
-- **Minimum integration** involves replacing the synchronous provider with an authenticated query, passing response.data unchanged to existing widgets, adding loading/error/availability handling and selecting one social listing. Key requests by organization, user, range, channel, platform and listing. Reset stale group selections on account change. Discard late responses from prior selections. Keep local CSV or bind the button to the export route. Backend deployment alone cannot activate this page.
-
-## Existing backend and gaps
-
-`backend/bootstrap/app.php` mounts `backend/routes/api.php` under /api/v1. Paths below omit that prefix. Controller and service paths are under backend/app. No matching channel snapshot, owned-account analytics connection or nine-column report export appears in those routes.
-
-| Existing surface | Reusable evidence | Gap |
-|---|---|---|
-| GET /legacy/clicks and /legacy/clicks/export, GET /legacy/expansion-guide and /legacy/expansion-guide/export | Http/Controllers/Api/Legacy/AnalyticsController queries mirrored page visits. Summary has total_visits, unique_visitors, total_pages, avg_time_on_page. Also devices, top pages, countries, cities, browsers, daily and detailed records. Expansion is admin-only. | Visit rows differ from distinct sessions. Daily series uses 14 days. Device, country, page_route, browser and search filters affect detail separately from summary. Existing CSV has different columns. |
-| LegacyResources, LegacySyncService and migration 2026_12_08_130000_create_legacy_mirror_tables.php | page_visits is pull-based (push=false). legacy_page_visits has nullable session_id, referrer, page_url, route_name, is_unique_visitor and time_on_page. Downloads, event clicks and consultations can corroborate actions. | Verify property ownership before using mirrored data. Need reliable visitor identity, event IDs, page and placement mapping, intent, forms, performance measures and CRM joins. Avoid counting mirror and live copies twice. |
-| GET /crm/analytics/dashboard, /crm/leads/analytics and /crm/leads/pipeline | CrmAutomationService::analytics groups sources and stages, compares periods and accepts preset, from/to, source, stage, owner_id. CrmLeadService::leadsAnalytics supplies budget_total and lead counts. | Generic social_media loses platform and post identity. Lead budget is insufficient for attributed open deal value. Need a unique conversion-to-touch link and valued opportunities. |
-| GET /social-listening/signals, /filters, /metrics, /settings and POST /social-listening/signals/{id}/sync-to-crm | V1/SocialListeningController filters signals by source_label and active ideal customer profile (ICP). Metrics count detected, high-score and synced signals, with weekly comparisons. SocialSignalResource exposes lead_id and native_crm_lead_id. | Monitoring public mentions does not establish account ownership or impressions. Metrics can return 422 without an active ICP. Need listing/post identity, range, provider permissions and a scoped signal join. Never assign all organization signals to each listing. |
+- **Page:** `app/(dashboard)/(admin)/analytics/page.tsx` renders `components/analytics/analytics-view.tsx`. It loads data through `hooks/use-channel-analytics.ts`, keyed by channel, platform and range. Loading, error and "not connected" states come from `analytics-bits.tsx`. Clicking a figure opens `analytics-details-drawer.tsx`, which lists the leads behind it.
+- **API:** routes are under `/api/v1/analytics` in `backend/routes/api.php`, open to admins and supervisors. All are served by `WebAnalyticsController`:
+  - `GET /website` and `GET /website/export`
+  - `GET /social` and `GET /social/export`
+  - `GET /social/{platform}` and `GET /social/{platform}/export`
+  - `GET /details`, which drills down from a figure to its records
+- **Data:** website figures come from `web_sessions`, which `analytics:build-sessions` builds from tracked page visits. `TrafficSourceClassifier` classifies the traffic source, and `LeadVisitMatcher` links visits to CRM leads. An ad click id in the landing URL (`gclid`, `gbraid`, `wbraid`, `dclid`, `msclkid`, `li_fat_id`, `ttclid`, `twclid`; see `analytics.paid_click_ids`) marks the visit as paid, whatever its referrer or UTM tags say. After changing these rules, run `php artisan analytics:build-sessions` to reclassify past sessions. Social figures come from P23's connected accounts (see `docs/social-accounts-setup.md`).
+- **Not built yet:** none of this is simulated any more. Campaign ROI, scheduled reports and anomaly alerts are still to come (see the improvement plan, Phases 4 and 5).
 
 ## New read and export routes
 

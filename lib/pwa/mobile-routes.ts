@@ -22,7 +22,7 @@ const MOBILE_ROUTE_PATTERNS: RegExp[] = [
   /^\/settings\/?$/,
   /^\/sales-engine(\/(outreach|pending-review))?\/?$/,
   /^\/legacy(\/(brn|clicks|consultations|contacts|ebooks|events|expansion|resource-hub))?\/?$/,
-  /^\/(analytics|users|duplicates)\/?$/,
+  /^\/(analytics|duplicates|insights)\/?$/,
 ];
 
 export function hasMobileScreen(pathname: string): boolean {

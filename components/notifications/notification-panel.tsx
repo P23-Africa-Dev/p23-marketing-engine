@@ -8,91 +8,32 @@ import {
   CheckCheck,
   Bell,
   Briefcase,
-  MapPin,
-  FolderOpen,
-  DollarSign,
-  Users,
-  UserCheck,
-  Building2,
-  ShieldCheck,
+  Flame,
+  MessageCircle,
+  Share2,
+  HeartHandshake,
   Trash2,
   ChevronRight,
 } from "lucide-react";
 import { formatDistanceToNowStrict, parseISO, isToday, isYesterday } from "date-fns";
 import { useNotifications, useMarkRead, useMarkAllRead, useDeleteNotification } from "@/hooks/use-notifications";
 import type { AppNotification, NotificationCategory } from "@/lib/api/notifications";
-import { getActiveCompanyContext } from "@/lib/company-context";
-import { useAuthStore } from "@/store/auth";
 import ConfirmDeleteModal from "@/components/ui/confirm-delete-modal";
 
 const CATEGORY_CONFIG: Record<
   NotificationCategory,
   { icon: React.ReactNode; color: string; bg: string; label: string }
 > = {
-  task: {
-    icon: <CheckCheck size={14} />,
-    color: "#6366F1",
-    bg: "#EEF2FF",
-    label: "Task",
-  },
-  tracking: {
-    icon: <MapPin size={14} />,
-    color: "#10B981",
-    bg: "#ECFDF5",
-    label: "Tracking",
-  },
-  project: {
-    icon: <FolderOpen size={14} />,
-    color: "#F59E0B",
-    bg: "#FFFBEB",
-    label: "Project",
-  },
-  payroll: {
-    icon: <DollarSign size={14} />,
-    color: "#14B8A6",
-    bg: "#F0FDFA",
-    label: "Payroll",
-  },
-  crm: {
-    icon: <Briefcase size={14} />,
-    color: "#2563EB",
-    bg: "#EFF6FF",
-    label: "CRM",
-  },
-  auth: {
-    icon: <ShieldCheck size={14} />,
-    color: "#8B5CF6",
-    bg: "#F5F3FF",
-    label: "Auth",
-  },
-  onboarding: {
-    icon: <UserCheck size={14} />,
-    color: "#EC4899",
-    bg: "#FDF2F8",
-    label: "Onboarding",
-  },
-  workforce: {
-    icon: <Users size={14} />,
-    color: "#F97316",
-    bg: "#FFF7ED",
-    label: "Workforce",
-  },
-  enterprise: {
-    icon: <Building2 size={14} />,
-    color: "#64748B",
-    bg: "#F8FAFC",
-    label: "Enterprise",
-  },
-  all: {
-    icon: <Bell size={14} />,
-    color: "#6B7280",
-    bg: "#F9FAFB",
-    label: "General",
-  },
+  lead: { icon: <Flame size={14} />, color: "#EA580C", bg: "#FFF7ED", label: "Lead" },
+  crm: { icon: <Briefcase size={14} />, color: "#2563EB", bg: "#EFF6FF", label: "CRM" },
+  customer: { icon: <HeartHandshake size={14} />, color: "#0D9488", bg: "#F0FDFA", label: "Customer" },
+  social: { icon: <Share2 size={14} />, color: "#7C3AED", bg: "#F5F3FF", label: "Social" },
+  whatsapp: { icon: <MessageCircle size={14} />, color: "#16A34A", bg: "#F0FDF4", label: "WhatsApp" },
+  system: { icon: <Bell size={14} />, color: "#6B7280", bg: "#F9FAFB", label: "General" },
 };
 
-function getCategoryConfig(category: NotificationCategory) {
-  return CATEGORY_CONFIG[category] ?? CATEGORY_CONFIG.all;
+function getCategoryConfig(category: string) {
+  return CATEGORY_CONFIG[category as NotificationCategory] ?? CATEGORY_CONFIG.system;
 }
 
 function formatTime(dateStr: string): string {
@@ -198,11 +139,6 @@ function NotificationItem({
                 Critical
               </span>
             )}
-            {notification.priority === "urgent" && (
-              <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-red-50 text-red-500">
-                Urgent
-              </span>
-            )}
             {notification.priority === "high" && (
               <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-orange-50 text-orange-500">
                 High
@@ -211,7 +147,7 @@ function NotificationItem({
           </div>
         </div>
 
-        {(notification.action_url || notification.action_route) && (
+        {resolveWebNotificationUrl(notification) && (
           <ChevronRight size={14} className="shrink-0 text-gray-300 mt-1" />
         )}
       </button>
@@ -267,122 +203,21 @@ function EmptyState({ filter }: { filter: "all" | "unread" }) {
       <p className="text-[12px] text-gray-400 mt-1">
         {filter === "unread"
           ? "No unread notifications at the moment."
-          : "Notifications from tasks, projects, and more will appear here."}
+          : "Lead assignments, WhatsApp replies and account alerts will appear here."}
       </p>
     </div>
   );
 }
 
-export function resolveWebNotificationUrl(notification: AppNotification, isAgent: boolean): string | null {
-  const target = notification.action_url || notification.action_route;
-
-  // Tracking events always deep-link managers to the live Map feed.
-  if (notification.type?.startsWith("tracking.") && !isAgent) {
-    const taskId =
-      notification.metadata?.task_id ??
-      notification.reference_id ??
-      (typeof target === "string" ? target.match(/taskId=(\d+)/)?.[1] : undefined);
-    if (taskId) return `/map?taskId=${taskId}`;
-  }
-
-  // Let's first try to resolve based on action_url/action_route
-  if (target) {
-    // Map live feed deep-link
-    const mapMatch = target.match(/^\/map(?:\?taskId=(\d+))?/);
-    if (mapMatch) {
-      return isAgent
-        ? (mapMatch[1] ? `/agent/map?taskId=${mapMatch[1]}` : "/agent/map")
-        : target.startsWith("/map")
-          ? target
-          : "/map";
-    }
-
-    // 1. Tasks: e.g. /tasks/123
-    const taskMatch = target.match(/^\/tasks\/(\d+)/);
-    if (taskMatch) {
-      return isAgent ? `/agent/tasks/${taskMatch[1]}` : `/tasks?taskId=${taskMatch[1]}`;
-    }
-
-    // 2. Meetings: e.g. /meetings/123
-    const meetingMatch = target.match(/^\/meetings\/(\d+)/);
-    if (meetingMatch) {
-      return isAgent ? `/agent/dashboard?meetingId=${meetingMatch[1]}` : `/dashboard?meetingId=${meetingMatch[1]}`;
-    }
-
-    // 3. CRM Leads: e.g. /crm/leads/123
-    const leadMatch = target.match(/^\/crm\/leads\/(\d+)/);
-    if (leadMatch) {
-      return isAgent ? `/agent/crm/leads/${leadMatch[1]}` : `/crm/leads/${leadMatch[1]}`;
-    }
-
-    // 4. Projects: e.g. /projects/123
-    const projectMatch = target.match(/^\/projects\/(\d+)/);
-    if (projectMatch) {
-      return isAgent ? `/agent/projects/${projectMatch[1]}` : `/projects/${projectMatch[1]}`;
-    }
-
-    // 5. Operations/Attendance
-    if (target.includes('/operations/attendance')) {
-      return isAgent ? '/agent/operations/attendance' : '/operations/attendance';
-    }
-
-    // 6. Task reassignments inbox
-    if (target.includes('/reassignments/inbox')) {
-      return isAgent ? '/agent/tasks' : '/tasks';
-    }
-
-    // 7. Payroll
-    if (target === '/payroll') {
-      return isAgent ? '/agent/payroll' : '/payroll';
-    }
-
-    // 8. Dashboard
-    if (target === '/dashboard' || target === '/') {
-      return isAgent ? '/agent/dashboard' : '/dashboard';
-    }
-
-    // 9. User Profile
-    if (target === '/user/profile') {
-      return isAgent ? '/agent/profile' : '/profile';
-    }
-
-    // 10. Company Drive
-    if (target.startsWith('/drive') || target.startsWith('/agent/drive')) {
-      return isAgent ? target.replace('/drive', '/agent/drive') : target.replace('/agent/drive', '/drive');
-    }
-
-    // 11. Internal users / workforce onboarding status
-    if (target.includes('/internal-users')) {
-      return isAgent ? '/agent/operations/agents' : '/operations/agents';
-    }
-
-    // Unknown action_url — don't navigate (avoids 404)
-    return null;
-  }
-
-  // Fallback to reference_type and reference_id if no action_url is present
-  if (notification.reference_type && notification.reference_id) {
-    const type = notification.reference_type;
-    const id = notification.reference_id;
-
-    if (type.includes('Task')) {
-      return isAgent ? `/agent/tasks/${id}` : `/tasks?taskId=${id}`;
-    }
-    if (type.includes('Meeting')) {
-      return isAgent ? `/agent/dashboard?meetingId=${id}` : `/dashboard?meetingId=${id}`;
-    }
-    if (type.includes('Lead') || type.includes('Crm')) {
-      return isAgent ? `/agent/crm/leads/${id}` : `/crm/leads/${id}`;
-    }
-    if (type.includes('Project')) {
-      return isAgent ? `/agent/projects/${id}` : `/projects/${id}`;
-    }
-    if (type.includes('DriveFile')) {
-      return isAgent ? `/agent/drive?file=${id}` : `/drive?file=${id}`;
-    }
-  }
-
-  return null;
+/**
+ * Where a notification opens. The API stores only same-site app paths;
+ * anything else is ignored rather than followed. Phones are routed to the
+ * mobile screen by proxy.ts, so the same path works on every device.
+ */
+export function resolveWebNotificationUrl(notification: Pick<AppNotification, "action_url">): string | null {
+  const target = notification.action_url?.trim();
+  if (!target || !target.startsWith("/") || target.startsWith("//") || target.includes("\\")) return null;
+  return target;
 }
 
 export function NotificationPanel({
@@ -393,16 +228,13 @@ export function NotificationPanel({
   onClose: () => void;
 }) {
   const router = useRouter();
-  const user = useAuthStore((s) => s.user);
-  const { apiCompanyId: companyId, role } = getActiveCompanyContext(user);
   const [filter, setFilter] = useState<"all" | "unread">("all");
   const panelRef = useRef<HTMLDivElement>(null);
 
-  const { data, isLoading, refetch } = useNotifications({
-    company_id: companyId ?? undefined,
-    is_read: filter === "unread" ? 0 : undefined,
-    per_page: 30,
-  });
+  const { data, isLoading, refetch } = useNotifications(
+    { is_read: filter === "unread" ? 0 : undefined, per_page: 30 },
+    open,
+  );
 
   const markRead = useMarkRead();
   const markAllRead = useMarkAllRead();
@@ -442,9 +274,9 @@ export function NotificationPanel({
 
   function handleNavigate(n: AppNotification) {
     if (!n.is_read) {
-      markRead.mutate({ ids: [n.id], companyId: companyId ?? undefined });
+      markRead.mutate([n.id]);
     }
-    const resolvedUrl = resolveWebNotificationUrl(n, role === 'agent');
+    const resolvedUrl = resolveWebNotificationUrl(n);
     if (resolvedUrl) {
       onClose();
       router.push(resolvedUrl);
@@ -452,11 +284,11 @@ export function NotificationPanel({
   }
 
   function handleMarkRead(id: number) {
-    markRead.mutate({ ids: [id], companyId: companyId ?? undefined });
+    markRead.mutate([id]);
   }
 
   function handleMarkAll() {
-    markAllRead.mutate(companyId ?? undefined);
+    markAllRead.mutate();
   }
 
   function handleDelete(id: number) {

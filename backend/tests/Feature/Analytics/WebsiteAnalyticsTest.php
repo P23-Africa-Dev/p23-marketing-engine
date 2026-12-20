@@ -11,9 +11,9 @@ use App\Services\Analytics\LeadVisitMatcher;
 use App\Services\Analytics\TrafficSourceClassifier;
 use App\Services\Analytics\WebSessionBuilder;
 use App\Services\Crm\CrmLeadService;
-use App\Services\Dashboard\ExecutiveDashboardService;
 use App\Support\CustomerEngines;
 use App\Support\OrgContext;
+use App\Support\Reporting\Format;
 use App\Support\Roles;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
@@ -123,6 +123,15 @@ class WebsiteAnalyticsTest extends CustomersTestCase
             ['https://p23africa.com/?utm_source=linkedin.company&utm_medium=social', null, 'social', 'linkedin'],
             ['https://p23africa.com/', 'android-app://com.linkedin.android/', 'social', 'linkedin'],
             ['https://p23africa.com/?fbclid=IwAR123', null, 'social', 'facebook'],
+            // Ad click ids mark a paid click even with a search or social referrer, or no referrer at all.
+            ['https://p23africa.com/?gclid=Cj0KCQ', 'https://www.google.com/', 'paid', null],
+            ['https://p23africa.com/?gbraid=0AAAA', null, 'paid', null],
+            ['https://p23africa.com/?wbraid=Cj0', null, 'paid', null],
+            ['https://p23africa.com/?msclkid=abc123', 'https://www.bing.com/', 'paid', null],
+            ['https://p23africa.com/?li_fat_id=9f1c', 'https://www.linkedin.com/', 'paid', 'linkedin'],
+            ['https://p23africa.com/?ttclid=E.C.P', null, 'paid', 'tiktok'],
+            ['https://p23africa.com/?gclid=Cj0&utm_source=newsletter&utm_medium=email', null, 'paid', null],
+            ['https://p23africa.com/?gclid=', 'https://www.google.com/', 'organic_search', null],
             ['https://p23africa.com/', 'https://m.facebook.com/', 'social', 'facebook'],
             ['https://p23africa.com/', 'https://t.co/abc', 'social', 'x'],
             ['https://p23africa.com/', 'https://www.tiktok.com/', 'social', 'tiktok'],
@@ -304,7 +313,7 @@ class WebsiteAnalyticsTest extends CustomersTestCase
         $this->assertSame(1, $d['meta']['botViewsExcluded']);
 
         $usd = CustomerEngines::toGbp(100, 'USD');
-        $this->assertSame(ExecutiveDashboardService::gbp(2500 + $usd), $d['bar1']['valueFormatted']);
+        $this->assertSame(Format::gbp(2500 + $usd), $d['bar1']['valueFormatted']);
         $this->assertStringContainsString('from 2 website leads (1 matched to their visit)', $d['bar1']['subtext']);
         $this->assertSame('50%', $d['bar2Left']['valueFormatted']); // 2 leads ÷ 4 sessions
         $this->assertSame('3', $d['bar2Right']['valueFormatted']);

@@ -1,5 +1,3 @@
 # Extraction
 
-AI / LLM parsing of raw pages and snippets into Business fields + Commercial Signal fields.
-
-Not implemented yet — scaffold only.
+LLM parsing of raw search hits and pages into business fields and commercial-signal fields, a batch of hits per model call. See `ExtractionService`.

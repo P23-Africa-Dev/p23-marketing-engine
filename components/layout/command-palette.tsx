@@ -133,8 +133,8 @@ const QUICK_ROUTES: QuickRouteItem[] = [
   },
   {
     id: "nav-analytics",
-    title: "Email Automation Analytics & Reports",
-    subtitle: "Dedicated email automation deliverability, open/click/reply rates & sequence funnel",
+    title: "Analytics",
+    subtitle: "Website and social media analytics",
     href: "/analytics",
     category: "Navigation",
     icon: <BarChart3 size={16} />,
@@ -150,30 +150,12 @@ const QUICK_ROUTES: QuickRouteItem[] = [
     featureFlag: "reports",
   },
   {
-    id: "nav-users",
-    title: "User Management",
-    subtitle: "Team roles, permissions & round-robin pool",
-    href: "/users",
-    category: "Navigation",
-    icon: <Users size={16} />,
-    featureFlag: "userManagement",
-  },
-  {
     id: "nav-duplicates",
     title: "Duplicate Review Queue",
     subtitle: "Resolve phone & email lead collisions",
     href: "/duplicates",
     category: "Navigation",
     icon: <GitMerge size={16} />,
-  },
-  {
-    id: "nav-enquiry",
-    title: "Website Enquiry Intake Demo",
-    subtitle: "Simulate organic website contact form submissions",
-    href: "/demo/enquiry",
-    category: "Demo Tools",
-    icon: <FileSpreadsheet size={16} />,
-    featureFlag: "websiteEnquiryDemo",
   },
   {
     id: "nav-settings",
@@ -183,14 +165,6 @@ const QUICK_ROUTES: QuickRouteItem[] = [
     category: "Navigation",
     icon: <Settings size={16} />,
   },
-];
-
-const FEATURED_COMPANIES = [
-  { id: "hot-1", name: "TechGlobal Ltd", sector: "Technology", match: "92% match", tag: "Hot", href: "/crm?search=TechGlobal" },
-  { id: "hot-2", name: "Kora Systems", sector: "Technology", match: "81% match", tag: "Warm", href: "/crm?search=Kora" },
-  { id: "hot-3", name: "Alpha Retail", sector: "Business Consulting", match: "74% match", tag: "Moderate", href: "/crm?search=Alpha" },
-  { id: "hot-4", name: "Nova Health", sector: "Technology", match: "71% match", tag: "Warm", href: "/crm?search=Nova" },
-  { id: "hot-5", name: "Delta Finance", sector: "Business Consulting", match: "65% match", tag: "Cold", href: "/crm?search=Delta" },
 ];
 
 export function CommandPaletteModal({
@@ -244,9 +218,8 @@ export function CommandPaletteModal({
       href: `/crm/leads/${l.id}`,
     }));
 
-    const combined = [...FEATURED_COMPANIES, ...crmItems];
-    if (!q) return combined.slice(0, 5);
-    return combined
+    if (!q) return crmItems.slice(0, 5);
+    return crmItems
       .filter(
         (item) =>
           item.name.toLowerCase().includes(q) ||

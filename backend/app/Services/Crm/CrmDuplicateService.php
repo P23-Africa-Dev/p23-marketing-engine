@@ -25,8 +25,8 @@ class CrmDuplicateService
 {
     public function __construct(private readonly CrmLeadService $leads) {}
 
-    /** Record a pending review for every new colliding pair. */
-    public function detect(): void
+    /** Record a pending review for every new colliding pair; returns how many are new. */
+    public function detect(): int
     {
         $orgId = OrgContext::require()->id;
         $rows = CrmLead::query()->where('organization_id', $orgId)
@@ -51,7 +51,7 @@ class CrmDuplicateService
             ->groupBy(fn ($l) => substr(preg_replace('/\D+/', '', (string) $l->phone), -9)), 'phone');
 
         if ($pairs === []) {
-            return;
+            return 0;
         }
 
         $phones = $rows->keyBy('id');
@@ -71,7 +71,7 @@ class CrmDuplicateService
         }
 
         // Existing pairs (any status) are left alone, so resolved pairs stay resolved.
-        DB::table('crm_duplicate_reviews')->insertOrIgnore($insert);
+        return DB::table('crm_duplicate_reviews')->insertOrIgnore($insert);
     }
 
     /**

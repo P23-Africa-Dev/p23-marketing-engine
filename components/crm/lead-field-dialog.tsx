@@ -8,9 +8,9 @@ import { LEAD_FIELD_TYPE_OPTIONS, findExistingLeadField, isSelectField } from "@
 import { useCreateLeadField, useUpdateLeadField } from "@/hooks/use-crm";
 import { ModalPortal } from "@/components/ui/modal-portal";
 import { FieldError } from "@/components/ui/field-error";
-import { FormRow } from "@/components/payroll/payroll/form-row";
-import { InlineInput } from "@/components/payroll/payroll/inline-input";
-import { InlineSelect } from "@/components/payroll/payroll/inline-select";
+import { FormRow } from "@/components/ui/inline-form/form-row";
+import { InlineInput } from "@/components/ui/inline-form/inline-input";
+import { InlineSelect } from "@/components/ui/inline-form/inline-select";
 import { scrollToFirstError } from "@/lib/forms/scroll-to-first-error";
 import { mapApiFieldErrors } from "@/lib/forms/api-field-errors";
 

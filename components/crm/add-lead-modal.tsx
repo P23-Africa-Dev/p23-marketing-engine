@@ -15,7 +15,7 @@ import { useCreateLead, useUpdateLead, useCrmAssignees, useCrmLabels, useCrmPipe
 import { useAuthStore } from "@/store/auth";
 import { getActiveCompanyContext } from "@/lib/company-context";
 import type { ApiLeadStatus, ApiLeadPriority, ApiRoleBasePath, LeadApiItem, LeadContact, LeadCustomFields } from "@/lib/api/crm";
-import type { ApiRequestError } from "@/lib/api/onboarding";
+import type { ApiRequestError } from "@/lib/api/errors";
 import { ProfileUrlInputs } from "@/components/crm/profile-url-inputs";
 import { LeadContactsSlider, type LeadContactErrors } from "@/components/crm/lead-contacts";
 import { isValidUrl, normalizeWebsite, parseProfileUrls } from "@/lib/crm/lead-fields";
@@ -177,7 +177,7 @@ export function AddLeadModal({
 
   const [errors, setErrors] = useState<FormErrors>({});
 
-  // Custom lead fields (Factory23): values keyed by field key.
+  // Custom lead fields: values keyed by field key.
   const [customFields, setCustomFields] = useState<LeadCustomFields>({});
   const [customFieldErrors, setCustomFieldErrors] = useState<Record<string, string>>({});
   const [showFieldDialog, setShowFieldDialog] = useState(false);

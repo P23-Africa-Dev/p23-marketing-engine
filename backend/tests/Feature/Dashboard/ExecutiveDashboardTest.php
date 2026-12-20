@@ -102,6 +102,34 @@ class ExecutiveDashboardTest extends CustomersTestCase
         $this->getJson('/api/v1/dashboard/executive/export?range=1d')->assertStatus(422);
     }
 
+    public function test_forecast_neither_double_counts_won_deals_nor_counts_open_leads_as_losses(): void
+    {
+        $won = $this->lead(['status' => 'converted', 'qualified_at' => '2026-08-01', 'converted_at' => '2026-09-01', 'acquired_at' => '2026-07-01']);
+        $this->lead(['status' => 'lost', 'qualified_at' => '2026-08-01', 'acquired_at' => '2026-07-01']);
+        $this->lead(['qualified_at' => '2026-11-01', 'acquired_at' => '2026-10-01', 'budget_amount' => 2000, 'budget_currency' => 'GBP']);
+        // Never qualified: not part of the pipeline, so not part of its win rate.
+        $this->lead(['status' => 'lost', 'acquired_at' => '2026-10-01']);
+
+        // £3,650 over 365 days with no lead behind it = £10 a day of baseline revenue.
+        $this->engagement(3650, '2026-06-01 10:00:00');
+        // The first deal won from a lead is new business the pipeline forecasts: left out of the baseline.
+        // Converting the lead may already have opened its engagement; give it a value either way.
+        $deal = CustomerEngagement::query()->where('crm_lead_id', $won->id)->first();
+        $deal
+            ? $deal->forceFill(['value' => 10000, 'currency' => 'GBP', 'starts_at' => '2026-09-01 10:00:00', 'cancelled_at' => null, 'status' => 'active'])->save()
+            : $this->engagement(10000, '2026-09-01 10:00:00', attributes: ['crm_lead_id' => $won->id]);
+
+        $forecast = $this->dashboard('range=30d&revPeriod=1Y')['forecastModal'];
+
+        $this->assertEquals(50, $forecast['model']['winRatePercent']);
+        $this->assertSame(2, $forecast['model']['closedLeads']);
+        $this->assertEquals(10, $forecast['model']['runRateDailyGbp']);
+        $this->assertEquals(10000, $forecast['model']['newBusinessExcludedGbp']);
+        $this->assertEquals(2000, $forecast['model']['openQualifiedPipelineGbp']);
+        // £10 × 90 + £2,000 × 50%.
+        $this->assertSame(1900, $forecast['projectedNext90DaysGbp']);
+    }
+
     public function test_every_period_combination_returns_the_full_contract(): void
     {
         $this->engagement(120, '2026-12-15 09:00:00');

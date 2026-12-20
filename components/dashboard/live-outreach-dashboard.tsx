@@ -3,7 +3,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useSalesEngineAuth } from "@/hooks/use-sales-engine-auth";
 import { seRequest } from "@/lib/api/sales-engine";
-import { getSalesEngineOrgId } from "@/lib/sales-engine/session";
 import type { OutreachDashboardData } from "@/lib/outreach-dashboard";
 import { OutreachDashboardView } from "./outreach-dashboard-view";
 
@@ -17,6 +16,6 @@ const empty: OutreachDashboardData = {
 
 export function LiveOutreachDashboard() {
   const auth = useSalesEngineAuth();
-  const dashboard = useQuery({ queryKey: ["sales-engine", "outreach", "dashboard", getSalesEngineOrgId()], queryFn: () => seRequest<OutreachDashboardData>({ method: "GET", path: "/outreach/dashboard" }), enabled: Boolean(auth.data), staleTime: 0, refetchOnMount: "always" });
+  const dashboard = useQuery({ queryKey: ["sales-engine", "outreach", "dashboard"], queryFn: () => seRequest<OutreachDashboardData>({ method: "GET", path: "/outreach/dashboard" }), enabled: Boolean(auth.data), staleTime: 0, refetchOnMount: "always" });
   return <OutreachDashboardView data={dashboard.data ?? empty} loading={auth.isLoading || dashboard.isLoading} error={auth.isError || dashboard.isError} onRetry={() => { void auth.refetch(); void dashboard.refetch(); }} />;
 }

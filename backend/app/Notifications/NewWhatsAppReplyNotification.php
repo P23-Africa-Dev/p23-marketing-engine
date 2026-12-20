@@ -2,8 +2,11 @@
 
 namespace App\Notifications;
 
+use App\Enums\NotificationCategory;
+use App\Enums\NotificationPriority;
 use App\Models\WhatsApp\WhatsAppConversation;
 use App\Models\WhatsApp\WhatsAppMessage;
+use App\Notifications\Channels\InAppChannel;
 use App\Services\WhatsApp\WhatsAppMessenger;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -29,7 +32,7 @@ class NewWhatsAppReplyNotification extends Notification implements ShouldQueue
      */
     public function via(object $notifiable): array
     {
-        return ['mail'];
+        return ['mail', InAppChannel::class];
     }
 
     public function toMail(object $notifiable): MailMessage
@@ -49,5 +52,26 @@ class NewWhatsAppReplyNotification extends Notification implements ShouldQueue
             ->line('> '.str(WhatsAppMessenger::preview($this->message))->limit(400))
             ->action('Reply on WhatsApp', $url)
             ->line('You can reply freely for 24 hours after their last message.');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function toInApp(object $notifiable): array
+    {
+        $conversation = $this->conversation->loadMissing('lead');
+
+        return [
+            'type' => 'whatsapp.reply',
+            'category' => NotificationCategory::WHATSAPP->value,
+            'priority' => NotificationPriority::HIGH->value,
+            'title' => $conversation->displayName().' replied on WhatsApp',
+            'message' => str(WhatsAppMessenger::preview($this->message))->limit(200)->toString(),
+            'action_url' => $conversation->crm_lead_id
+                ? '/crm/leads?leadId='.$conversation->crm_lead_id.'&tab=whatsapp'
+                : '/crm/whatsapp?conversation='.$conversation->id,
+            'reference_type' => 'whatsapp_conversation',
+            'reference_id' => $conversation->id,
+        ];
     }
 }

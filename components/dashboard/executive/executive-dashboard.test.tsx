@@ -1,4 +1,5 @@
 import { ExecutiveDashboardView } from "@/components/dashboard/executive/executive-dashboard-view";
+import { isFeatureEnabled } from "@/lib/config/feature-flags";
 import { Navbar } from "@/components/layout/navbar";
 import { P23ThemeProvider } from "@/components/providers/theme-provider";
 import {
@@ -119,8 +120,13 @@ describe("ExecutiveDashboardView", () => {
     expect(screen.getByTestId("kpi-conversion-rate").textContent).toContain("18.7%");
     expect(screen.queryByTestId("kpi-active-opps")).toBeNull();
 
-    const emailAutoLink = screen.getByTestId("dashboard-view-email-automation-btn");
-    expect(emailAutoLink.getAttribute("href")).toBe("/email-automation?source=dashboard");
+    // The dashboard links to Email Automation only while its flag is on.
+    const emailLink = screen.queryByTestId("dashboard-view-email-automation-btn");
+    if (isFeatureEnabled("campaigns")) {
+      expect(emailLink?.getAttribute("href")).toBe("/email-automation");
+    } else {
+      expect(emailLink).toBeNull();
+    }
   });
 
   it("asks for the new period when the timeframe changes", async () => {

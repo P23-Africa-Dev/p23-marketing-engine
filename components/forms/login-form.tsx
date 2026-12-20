@@ -1,17 +1,14 @@
 "use client";
 
-import Factory23ContinueDialog from "@/components/forms/factory23-continue-dialog";
 import Button from "@/components/ui/button";
 import Input from "@/components/ui/input";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { joinFactory23Workspace, loginWithSalesEngine, SalesEngineAuthError } from "@/lib/api/sales-engine-native-auth";
 import { getAccountStatusMessage } from "@/lib/auth/account-status";
 import { clearAuthSession, getAuthTokenFromDocument, setAuthSession } from "@/lib/auth/session";
 import { resolvePostLoginPath } from "@/lib/auth/return-to";
 import { loginWithMarketingEngine, MarketingApiError } from "@/lib/api/marketing-engine";
-import { isMarketingAuth } from "@/lib/config/auth-provider";
 import { useAuthStore } from "@/store/auth";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -36,9 +33,6 @@ export default function LoginForm() {
   const hasHydrated = useAuthStore((s) => s._hasHydrated);
   const [showPassword, setShowPassword] = useState(false);
   const [globalError, setGlobalError] = useState("");
-  const [joinPreview, setJoinPreview] = useState<{ name: string; email: string; organization: string } | null>(null);
-  const [joinOpen, setJoinOpen] = useState(false);
-  const [joinError, setJoinError] = useState("");
   const [loading, setLoading] = useState(false);
 
   const {
@@ -56,11 +50,9 @@ export default function LoginForm() {
     },
   });
 
-  const terms = watch("terms");
   const email = watch("email");
   const password = watch("password");
   const isFilled = email.trim() !== "" && password.trim() !== "";
-  const canJoin = Boolean(joinPreview) && email.trim().toLowerCase() === joinPreview?.email.toLowerCase();
   const showResetSuccess = searchParams.get("reset") === "success";
   const accountStatusMessage = getAccountStatusMessage(searchParams);
 
@@ -77,105 +69,27 @@ export default function LoginForm() {
     }
   }, [hasHydrated, user, clearUser]);
 
-  async function finishSignIn(session: Awaited<ReturnType<typeof loginWithSalesEngine>>) {
-    setUser({
-      id: session.user.id,
-      name: session.user.name,
-      email: session.user.email,
-      avatar: session.user.avatar_url ?? null,
-      active_company: null,
-    });
-
-    toast.success("Signed in.");
-    router.push(resolvePostLoginPath(session.user.id, searchParams.get("next")));
-  }
-
-  function closeJoinDialog() {
-    if (loading) return;
-    setJoinOpen(false);
-    setJoinError("");
-  }
-
-  async function confirmFactory23Join() {
-    setJoinError("");
-    setLoading(true);
-    try {
-      const session = await joinFactory23Workspace({
-        email,
-        password,
-      });
-      await finishSignIn(session);
-    } catch (err) {
-      const message = err instanceof SalesEngineAuthError
-        ? err.message
-        : "Could not continue with Factory23. Please try again.";
-      setJoinError(message);
-      toast.error(message);
-    } finally {
-      setLoading(false);
-    }
-  }
-
   async function onSubmit(values: LoginFormValues) {
-    if (canJoin) {
-      setJoinOpen(true);
-      return;
-    }
-
     setGlobalError("");
     setLoading(true);
-
-    if (isMarketingAuth) {
-      try {
-        const session = await loginWithMarketingEngine(values.email, values.password);
-        setAuthSession(session.token, true);
-        setUser({
-          id: session.user.id,
-          name: session.user.name,
-          email: session.user.email,
-          avatar: session.user.avatar_url ?? null,
-          access_role: session.user.organization_role,
-          active_company: null,
-        });
-        toast.success("Signed in.");
-        // Main dashboard by default; back to the last page if this user was signed out mid-way.
-        router.push(resolvePostLoginPath(session.user.id, searchParams.get("next")));
-      } catch (err) {
-        const msg = err instanceof MarketingApiError ? err.message : "An unexpected error occurred. Please try again.";
-        setGlobalError(msg);
-        toast.error(msg);
-      } finally {
-        setLoading(false);
-      }
-      return;
-    }
-
     try {
-      const session = await loginWithSalesEngine({
-        email: values.email,
-        password: values.password,
+      const session = await loginWithMarketingEngine(values.email, values.password);
+      setAuthSession(session.token, true);
+      setUser({
+        id: session.user.id,
+        name: session.user.name,
+        email: session.user.email,
+        avatar: session.user.avatar_url ?? null,
+        access_role: session.user.organization_role,
+        active_company: null,
       });
-
-      await finishSignIn(session);
+      toast.success("Signed in.");
+      // Main dashboard by default; back to the last page if this user was signed out mid-way.
+      router.push(resolvePostLoginPath(session.user.id, searchParams.get("next")));
     } catch (err) {
-      if (err instanceof SalesEngineAuthError && err.reason === "organization_join") {
-        setJoinPreview({
-          name: err.accountName?.trim() || values.email,
-          email: err.accountEmail?.trim() || values.email.trim(),
-          organization: err.organizationName || "Your Factory23 organization",
-        });
-        setJoinError("");
-        setGlobalError("");
-      } else if (err instanceof SalesEngineAuthError) {
-        setJoinPreview(null);
-        setJoinOpen(false);
-        setGlobalError(err.message);
-        toast.error(err.message);
-      } else {
-        const msg = "An unexpected error occurred. Please try again.";
-        setGlobalError(msg);
-        toast.error(msg);
-      }
+      const msg = err instanceof MarketingApiError ? err.message : "An unexpected error occurred. Please try again.";
+      setGlobalError(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
@@ -396,37 +310,12 @@ export default function LoginForm() {
         </Link>
       </div>
 
-      {canJoin && (
-        <p className="mb-4 rounded-xl border border-[#09232d]/15 bg-[#f4f7f8] px-4 py-3 text-xs leading-5 text-[#09232d]">
-          {joinPreview?.organization} already uses P23 Africa OS. Continue with your workspace to review this account before joining.
-        </p>
-      )}
-
       <Button type="submit" disabled={!isFilled || loading}>
-        {loading ? "Signing in…" : canJoin ? "Continue with Workspace" : "Sign In"}
+        {loading ? "Signing in…" : "Sign In"}
       </Button>
 
-      <Factory23ContinueDialog
-        open={joinOpen && canJoin}
-        name={joinPreview?.name ?? ""}
-        email={joinPreview?.email ?? email}
-        organization={joinPreview?.organization ?? ""}
-        loading={loading}
-        error={joinError}
-        onCancel={closeJoinDialog}
-        onConfirm={() => {
-          void confirmFactory23Join();
-        }}
-      />
-
       <p className="text-center text-xs mt-4 text-[#A9AAAB]">
-        Don&apos;t have an account?{" "}
-        <Link
-          href="/register"
-          className="font-bold text-[#34373C] cursor-pointer hover:underline"
-        >
-          Create one.
-        </Link>
+        New to the team? Ask an admin to invite you.
       </p>
     </form>
   );

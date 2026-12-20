@@ -3,8 +3,10 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
+  BarChart3,
   Building2,
   ChevronDown,
+  FileText,
   Flame,
   Globe,
   HeartPulse,
@@ -13,6 +15,7 @@ import {
   Kanban,
   Layers,
   LayoutGrid,
+  Lightbulb,
   Mail,
   MessageCircle,
   Send,
@@ -38,9 +41,14 @@ import { ProfilePanel } from "@/components/settings/personal/profile-panel";
 import { useSettingsAccess } from "@/hooks/use-settings-access";
 import { SettingsButton, SettingsDialog, UnsavedChangesContext } from "@/components/settings/settings-ui";
 import { cn } from "@/lib/utils/sample";
+import { isFeatureEnabled } from "@/lib/config/feature-flags";
 
-/** Business-rule groups (backend SettingsRegistry ids) and their nav entries. */
-const RULE_SECTIONS = [
+/**
+ * Business-rule groups and their nav entries: one per group id in the backend
+ * SettingsRegistry (backend/app/Support/Settings/SettingsRegistry.php). A group
+ * missing here has no screen, so add new groups to both.
+ */
+export const RULE_SECTIONS = [
   { id: "rules-hot-leads", group: "hot_leads", label: "Hot leads & scoring", icon: Flame },
   { id: "rules-intake", group: "intake", label: "Lead intake & routing", icon: Inbox },
   { id: "rules-customer-health", group: "customer_health", label: "Customer health", icon: HeartPulse },
@@ -49,6 +57,10 @@ const RULE_SECTIONS = [
   { id: "rules-dashboard", group: "dashboard", label: "Dashboard & forecast", icon: TrendingUp },
   { id: "rules-website-analytics", group: "website_analytics", label: "Website analytics", icon: Globe },
   { id: "rules-traffic-sources", group: "traffic_sources", label: "Traffic sources", icon: Share2 },
+  { id: "rules-social-analytics", group: "social_analytics", label: "Social account analytics", icon: BarChart3 },
+  { id: "rules-insights", group: "insights", label: "Insights", icon: Lightbulb, flag: "insights" },
+  { id: "rules-email-automation", group: "email_automation", label: "Email automation", icon: Mail, flag: "campaigns" },
+  { id: "rules-reports", group: "reports", label: "Reports", icon: FileText, flag: "reports" },
   { id: "rules-outreach-limits", group: "outreach_limits", label: "Outreach limits", icon: Send },
 ] as const;
 
@@ -100,7 +112,8 @@ const GROUPS: GroupDef[] = [
       "How P23 scores, routes and counts leads, customers and traffic. These drive points, scores and the figures on every dashboard, so they open locked: only owners can unlock and change them.",
     sensitive: true,
     sections: [
-      ...RULE_SECTIONS.map(({ id, group, label, icon }) => {
+      // A module hidden by its feature flag also hides its rules screen.
+      ...RULE_SECTIONS.filter((s) => !("flag" in s) || isFeatureEnabled(s.flag)).map(({ id, group, label, icon }) => {
         const Panel = () => <RuleSettingsPanel groupId={group} />;
         Panel.displayName = `RuleSettings(${group})`;
         return { id, label, icon, Panel } as SectionDef;

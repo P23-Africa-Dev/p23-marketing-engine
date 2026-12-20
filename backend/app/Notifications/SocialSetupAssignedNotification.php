@@ -2,6 +2,9 @@
 
 namespace App\Notifications;
 
+use App\Enums\NotificationCategory;
+use App\Enums\NotificationPriority;
+use App\Notifications\Channels\InAppChannel;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -26,7 +29,7 @@ class SocialSetupAssignedNotification extends Notification implements ShouldQueu
     /** @return list<string> */
     public function via(object $notifiable): array
     {
-        return ['mail'];
+        return ['mail', InAppChannel::class];
     }
 
     public function setupUrl(): string
@@ -49,5 +52,20 @@ class SocialSetupAssignedNotification extends Notification implements ShouldQueu
             ->line('For each platform you create a free developer app, paste its two keys into Settings, and click Connect. Settings walks you through every step, with the links and the values to copy.')
             ->action('Open the setup', $this->setupUrl())
             ->line('You now have access to Settings → Social accounts until an admin removes it.');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function toInApp(object $notifiable): array
+    {
+        return [
+            'type' => 'social.setup_assigned',
+            'category' => NotificationCategory::SOCIAL->value,
+            'priority' => NotificationPriority::NORMAL->value,
+            'title' => "{$this->assignedByName} asked you to connect P23's social accounts",
+            'message' => $this->note ?: 'Open Settings › Social accounts to connect each platform.',
+            'action_url' => '/settings/social-accounts',
+        ];
     }
 }

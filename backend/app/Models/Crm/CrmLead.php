@@ -6,6 +6,7 @@ use App\Models\Customers\Customer;
 use App\Models\Lead;
 use App\Models\User;
 use App\Services\Customers\CustomerConversionService;
+use App\Services\Notification\OperationalAlerts;
 use App\Services\Reporting\LeadMilestones;
 use App\Support\Crm\LeadOrigin;
 use Illuminate\Database\Eloquent\Model;
@@ -116,6 +117,22 @@ class CrmLead extends Model
             }
 
             $lead->last_activity_at ??= now();
+        });
+
+        // The bell: a lead that turns hot (OperationalAlerts decides who hears).
+        // A lead made hot in the request that created it counts as new.
+        static::saved(function (CrmLead $lead) {
+            $isNew = $lead->wasRecentlyCreated;
+            if (! $lead->is_hot || ! ($isNew || $lead->wasChanged('is_hot')) || OperationalAlerts::isMuted()) {
+                return;
+            }
+            $id = $lead->id;
+            DB::afterCommit(function () use ($id, $isNew) {
+                $fresh = CrmLead::query()->find($id);
+                if ($fresh?->is_hot) {
+                    app(OperationalAlerts::class)->leadTurnedHot($fresh, $isNew);
+                }
+            });
         });
 
         // Customers: a deal entering or leaving a won stage creates or cancels

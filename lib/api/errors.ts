@@ -62,3 +62,37 @@ export function getApiErrorMessage(error: unknown, fallback = "Request failed.")
 
   return fallback;
 }
+
+/** The { success, message, data, errors } body most API routes return. */
+export type ApiEnvelope<TData> = {
+  success: boolean;
+  message: string;
+  data: TData;
+  errors: Record<string, string[]> | null;
+};
+
+/** A failed API request, with the server's message and field errors. */
+export class ApiRequestError extends Error {
+  status: number;
+  errors: Record<string, string[]> | null;
+  code?: string;
+  retryAfter?: number;
+
+  constructor(
+    message: string,
+    status: number,
+    errors: Record<string, string[]> | null = null,
+    code?: string,
+    retryAfter?: number
+  ) {
+    super(
+      status === 429
+        ? formatRateLimitMessage(resolveApiErrorMessage(message, errors), retryAfter)
+        : resolveApiErrorMessage(message, errors)
+    );
+    this.status = status;
+    this.errors = errors;
+    this.code = code;
+    this.retryAfter = retryAfter;
+  }
+}

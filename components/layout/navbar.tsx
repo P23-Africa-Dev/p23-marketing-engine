@@ -3,13 +3,10 @@
 import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
+import { NotificationBell } from "@/components/notifications/notification-bell";
 import { useAuthStore } from "@/store/auth";
-import { clearAuthSession, getAuthTokenFromDocument } from "@/lib/auth/session";
-import { logoutFromSalesEngine } from "@/lib/api/sales-engine-native-auth";
-import { getSalesEngineToken, clearSalesEngineSession } from "@/lib/sales-engine/session";
-import { getMarketingToken, logoutFromMarketingEngine } from "@/lib/api/marketing-engine";
-import { isMarketingAuth } from "@/lib/config/auth-provider";
+import { performLogout } from "@/lib/auth/logout";
 import {
   ChevronDown,
   Menu,
@@ -17,10 +14,7 @@ import {
   LogOut,
   Settings,
   BarChart3,
-  Users,
   Search,
-  Bell,
-  FileSpreadsheet,
   Sparkles,
   Archive,
   Smartphone,
@@ -59,30 +53,20 @@ const primaryNavItems: NavItem[] = [
   { name: "CRM", href: "/crm", icon: "crm", featureFlag: "crm" },
   { name: "Customers", href: "/customers", icon: "customers", featureFlag: "customers" },
   { name: "Campaigns", href: "/campaigns", icon: "campaigns", hasChevron: true, featureFlag: "campaigns" },
+  { name: "Insights", href: "/insights", icon: "insights", adminOnly: true, featureFlag: "insights" },
   { name: "Reports", href: "/reports", icon: "reports", featureFlag: "reports" },
-];
-
-const RECENT_NOTIFICATIONS = [
-  { id: "n1", title: "New opportunity created", detail: "by Amara Okafor · 3m ago", badge: "Opportunity", href: "/crm" },
-  { id: "n2", title: "Deal moved to Negotiation", detail: "by Tunde Bello · 15m ago", badge: "Deal", href: "/crm" },
-  { id: "n3", title: "New lead captured from Website", detail: "TechGlobal Ltd · 22m ago", badge: "Lead", href: "/crm" },
-  { id: "n4", title: "Duplicate collision detected", detail: "Phone match in review queue · 1h ago", badge: "Review", href: "/duplicates" },
 ];
 
 export function Navbar({ inMobileApp = false }: { inMobileApp?: boolean } = {}) {
   const pathname = usePathname();
-  const router = useRouter();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
-  const [notifOpen, setNotifOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
 
   const profileRef = useRef<HTMLDivElement>(null);
-  const notifRef = useRef<HTMLDivElement>(null);
 
   const user = useAuthStore((s) => s.user);
-  const clearUser = useAuthStore((s) => s.clearUser);
   const { isAdminOrOwner } = useCurrentUser();
   const { theme } = useP23Theme();
 
@@ -109,43 +93,18 @@ export function Navbar({ inMobileApp = false }: { inMobileApp?: boolean } = {}) 
       if (profileRef.current && !profileRef.current.contains(e.target as Node)) {
         setProfileOpen(false);
       }
-      if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
-        setNotifOpen(false);
-      }
     }
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
   async function handleLogout() {
-    try {
-      if (isMarketingAuth) {
-        await logoutFromMarketingEngine(getMarketingToken() ?? getAuthTokenFromDocument());
-      } else {
-        const token = getSalesEngineToken() ?? getAuthTokenFromDocument();
-        if (token) {
-          await logoutFromSalesEngine(token);
-        }
-        // Also revoke a Back Office workspace token, if one was connected.
-        await logoutFromMarketingEngine();
-      }
-    } catch {
-      // Continue local logout cleanup
-    }
-
-    clearAuthSession();
-    clearSalesEngineSession();
-    clearUser();
-    if (typeof window !== "undefined") {
-      window.location.href = "/login";
-    } else {
-      router.push("/login");
-    }
+    await performLogout();
   }
 
   const userInitials = (() => {
     const name = user?.name?.trim();
-    if (!name) return "EN";
+    if (!name) return "?";
     const parts = name.split(/\s+/);
     if (parts.length >= 2) {
       return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
@@ -240,57 +199,10 @@ export function Navbar({ inMobileApp = false }: { inMobileApp?: boolean } = {}) 
             </span>
           </button>
 
-          {/* Notification Bell + Dropdown */}
-          <div ref={notifRef} className="relative">
-            <button
-              type="button"
-              onClick={() => setNotifOpen((v) => !v)}
-              aria-label="Notifications"
-              className="w-9 h-9 rounded-full border border-[#294f5d]/70 bg-[#0c2a32]/85 text-white/85 hover:text-white hover:border-[#2ae9c9]/60 flex items-center justify-center transition-all cursor-pointer relative"
-            >
-              <Bell size={15} />
-              <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-[#081e24]" />
-            </button>
+          {/* Notification bell: opens the notification panel */}
+          <NotificationBell className="w-9 h-9 text-white/85 hover:text-white" iconSize={15} />
 
-            <AnimatePresence>
-              {notifOpen && (
-                <motion.div
-                  initial={{ opacity: 0, y: 6, scale: 0.96 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 6, scale: 0.96 }}
-                  transition={{ duration: 0.14 }}
-                  className="fixed inset-x-4 top-[72px] w-auto sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2.5 sm:w-80 rounded-2xl border border-[#294f5d]/70 bg-[#081e24] text-white shadow-2xl overflow-hidden z-[70]"
-                >
-                  <div className="px-4 py-3 border-b border-current/10 flex items-center justify-between">
-                    <span className="text-xs font-bold">Live Activity Feed</span>
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 font-semibold">
-                      4 New
-                    </span>
-                  </div>
-                  <div className="divide-y divide-current/5 max-h-72 overflow-y-auto">
-                    {RECENT_NOTIFICATIONS.map((item) => (
-                      <Link
-                        key={item.id}
-                        href={item.href}
-                        onClick={() => setNotifOpen(false)}
-                        className="block px-4 py-3 hover:bg-current/5 transition-colors"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <p className="text-xs font-semibold truncate">{item.title}</p>
-                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-purple-500/15 text-purple-400 font-medium shrink-0">
-                            {item.badge}
-                          </span>
-                        </div>
-                        <p className="text-[11px] opacity-60 mt-0.5">{item.detail}</p>
-                      </Link>
-                    ))}
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-
-          {/* User Avatar Pill ("EN") & Profile Dropdown */}
+          {/* User avatar pill and profile dropdown */}
           <div ref={profileRef} className="relative">
             <button
               type="button"
@@ -342,25 +254,15 @@ export function Navbar({ inMobileApp = false }: { inMobileApp?: boolean } = {}) 
                     </div>
                     <div className="min-w-0">
                       <p className="text-sm font-semibold truncate">
-                        {user?.name ?? "Emmanuel Nwachukwu"}
+                        {user?.name ?? "Signed in"}
                       </p>
                       <p className="text-[11px] opacity-60 truncate">
-                        {user?.email ?? "emmanuel@p23africa.com"}
+                        {user?.email ?? ""}
                       </p>
                     </div>
                   </div>
 
                   <div className="p-1.5">
-                    {isFeatureEnabled("websiteEnquiryDemo") && (
-                      <Link
-                        href="/demo/enquiry"
-                        onClick={() => setProfileOpen(false)}
-                        className="w-full flex items-center gap-3 px-3 py-2 rounded-xl opacity-85 hover:opacity-100 hover:bg-current/5 transition-colors text-xs font-medium"
-                      >
-                        <FileSpreadsheet size={14} className="text-emerald-400" />
-                        Website Enquiry Demo
-                      </Link>
-                    )}
                     {isFeatureEnabled("outreachWorkspace") && (
                       <Link
                         href="/sales-engine/outreach"
@@ -388,23 +290,10 @@ export function Navbar({ inMobileApp = false }: { inMobileApp?: boolean } = {}) 
                             Analytics
                           </Link>
                         )}
-                        {isFeatureEnabled("userManagement") && (
-                          <Link
-                            href="/users"
-                            onClick={() => setProfileOpen(false)}
-                            className="w-full flex items-center gap-3 px-3 py-2 rounded-xl opacity-85 hover:opacity-100 hover:bg-current/5 transition-colors text-xs font-medium"
-                          >
-                            <Users size={14} />
-                            User Management
-                          </Link>
-                        )}
                       </>
                     )}
-                    {(isFeatureEnabled("websiteEnquiryDemo") ||
-                      isFeatureEnabled("outreachWorkspace") ||
-                      (isAdminOrOwner &&
-                        (isFeatureEnabled("analytics") ||
-                          isFeatureEnabled("userManagement")))) && (
+                    {(isFeatureEnabled("outreachWorkspace") ||
+                      (isAdminOrOwner && isFeatureEnabled("analytics"))) && (
                       <div className="my-1 border-t border-current/10" />
                     )}
                     {isFeatureEnabled("legacy") && (
@@ -559,16 +448,6 @@ export function Navbar({ inMobileApp = false }: { inMobileApp?: boolean } = {}) 
                     >
                       <BarChart3 size={15} className="text-[#2ae9c9]" />
                       <span>Analytics</span>
-                    </Link>
-                  )}
-                  {isAdminOrOwner && isFeatureEnabled("userManagement") && (
-                    <Link
-                      href="/users"
-                      onClick={() => setIsMobileMenuOpen(false)}
-                      className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-xs font-semibold opacity-80 hover:opacity-100 hover:bg-current/5 transition-colors"
-                    >
-                      <Users size={15} />
-                      <span>User Management</span>
                     </Link>
                   )}
                   {isFeatureEnabled("legacy") && (

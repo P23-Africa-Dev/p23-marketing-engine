@@ -16,8 +16,7 @@ import {
   type RefreshTokensPayload,
   type EmailAccountProvider,
 } from "@/lib/api/email-accounts";
-import { getAuthTokenFromDocument } from "@/lib/auth/session";
-import { hasActiveApiSession } from "@/lib/auth/support-session";
+import { getAuthTokenFromDocument, hasActiveApiSession } from "@/lib/auth/session";
 
 export const EMAIL_ACCOUNTS_KEYS = {
   all: ["email-accounts"] as const,

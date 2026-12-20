@@ -19,7 +19,7 @@ import {
   Search,
 } from "lucide-react";
 import { toast } from "sonner";
-import { ApiRequestError } from "@/lib/api/onboarding";
+import { ApiRequestError } from "@/lib/api/errors";
 import type { ApiRoleBasePath, CrmLabel, CrmPipeline } from "@/lib/api/crm";
 import {
   useCreateCrmLabel,

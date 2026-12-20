@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import {
   BarChart3,
+  Lightbulb,
   ChevronRight,
   ClipboardCheck,
   CopyCheck,
@@ -88,15 +89,16 @@ export function MobileMore() {
     {
       title: "Marketing",
       items: [
-        { label: "Email Automation", hint: "Sequences and email performance", icon: Mail, href: "/email-automation" },
+        { label: "Email Automation", hint: "Sequences and email performance", icon: Mail, href: "/email-automation", show: isFeatureEnabled("campaigns") },
         { label: "Back Office", hint: "P23 Africa website data", icon: History, href: "/legacy", show: isFeatureEnabled("legacy") },
       ],
     },
     {
       title: "Admin",
       items: [
-        { label: "Analytics", hint: "Email automation analytics", icon: BarChart3, href: "/analytics", show: isAdminOrOwner && isFeatureEnabled("analytics") },
-        { label: "Users", hint: "Team members and invitations", icon: ShieldCheck, href: "/users", show: isAdminOrOwner },
+        { label: "Insights", hint: "What changed, response times, demand", icon: Lightbulb, href: "/insights", show: isAdminOrOwner && isFeatureEnabled("insights") },
+        { label: "Analytics", hint: "Website and social media analytics", icon: BarChart3, href: "/analytics", show: isAdminOrOwner && isFeatureEnabled("analytics") },
+        { label: "Users", hint: "Team members and invitations", icon: ShieldCheck, href: "/settings?section=team", show: isAdminOrOwner },
         { label: "Duplicates", hint: "Duplicate review queue", icon: CopyCheck, href: "/duplicates", show: isAdminOrOwner },
         { label: "Settings", hint: "Profile, password, organisation", icon: Settings, href: "/settings" },
       ],

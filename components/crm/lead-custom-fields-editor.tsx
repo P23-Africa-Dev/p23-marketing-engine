@@ -3,8 +3,8 @@
 import { Plus, X } from "lucide-react";
 import type { LeadCustomFields, LeadFieldDefinition } from "@/lib/api/crm";
 import { isUniversalLeadField } from "@/lib/crm/custom-fields";
-import { InlineInput } from "@/components/payroll/payroll/inline-input";
-import { InlineSelect } from "@/components/payroll/payroll/inline-select";
+import { InlineInput } from "@/components/ui/inline-form/inline-input";
+import { InlineSelect } from "@/components/ui/inline-form/inline-select";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { FieldError } from "@/components/ui/field-error";
 
