@@ -377,7 +377,7 @@ describe("AnalyticsView (measured website & social data)", () => {
     expect(screen.getByTestId("platform-analytics-linkedin")).toBeDefined();
     expect(screen.getByText("LinkedIn Performance & Attribution")).toBeDefined();
     expect(screen.getByTestId("platform-hero-kpi").textContent).toContain("54");
-    expect(screen.getByTestId("platform-api-source").textContent).toContain("LinkedIn account not connected");
+    expect(screen.queryByText(/LinkedIn account not connected/)).toBeNull();
     expect(screen.getByTestId("platform-telemetry-table").textContent).toContain("No visits from LinkedIn in this period.");
     expect(screen.getByTestId("info-hint-platform.followers")).toBeDefined();
 
@@ -415,7 +415,6 @@ describe("AnalyticsView (measured website & social data)", () => {
     expect(screen.getByTestId("platform-website-section").textContent).toContain("Measured on p23africa.com");
     expect(screen.queryByText("From your accounts")).toBeNull();
     fireEvent.click(screen.getByTestId("analytics-subnav-linkedin"));
-    expect(screen.getByTestId("platform-api-source")).toBeDefined();
     expect(screen.getByTestId("platform-account-section").getAttribute("data-state")).toBe("not_connected");
     expect(screen.queryByText("Engagement Rate")).toBeNull();
     unmount();

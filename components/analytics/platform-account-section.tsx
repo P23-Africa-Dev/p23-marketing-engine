@@ -1,7 +1,8 @@
 "use client";
 
+import { SocialBrandIcon } from "./social-brand-icon";
 import Link from "next/link";
-import { AlertTriangle, ArrowDown, CheckCircle2, Globe, Info, Loader2, Lock, Plug, RefreshCw, UserRound } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowRight, CheckCircle2, Globe, Info, Loader2, Lock, ShieldCheck, RefreshCw, UserRound } from "lucide-react";
 import type { PlatformAccountSection as Section } from "@/lib/api/contracts/social-platform-analytics";
 import type { SocialAccountState } from "@/lib/api/contracts/channel-analytics";
 import { InfoHint } from "@/components/dashboard/executive/widgets/info-hint";
@@ -63,16 +64,17 @@ function ConnectButton({ section }: { section: Section }) {
         })
       }
       disabled={connect.isPending}
-      className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-[#2ae9c9] px-5 py-2 text-[13px] font-bold text-[#09232d] shadow-[0_6px_20px_-6px_rgba(42,233,201,0.7)] transition-colors hover:bg-[#5ff0d8] disabled:opacity-60"
+      className="inline-flex min-h-12 w-full cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white items-center justify-center gap-2 rounded-full bg-[#2ae9c9] px-6 py-3 text-[15px] font-bold text-[#09232d] shadow-[0_6px_20px_-6px_rgba(42,233,201,0.7)] transition-colors hover:bg-[#5ff0d8] disabled:opacity-60"
     >
-      {connect.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : reconnect ? <RefreshCw className="h-4 w-4" /> : <Plug className="h-4 w-4" />}
+      {connect.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : reconnect ? <RefreshCw className="h-4 w-4" /> : null}
       {reconnect ? "Reconnect" : "Connect"} {section.platformName}
+      {!connect.isPending && !reconnect && <ArrowRight className="size-5 shrink-0" aria-hidden />}
     </button>
   );
 }
 
 /**
- * The account card at the top of a split platform page (under "Leads from …"),
+ * The account card on a split platform page,
  * the same for all six platforms. Not connected, it asks to connect, with what
  * that adds; connected, it shows the account's own figures.
  */
@@ -83,81 +85,113 @@ export function PlatformAccountCard({ section }: { section: Section }) {
   const names = section.accounts.map((a) => a.name ?? a.handle).filter(Boolean).join(", ");
   const cols = section.cards.length >= 5 ? "sm:grid-cols-3" : "sm:grid-cols-4";
 
+  const metrics = (
+    <div className={`mt-3 grid grid-cols-2 ${cols} gap-2`}>
+      {section.cards.map((c) => (
+        <div
+          key={c.key}
+          data-testid={`account-card-${c.key}`}
+          className={`min-w-0 rounded-[12px] px-3 py-2.5 ${locked ? "border border-dashed border-white/20 bg-white/[0.02]" : "border border-white/10 bg-white/[0.06]"}`}
+        >
+          <span className="flex min-w-0 items-start gap-1 text-[10.5px] font-medium leading-tight text-white/60">
+            {locked && <Lock className="h-3 w-3 shrink-0" aria-hidden />}
+            {c.label}
+          </span>
+          <strong className={`mt-1 block truncate text-[19px] font-bold leading-none tabular-nums ${locked ? "text-white/30" : "text-white"}`}>
+            {c.valueFormatted}
+          </strong>
+          <div className="mt-1 flex min-w-0 items-center gap-1.5">
+            {!locked && c.deltaPct !== null && <DeltaPill delta={c.deltaPct} />}
+            <span className="truncate text-[10px] text-white/50">{c.subValue}</span>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+
   const card = (
     <section
       className="rounded-[18px] bg-[#09232d] p-4 sm:p-5 text-white"
       data-testid="platform-account-section"
       data-state={section.state}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-          <span className="inline-flex items-center gap-1.5 text-[14px] font-semibold">
-            <UserRound className="h-4 w-4 text-[#b8f78e]" aria-hidden />
-            {section.title}
-            <InfoHint metric="platform.account" label={`About ${section.title}`} />
-          </span>
-          <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${badge.className}`} data-testid="account-state-badge">
-            {badge.label}
-          </span>
-        </div>
-        {!locked && (
-          <a href={`#${DETAILS_ID}`} className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-[#2ae9c9] hover:underline" data-testid="account-details-link">
-            Posts &amp; insights <ArrowDown className="h-3.5 w-3.5" aria-hidden />
-          </a>
-        )}
-      </div>
-      <p className="mt-1 text-[12px] text-white/65" data-testid="account-subtitle">
-        {locked
-          ? section.subtitle
-          : [
+      {locked ? (
+        <>
+          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between md:gap-8">
+            <div className="flex items-start gap-3 sm:gap-4">
+              <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-white [&>span]:scale-150">
+                <SocialBrandIcon group={section.platformName} />
+              </div>
+              <div>
+                <span className="flex items-center gap-2 text-xs font-semibold text-amber-200" data-testid="account-state-badge">
+                  <span className="size-2 rounded-full bg-amber-300" />
+                  {badge.label}
+                </span>
+                <h2 className="mt-1 text-xl font-bold leading-tight tracking-tight sm:text-2xl">
+                  See your {section.platformName} performance
+                </h2>
+                <p className="mt-1 max-w-xl text-sm text-white/75" data-testid="account-subtitle">
+                  {section.subtitle}
+                </p>
+              </div>
+            </div>
+            <div className="md:w-64 md:shrink-0">
+              <ConnectButton section={section} />
+              <p className="mt-2 flex items-center justify-center gap-1.5 text-xs text-white/75">
+                <ShieldCheck className="size-4 text-[#b8f78e]" aria-hidden />
+                Read-only workspace access
+              </p>
+            </div>
+          </div>
+          <details className="mt-3 border-t border-white/15">
+            <summary className="cursor-pointer pt-3 text-sm font-semibold text-[#2ae9c9]">
+              Preview available metrics
+            </summary>
+            <div className="mt-3">
+              <div data-testid="account-unlocks">
+                <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#b8f78e]">Connecting adds</p>
+                <ul className="mt-1.5 grid gap-x-4 gap-y-1 sm:grid-cols-2">
+                  {section.unlocks.map((u) => (
+                    <li key={u} className="flex items-start gap-1.5 text-[12px] leading-snug text-white/80">
+                      <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#2ae9c9]" aria-hidden />
+                      {u}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+            {metrics}
+          </details>
+        </>
+      ) : (
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              <span className="inline-flex items-center gap-1.5 text-[14px] font-semibold">
+                <UserRound className="h-4 w-4 text-[#b8f78e]" aria-hidden />
+                {section.title}
+                <InfoHint metric="platform.account" label={`About ${section.title}`} />
+              </span>
+              <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${badge.className}`} data-testid="account-state-badge">
+                {badge.label}
+              </span>
+            </div>
+            <a href={`#${DETAILS_ID}`} className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-[#2ae9c9] hover:underline" data-testid="account-details-link">
+              Posts &amp; insights <ArrowDown className="h-3.5 w-3.5" aria-hidden />
+            </a>
+          </div>
+          <p className="mt-1 text-[12px] text-white/65" data-testid="account-subtitle">
+            {[
               names,
               first?.connectedBy ? `connected by ${first.connectedBy}${first.connectedAt ? ` on ${shortDate(first.connectedAt)}` : ""}` : null,
               first?.lastSyncedAt ? `synced ${shortDate(first.lastSyncedAt)}` : null,
             ]
               .filter(Boolean)
               .join(" · ") || section.subtitle}
-      </p>
+          </p>
 
-      <div className={`mt-3 grid grid-cols-2 ${cols} gap-2`}>
-        {section.cards.map((c) => (
-          <div
-            key={c.key}
-            data-testid={`account-card-${c.key}`}
-            className={`min-w-0 rounded-[12px] px-3 py-2.5 ${locked ? "border border-dashed border-white/20 bg-white/[0.02]" : "border border-white/10 bg-white/[0.06]"}`}
-          >
-            <span className="flex min-w-0 items-start gap-1 text-[10.5px] font-medium leading-tight text-white/60">
-              {locked && <Lock className="h-3 w-3 shrink-0" aria-hidden />}
-              {c.label}
-            </span>
-            <strong className={`mt-1 block truncate text-[19px] font-bold leading-none tabular-nums ${locked ? "text-white/30" : "text-white"}`}>
-              {c.valueFormatted}
-            </strong>
-            <div className="mt-1 flex min-w-0 items-center gap-1.5">
-              {!locked && c.deltaPct !== null && <DeltaPill delta={c.deltaPct} />}
-              <span className="truncate text-[10px] text-white/50">{c.subValue}</span>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {locked && (
-        <div className="mt-3 flex flex-col gap-3">
-          <div data-testid="account-unlocks">
-            <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#b8f78e]">Connecting adds</p>
-            <ul className="mt-1.5 grid gap-x-4 gap-y-1 sm:grid-cols-2">
-              {section.unlocks.map((u) => (
-                <li key={u} className="flex items-start gap-1.5 text-[12px] leading-snug text-white/80">
-                  <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#2ae9c9]" aria-hidden />
-                  {u}
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-white/10 pt-3">
-            <ConnectButton section={section} />
-            <span className="text-[10.5px] text-white/50">Read-only · one connection for the whole workspace</span>
-          </div>
-        </div>
+          {metrics}
+        </>
       )}
 
       {section.note && (

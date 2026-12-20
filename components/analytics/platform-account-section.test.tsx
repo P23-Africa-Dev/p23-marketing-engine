@@ -116,7 +116,7 @@ describe.each(Object.keys(PLATFORMS) as SocialPlatformSlug[])("PlatformAccountSe
     render(<PlatformAccountSection section={section(platform, "not_connected")} />);
     const root = screen.getByTestId("platform-account-section");
     expect(root.getAttribute("data-state")).toBe("not_connected");
-    expect(within(root).getByText(`From your ${p.name} account`)).toBeTruthy();
+    expect(within(root).getByText(`See your ${p.name} performance`)).toBeTruthy();
     expect(within(root).getByTestId("account-state-badge").textContent).toBe("Not connected");
     expect(within(root).getByTestId("account-card-views").textContent).toContain(p.views);
     expect(within(root).getByTestId("account-card-views").textContent).toContain("—");
@@ -142,6 +142,7 @@ describe.each(Object.keys(PLATFORMS) as SocialPlatformSlug[])("PlatformAccountSe
   it("shows the account's figures, who connected it and its top posts once connected", () => {
     render(<PlatformAccountSection section={section(platform, "connected")} />);
     expect(screen.getByTestId("account-state-badge").textContent).toBe("Connected");
+    expect(screen.queryByTestId("account-connect")).toBeNull();
     expect(screen.getByTestId("account-subtitle").textContent).toContain("connected by Deen on 18 Dec 2026");
     expect(screen.getByTestId("account-card-followers").textContent).toContain("1,200");
     expect(within(screen.getByTestId("account-top-posts")).getByText("Kenya playbook")).toBeTruthy();
