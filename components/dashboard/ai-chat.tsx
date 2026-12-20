@@ -3707,8 +3707,6 @@ export function AIChat({ open, onClose }: AIChatProps) {
           text-decoration-thickness: 1px;
         }
       `}</style>
-
-      /* stripped */ null
     </>
   );
 }

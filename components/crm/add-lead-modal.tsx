@@ -225,7 +225,7 @@ export function AddLeadModal({
   const createMutation = useCreateLead(
     {
       onSuccess: (leadItem) => {
-        const itemAny = leadItem as any;
+        const itemAny = leadItem as typeof leadItem & { matched?: boolean; queued_for_review?: boolean; message?: string };
         if (itemAny?.matched) {
           toast.info(itemAny?.message || "Duplicate lead matched. Information merged.");
         } else if (itemAny?.queued_for_review) {
