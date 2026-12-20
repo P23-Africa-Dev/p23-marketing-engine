@@ -16,23 +16,29 @@ use App\Http\Controllers\Api\Legacy\QuizSubmissionController;
 use App\Http\Controllers\Api\Legacy\ResourceHubController;
 use App\Http\Controllers\Api\Legacy\SyncStatusController;
 use App\Http\Controllers\Api\Legacy\WebhookController;
+use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\OrganizationController;
 use App\Http\Controllers\Api\PasswordResetController;
 use App\Http\Controllers\Api\TeamController;
 use App\Http\Controllers\Api\V1\AnalyticsController as WebAnalyticsController;
 use App\Http\Controllers\Api\V1\BusinessRuleSettingsController;
+use App\Http\Controllers\Api\V1\CampaignController;
 use App\Http\Controllers\Api\V1\ChatController;
 use App\Http\Controllers\Api\V1\CompanyController;
 use App\Http\Controllers\Api\V1\CountryController;
 use App\Http\Controllers\Api\V1\Crm\CrmEmailController;
+use App\Http\Controllers\Api\V1\Crm\EmailDraftAssistController;
 use App\Http\Controllers\Api\V1\Crm\LeadFieldController;
 use App\Http\Controllers\Api\V1\CustomerController;
 use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\DiscoveryController;
 use App\Http\Controllers\Api\V1\EmailAccountController;
 use App\Http\Controllers\Api\V1\EmailAccountOAuthController;
+use App\Http\Controllers\Api\V1\EmailSequenceController;
+use App\Http\Controllers\Api\V1\EmailUnsubscribeController;
 use App\Http\Controllers\Api\V1\GeoController;
 use App\Http\Controllers\Api\V1\IcpProfileController;
+use App\Http\Controllers\Api\V1\InsightsController;
 use App\Http\Controllers\Api\V1\LeadFeedbackController;
 use App\Http\Controllers\Api\V1\MetricsController;
 use App\Http\Controllers\Api\V1\OpportunityController;
@@ -40,6 +46,7 @@ use App\Http\Controllers\Api\V1\OutreachController;
 use App\Http\Controllers\Api\V1\OutreachSetupController;
 use App\Http\Controllers\Api\V1\RecentActivityController;
 use App\Http\Controllers\Api\V1\ReminderController;
+use App\Http\Controllers\Api\V1\ReportController;
 use App\Http\Controllers\Api\V1\ResendInboundWebhookController;
 use App\Http\Controllers\Api\V1\SignalTypeController;
 use App\Http\Controllers\Api\V1\SocialAccountController;
@@ -80,6 +87,10 @@ Route::post('/webhooks/resend/inbound', ResendInboundWebhookController::class)
 
 // Meta WhatsApp Cloud API webhook: GET handshake, POST events (verified by
 // X-Hub-Signature-256). Not throttled: Meta delivers in bursts and retries.
+// Unsubscribe link in sequence emails: signed, public. GET asks, POST (or one-click) confirms.
+Route::get('/email/unsubscribe', [EmailUnsubscribeController::class, 'show'])->middleware('throttle:30,1')->name('email.unsubscribe');
+Route::post('/email/unsubscribe', [EmailUnsubscribeController::class, 'confirm'])->middleware('throttle:30,1')->name('email.unsubscribe.confirm');
+
 Route::get('/webhooks/whatsapp', [WhatsAppWebhookController::class, 'verify'])->name('webhooks.whatsapp.verify');
 Route::post('/webhooks/whatsapp', [WhatsAppWebhookController::class, 'receive'])->name('webhooks.whatsapp.receive');
 
@@ -388,6 +399,15 @@ Route::middleware(['auth:sanctum', 'active', 'role:admin|supervisor|staff', 'org
         Route::get('/activity', 'activity')->name('activity');
     });
 
+    // In-app notifications (the bell): the signed-in user's own.
+    Route::prefix('notifications')->name('notifications.')->controller(NotificationController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/unread-count', 'unreadCount')->name('unread-count');
+        Route::patch('/read', 'markRead')->middleware('throttle:api')->name('read');
+        Route::patch('/read-all', 'markAllRead')->middleware('throttle:api')->name('read-all');
+        Route::delete('/{id}', 'destroy')->whereNumber('id')->middleware('throttle:api')->name('destroy');
+    });
+
     // Settings → Business rules: read by everyone, changed by admins.
     Route::prefix('settings/rules')->name('settings.rules.')->controller(BusinessRuleSettingsController::class)->group(function () {
         Route::get('/', 'index')->name('index');
@@ -412,6 +432,47 @@ Route::middleware(['auth:sanctum', 'active', 'role:admin|supervisor|staff', 'org
         Route::post('/{account}/sync', 'sync')->middleware('throttle:20,1')->name('sync');
         Route::patch('/{account}', 'update')->middleware('throttle:60,1')->name('update');
         Route::delete('/{account}', 'destroy')->name('destroy');
+    });
+
+    // Email Automation (/email-automation): sequences, enrolments and the suppression list; admins and supervisors.
+    Route::prefix('email-sequences')->name('email-sequences.')->middleware('role:admin|supervisor')->controller(EmailSequenceController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->middleware('throttle:api')->name('store');
+        Route::get('/suppressions', 'suppressions')->name('suppressions.index');
+        Route::post('/suppressions', 'suppress')->middleware('throttle:api')->name('suppressions.store');
+        Route::delete('/suppressions/{suppression}', 'unsuppress')->whereNumber('suppression')->middleware('throttle:api')->name('suppressions.destroy');
+        Route::get('/{sequence}', 'show')->whereNumber('sequence')->name('show');
+        Route::put('/{sequence}', 'update')->whereNumber('sequence')->middleware('throttle:api')->name('update');
+        Route::post('/{sequence}/status', 'status')->whereNumber('sequence')->middleware('throttle:api')->name('status');
+        Route::delete('/{sequence}', 'destroy')->whereNumber('sequence')->middleware('throttle:api')->name('destroy');
+        Route::post('/{sequence}/enroll', 'enroll')->whereNumber('sequence')->middleware('throttle:20,1')->name('enroll');
+        Route::delete('/{sequence}/enrollments/{enrollment}', 'removeEnrollment')->whereNumber(['sequence', 'enrollment'])->middleware('throttle:api')->name('enrollments.destroy');
+    });
+
+    // Reports (/reports): generate, save, schedule and download; admins and supervisors.
+    Route::prefix('reports')->name('reports.')->middleware('role:admin|supervisor')->controller(ReportController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/generate', 'generate')->middleware('throttle:20,1')->name('generate');
+        Route::post('/saved', 'store')->middleware('throttle:api')->name('saved.store');
+        Route::put('/saved/{report}', 'update')->whereNumber('report')->middleware('throttle:api')->name('saved.update');
+        Route::delete('/saved/{report}', 'destroy')->whereNumber('report')->middleware('throttle:api')->name('saved.destroy');
+        Route::post('/saved/{report}/run', 'runSaved')->whereNumber('report')->middleware('throttle:20,1')->name('saved.run');
+        Route::get('/runs/{run}/download', 'download')->whereNumber('run')->middleware('throttle:60,1')->name('runs.download');
+    });
+
+    // Campaigns (/campaigns): performance by utm_campaign, and the campaign list; admins and supervisors.
+    Route::prefix('campaigns')->name('campaigns.')->middleware('role:admin|supervisor')->controller(CampaignController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/export', 'export')->middleware('throttle:20,1')->name('export');
+        Route::post('/', 'store')->middleware('throttle:api')->name('store');
+        Route::patch('/{campaign}', 'update')->whereNumber('campaign')->middleware('throttle:api')->name('update');
+        Route::delete('/{campaign}', 'destroy')->whereNumber('campaign')->middleware('throttle:api')->name('destroy');
+    });
+
+    // Insights (/insights): what changed, speed to lead, pipeline velocity, source quality, demand, content; admins and supervisors.
+    Route::prefix('insights')->name('insights.')->middleware('role:admin|supervisor')->controller(InsightsController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/anomalies', 'anomalies')->name('anomalies');
     });
 
     // Analytics page (/analytics): website, social media and each platform; admins and supervisors.
@@ -467,6 +528,7 @@ Route::middleware(['auth:sanctum', 'active', 'role:admin|supervisor|staff', 'org
 
         // Lead email (Factory23): send, reply and sync through the user's connected mailbox.
         Route::get('/emails/activity', [CrmEmailController::class, 'activity'])->name('emails.activity');
+        Route::post('/emails/assist', EmailDraftAssistController::class)->middleware('throttle:20,1')->name('emails.assist');
         Route::get('/emails/attachments/{attachment}', [CrmEmailController::class, 'downloadAttachment'])->name('emails.attachments.download');
         Route::get('/emails/gmail/labels', [CrmEmailController::class, 'listLabels'])->name('emails.gmail.labels.index');
         Route::post('/emails/gmail/labels', [CrmEmailController::class, 'createLabel'])->middleware('throttle:api')->name('emails.gmail.labels.store');

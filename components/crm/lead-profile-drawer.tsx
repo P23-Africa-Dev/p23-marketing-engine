@@ -62,7 +62,7 @@ import type {
   LeadContact,
   LeadCustomFields,
 } from "@/lib/api/crm";
-import type { ApiRequestError } from "@/lib/api/onboarding";
+import type { ApiRequestError } from "@/lib/api/errors";
 import { useLeadTimeline } from "@/hooks/use-crm-timeline";
 import { useCrmUrlFilters } from "@/hooks/use-crm-url-filters";
 import { useCrmPermissions } from "@/hooks/use-crm-permissions";

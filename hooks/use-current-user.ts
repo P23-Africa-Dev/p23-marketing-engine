@@ -1,14 +1,11 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { SALES_ENGINE_API_BASE_URL } from "@/lib/api/sales-engine";
-import { getSalesEngineOrgId, getSalesEngineToken } from "@/lib/sales-engine/session";
+import { useEffect } from "react";
 import { getAuthTokenFromDocument } from "@/lib/auth/session";
 import { getMarketingToken, MARKETING_API_BASE_URL } from "@/lib/api/marketing-engine";
-import { isMarketingAuth } from "@/lib/config/auth-provider";
 import { useAuthStore } from "@/store/auth";
 import type { MemberRole } from "@/lib/api/contracts/member";
-import { useEffect } from "react";
 
 export type CurrentUser = {
   id: number;
@@ -22,36 +19,21 @@ export type CurrentUser = {
 
 export const CURRENT_USER_QUERY_KEY = ["auth", "me"] as const;
 
-function resolveRoleFromPayload(payload: Record<string, any> | null | undefined, orgId?: string | null): MemberRole {
-  if (!payload) return "owner";
-  const data = payload?.data || payload?.user || payload;
+/** The Marketing Engine's /auth/me user (AuthUserResource). */
+type MePayload = {
+  id?: number;
+  name?: string;
+  email?: string;
+  avatar_url?: string | null;
+  /** owner / admin / member: the mapping the UI uses. */
+  organization_role?: string;
+  can_manage_social?: boolean;
+};
 
-  const organizations = Array.isArray(payload?.organizations)
-    ? payload.organizations
-    : Array.isArray(payload?.data?.organizations)
-    ? payload.data.organizations
-    : [];
-
-  const currentOrg =
-    payload?.current_organization ||
-    payload?.data?.current_organization ||
-    organizations.find((o: any) => String(o?.id) === String(orgId)) ||
-    organizations[0];
-
-  // The Marketing Engine's `role` is its own role name (admin/supervisor/staff);
-  // `organization_role` is the owner/admin/member mapping the UI expects.
-  const rawRole =
-    (isMarketingAuth ? data?.organization_role : null) ||
-    data?.role ||
-    data?.organization_role ||
-    currentOrg?.role ||
-    payload?.role ||
-    "owner";
-
-  const normalized = String(rawRole).toLowerCase();
-  if (normalized === "member") return "member";
-  if (normalized === "admin") return "admin";
-  return "owner";
+function toMemberRole(value: unknown): MemberRole {
+  const role = String(value ?? "").toLowerCase();
+  if (role === "owner" || role === "admin") return role;
+  return "member";
 }
 
 export function useCurrentUser() {
@@ -61,61 +43,44 @@ export function useCurrentUser() {
   const query = useQuery({
     queryKey: CURRENT_USER_QUERY_KEY,
     queryFn: async (): Promise<CurrentUser> => {
-      const buildFallbackUser = (): CurrentUser => ({
-        id: storedUser?.id != null ? Number(storedUser.id) : 1,
-        name: storedUser?.name || "Amara Okafor",
-        email: storedUser?.email || "amara@p23africa.com",
-        role: (storedUser?.access_role as MemberRole) || "owner",
+      // Offline (installed app, no network): keep showing the signed-in user.
+      const storedFallback = (): CurrentUser => ({
+        id: storedUser?.id != null ? Number(storedUser.id) : 0,
+        name: storedUser?.name ?? "",
+        email: storedUser?.email ?? "",
+        role: toMemberRole(storedUser?.access_role),
         avatar_url: storedUser?.avatar ?? null,
       });
 
-      // With NEXT_PUBLIC_AUTH_PROVIDER=marketing the session belongs to the
-      // Marketing Engine API, whose /auth/me returns the same shape.
-      const baseUrl = isMarketingAuth ? MARKETING_API_BASE_URL : SALES_ENGINE_API_BASE_URL;
-
-      if (!baseUrl) {
-        return buildFallbackUser();
-      }
-
-      const token = isMarketingAuth
-        ? getMarketingToken() || getAuthTokenFromDocument()
-        : getSalesEngineToken() || getAuthTokenFromDocument();
-      const orgId = isMarketingAuth ? null : getSalesEngineOrgId();
+      const token = getMarketingToken() || getAuthTokenFromDocument();
+      let res: Response;
       try {
-        const res = await fetch(`${baseUrl}/auth/me`, {
+        res = await fetch(`${MARKETING_API_BASE_URL}/auth/me`, {
           headers: {
             Accept: "application/json",
             ...(token ? { Authorization: `Bearer ${token}` } : {}),
-            ...(orgId ? { "X-Organization-Id": orgId } : {}),
           },
         });
-
-        if (res.status === 404 || res.status === 405 || res.status === 501) {
-          return buildFallbackUser();
-        }
-
-        if (!res.ok) {
-          throw new Error("Failed to fetch user session");
-        }
-
-        const payload = await res.json();
-        const data = payload?.data || payload?.user || payload;
-        const role = resolveRoleFromPayload(payload, orgId);
-
-        return {
-          id: data?.id ?? 1,
-          name: data?.name || "User",
-          email: data?.email || "",
-          role,
-          avatar_url: data?.avatar_url || data?.avatar,
-          can_manage_social: data?.can_manage_social === true,
-        };
       } catch (err) {
-        if (err instanceof TypeError) {
-          return buildFallbackUser();
-        }
+        if (err instanceof TypeError) return storedFallback();
         throw err;
       }
+
+      if (!res.ok) {
+        throw new Error("Failed to fetch user session");
+      }
+
+      const payload = (await res.json()) as { data?: MePayload; user?: MePayload } & MePayload;
+      const data: MePayload = payload.data ?? payload.user ?? payload;
+
+      return {
+        id: data.id ?? 0,
+        name: data.name || "User",
+        email: data.email || "",
+        role: toMemberRole(data.organization_role),
+        avatar_url: data.avatar_url ?? null,
+        can_manage_social: data.can_manage_social === true,
+      };
     },
     staleTime: 1000 * 60 * 5, // 5 minutes
     retry: 1,
@@ -135,8 +100,8 @@ export function useCurrentUser() {
     }
   }, [query.data, setUser]);
 
-  const storedRole = storedUser?.access_role as MemberRole | undefined;
-  const role: MemberRole = query.data?.role ?? storedRole ?? "owner";
+  // Until /auth/me answers, trust the stored role; unknown means least privilege.
+  const role: MemberRole = query.data?.role ?? toMemberRole(storedUser?.access_role);
   const isOwner = role === "owner";
   const isAdmin = role === "admin";
   const isMember = role === "member";

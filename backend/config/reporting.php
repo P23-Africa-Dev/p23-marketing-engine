@@ -16,6 +16,11 @@ return [
     // Seconds a computed dashboard is reused for the same user and period.
     'cache_seconds' => (int) env('REPORTING_CACHE_SECONDS', 60),
 
+    // Reports page: scheduled reports go out at their hour in this time zone,
+    // and generated files are kept this many days (Settings → Reports).
+    'schedule_timezone' => env('REPORTS_TIMEZONE', 'Africa/Lagos'),
+    'report_history_days' => 90,
+
     /*
     | Lead Source Split: the five slices, in display order, and how a lead is
     | placed in one. The first matching rule wins; anything else is "others".
@@ -72,7 +77,7 @@ return [
     | Revenue forecast (transparent formula, see ExecutiveDashboardService::forecast).
     */
     'forecast' => [
-        'version' => '2026-12-16.1',
+        'version' => '2026-12-20.1',
         'history_months' => 12,
         // Paid transactions in the history window needed for full confidence.
         'full_confidence_transactions' => 60,

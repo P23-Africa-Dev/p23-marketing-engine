@@ -3,13 +3,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { fetchOutreachActivity, seRequest, type OutreachActivity } from "@/lib/api/sales-engine";
-import { getSalesEngineOrgId } from "@/lib/sales-engine/session";
 import type { DashboardOutreach } from "@/lib/outreach-dashboard";
 
 export function OutreachActivityHistory({ businessId, activity }: { businessId?: string | null; activity?: DashboardOutreach }) {
   const [page, setPage] = useState(1);
   const history = useQuery({
-    queryKey: ["sales-engine", "outreach", "history", getSalesEngineOrgId(), businessId, activity?.id, page],
+    queryKey: ["sales-engine", "outreach", "history", businessId, activity?.id, page],
     queryFn: async () => {
       if (businessId) return seRequest<{ items: OutreachActivity[]; last_page: number }>({ method: "GET", path: `/outreach/activities?${businessId.startsWith("lead:") ? "lead_id=" + encodeURIComponent(businessId.slice(5)) : "business_id=" + encodeURIComponent(businessId)}&page=${page}&per_page=10&sort=newest` });
       if (!activity) return { items: [], last_page: 1 };

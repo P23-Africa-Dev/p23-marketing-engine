@@ -24,13 +24,6 @@ export function PwaRuntime() {
       });
     };
 
-    const onMessage = (event: MessageEvent) => {
-      if (event?.data?.type === "SYNC_REQUESTED") {
-        void import("@/lib/offline/sync-engine").then((m) => m.syncAllOfflineMutations());
-      }
-    };
-    navigator.serviceWorker.addEventListener("message", onMessage);
-
     if (document.readyState === "complete") {
       register();
     } else {
@@ -38,7 +31,6 @@ export function PwaRuntime() {
     }
 
     return () => {
-      navigator.serviceWorker.removeEventListener("message", onMessage);
       window.removeEventListener("load", register);
     };
   }, []);

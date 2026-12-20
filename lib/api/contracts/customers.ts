@@ -6,6 +6,10 @@
  * display-only (labels, colours, initials, relative times) is derived here.
  */
 
+import { formatGbp } from "@/lib/format";
+
+export { formatGbp, formatCompactNumber } from "@/lib/format";
+
 export type CustomerEngineSlug = "b2b_market_entry" | "membership" | "paid_programmes";
 
 export type CustomerEngine = "B2B Market Entry" | "Membership" | "Paid Programmes";
@@ -329,14 +333,6 @@ export function initialsOf(name: string): string {
   if (words.length === 0) return "?";
   if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
   return `${words[0][0]}${words[1][0]}`.toUpperCase();
-}
-
-export function formatGbp(value: number): string {
-  return `£${Math.round(value).toLocaleString("en-GB")}`;
-}
-
-export function formatCompactNumber(value: number): string {
-  return value.toLocaleString("en-US");
 }
 
 /** "2h ago", "3d ago", "Just now" (long) or "2h", "3d" (short). */

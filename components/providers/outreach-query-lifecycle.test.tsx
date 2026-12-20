@@ -6,8 +6,7 @@ import { LiveOutreachDashboard } from "@/components/dashboard/live-outreach-dash
 import { useOutreachActivities } from "@/hooks/use-sales-engine-outreach";
 
 const { request } = vi.hoisted(() => ({ request: vi.fn() }));
-vi.mock("@/lib/api/sales-engine", () => ({ seRequest: request, ensureSalesEngineSession: vi.fn(), SalesEngineApiError: class extends Error {} }));
-vi.mock("@/lib/sales-engine/session", () => ({ getSalesEngineToken: () => "native-token", getSalesEngineOrgId: () => "7", clearSalesEngineSession: vi.fn() }));
+vi.mock("@/lib/api/sales-engine", () => ({ seRequest: request, SalesEngineApiError: class extends Error {} }));
 vi.mock("@/components/dashboard/outreach-dashboard-view", () => ({ OutreachDashboardView: ({ data, loading }: { data: { counts: { outreach: number } }; loading: boolean }) => <div>{loading ? "Loading dashboard" : `Dashboard records: ${data.counts.outreach}`}</div> }));
 
 function Activities() {
@@ -16,6 +15,7 @@ function Activities() {
 }
 
 beforeEach(() => {
+  localStorage.setItem("marketing_engine_token", "native-token");
   request.mockReset();
   request.mockImplementation(async ({ path }: { path: string }) => path === "/outreach/dashboard"
     ? { source: "live", counts: { outreach: 3, businesses: 0 }, businesses: [], outreach: [], metrics: [], defaultBusinessId: null }

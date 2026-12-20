@@ -1,12 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { Bell, ChevronLeft } from "lucide-react";
-import { NotificationPanel } from "@/components/notifications/notification-panel";
-import { useUnreadCount } from "@/hooks/use-notifications";
-import { useAuthStore } from "@/store/auth";
-import { getActiveCompanyContext } from "@/lib/company-context";
+import { ChevronLeft } from "lucide-react";
+import { NotificationBell } from "@/components/notifications/notification-bell";
 
 const NAV_STACK_KEY = "p23:mobile:nav-stack";
 const MAX_STACK_LENGTH = 30;
@@ -40,32 +37,9 @@ function writeNavStack(stack: string[]) {
   }
 }
 
-/** Reusable notification bell trigger + slide-over panel for the mobile PWA. */
+/** Notification bell for the mobile PWA top bar. */
 export function MobileNotificationButton({ className = "" }: { className?: string }) {
-  const user = useAuthStore((s) => s.user);
-  const { apiCompanyId } = getActiveCompanyContext(user);
-  const { data: unread } = useUnreadCount(apiCompanyId ?? undefined);
-  const unreadCount = unread?.unread_count ?? 0;
-  const [notifOpen, setNotifOpen] = useState(false);
-
-  return (
-    <>
-      <button
-        type="button"
-        onClick={() => setNotifOpen(true)}
-        aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications"}
-        className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#294f5d]/80 bg-[#0c2a32]/90 text-white transition-colors hover:border-[#2ae9c9]/60 active:scale-95 ${className}`}
-      >
-        <Bell size={18} />
-        {unreadCount > 0 ? (
-          <span className="absolute -right-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white ring-2 ring-[#061a20]">
-            {unreadCount > 99 ? "99+" : unreadCount}
-          </span>
-        ) : null}
-      </button>
-      <NotificationPanel open={notifOpen} onClose={() => setNotifOpen(false)} />
-    </>
-  );
+  return <NotificationBell className={`h-10 w-10 ${className}`} />;
 }
 
 /**

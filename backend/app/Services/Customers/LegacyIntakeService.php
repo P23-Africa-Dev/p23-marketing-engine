@@ -29,6 +29,7 @@ use App\Models\Organization;
 use App\Models\User;
 use App\Notifications\NewWebsiteLeadNotification;
 use App\Services\Crm\CrmLeadService;
+use App\Services\Notification\OperationalAlerts;
 use App\Services\WhatsApp\WhatsAppLeadGreeter;
 use App\Support\Crm\LeadOrigin;
 use App\Support\OrgContext;
@@ -108,6 +109,10 @@ class LegacyIntakeService
      */
     public function process(string $resource, ?array $legacyIds = null, ?Carbon $since = null, bool $dryRun = false, bool $notify = true): array
     {
+        if (! $notify && ! OperationalAlerts::isMuted()) {
+            // Backfills bring in history: no "turned hot" alerts for it.
+            return OperationalAlerts::muted(fn () => $this->process($resource, $legacyIds, $since, $dryRun, false));
+        }
         $this->notify = $notify;
         if (! in_array($resource, $this->enabledResources(), true)) {
             return [];

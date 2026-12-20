@@ -185,7 +185,7 @@ class ProcessInboundReplyJob implements ShouldQueue
         $subject = (string) ($email['subject'] ?? $original->subject ?? '');
         $html = (string) ($email['html'] ?? '');
         $text = (string) ($email['text'] ?? '');
-        $note = 'Reply from '.($senderName ?: $senderEmail).' to your CRM email, delivered via Factory23. '
+        $note = 'Reply from '.($senderName ?: $senderEmail).' to your CRM email, delivered via '.$settings['brand'].'. '
             .'Replying to this message goes straight to '.$senderEmail.'.';
 
         try {

@@ -1,12 +1,8 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildChatMessageRequestBody, sendChatMessage } from "./sales-engine";
 
-vi.mock("@/lib/sales-engine/session", () => ({
-  getSalesEngineOrgId: () => "7",
-  getSalesEngineToken: () => "native-token",
-  clearSalesEngineSession: vi.fn(),
-  setSalesEngineSession: vi.fn(),
-}));
+// The Marketing Engine session token every module request sends.
+beforeEach(() => localStorage.setItem("marketing_engine_token", "native-token"));
 
 afterEach(() => vi.unstubAllGlobals());
 

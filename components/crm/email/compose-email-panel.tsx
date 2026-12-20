@@ -7,11 +7,7 @@ import type { EmailRecipient } from "@/lib/api/crm-emails";
 import type { EmailAccountItem } from "@/lib/api/email-accounts";
 import type { EmailMessageView } from "./email-types";
 import { EmailRecipientField } from "./email-recipient-field";
-import { getAuthTokenFromDocument } from "@/lib/auth/session";
-import {
-    enhanceCopilotEmailDraft,
-    regenerateCopilotEmailDraft,
-} from "@/lib/api/copilot";
+import { assistEmailDraft } from "@/lib/api/email-assist";
 
 type ElyTone = "professional" | "friendly" | "concise" | "persuasive";
 
@@ -148,12 +144,6 @@ export function ComposeEmailPanel({
     };
 
     const handleElyAction = async (mode: "enhance" | "regenerate") => {
-        const token = getAuthTokenFromDocument();
-        if (!token) {
-            toast.error("You must be signed in to use ELY AI.");
-            return;
-        }
-
         if (!body.trim() && mode === "enhance") {
             toast.error("Type a draft first, then enhance it with ELY.");
             return;
@@ -170,21 +160,16 @@ export function ComposeEmailPanel({
         const numericLeadId = leadId ? Number(leadId) : null;
 
         try {
-            const payload = {
-                company_id: companyId ?? undefined,
+            const draft = await assistEmailDraft({
+                mode,
                 lead_id: Number.isFinite(numericLeadId) && (numericLeadId ?? 0) > 0 ? numericLeadId : null,
-                to_email: leadEmail || undefined,
                 subject: subject.trim() || undefined,
                 body_text: body.trim() || undefined,
                 user_note: userNote,
-            };
+            });
 
-            const response = mode === "enhance"
-                ? await enhanceCopilotEmailDraft(payload, token)
-                : await regenerateCopilotEmailDraft(payload, token);
-
-            const nextSubject = String(response.data?.subject ?? subject);
-            const nextBody = String(response.data?.body_text ?? body);
+            const nextSubject = String(draft.subject || subject);
+            const nextBody = String(draft.body_text || body);
 
             if (nextSubject && nextSubject !== subject) {
                 setSubject(nextSubject);
@@ -273,15 +258,15 @@ export function ComposeEmailPanel({
                         )}
                         {selectedAccount?.provider === "imap_smtp" && selectedAccount.send_via_platform && (
                             <p className="text-[10px] text-gray-500 mt-0.5">
-                                Sending via Factory23 on behalf of {selectedAccount.email}. Replies come to your inbox.
+                                Sending via P23 Africa on behalf of {selectedAccount.email}. Replies come to your inbox.
                             </p>
                         )}
                         {selectedAccount?.provider === "imap_smtp" &&
                             !selectedAccount.send_via_platform &&
                             selectedAccount.smtp_port_blocked && (
                                 <p className="text-[10px] text-amber-700 mt-0.5">
-                                    This account&apos;s mail server can&apos;t be reached from Factory23. Turn on
-                                    &quot;Send through Factory23&quot; in Settings → Email accounts to send from it.
+                                    This account&apos;s mail server can&apos;t be reached from P23 Africa. Turn on
+                                    &quot;Send through P23 Africa&quot; in Settings → Email accounts to send from it.
                                 </p>
                             )}
                     </div>

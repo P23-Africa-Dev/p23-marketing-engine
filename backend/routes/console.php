@@ -80,3 +80,48 @@ Schedule::command('analytics:build-sessions --since='.now()->subDays(2)->toDateS
 Schedule::command('social-accounts:sync --due')
     ->hourlyAt(20)
     ->withoutOverlapping(60);
+
+/*
+| Email Automation — enrol leads that match a trigger sequence and send the
+| sequence emails that are due (send window and frequency cap in Settings →
+| Email automation). Replies, unsubscribes and lost leads stop a sequence.
+*/
+Schedule::command('email-sequences:run')
+    ->everyFiveMinutes()
+    ->withoutOverlapping(15);
+
+/*
+| Reports — email each scheduled report when it is due (weekly or monthly,
+| at the hour set on the report); once a day also drop files older than the
+| history period (Settings → Reports).
+*/
+Schedule::command('reports:send-scheduled')
+    ->hourlyAt(5)
+    ->withoutOverlapping(30);
+Schedule::command('reports:send-scheduled --prune')
+    ->dailyAt('02:40')
+    ->withoutOverlapping(30);
+
+/*
+| Insights — each morning, find the metrics that moved outside their normal
+| range the day before and alert admins and supervisors; every 15 minutes,
+| alert the owner of a lead still waiting past the response-time target;
+| hourly, send the weekly digest when it is the day and hour set in
+| Settings → Insights.
+*/
+Schedule::command('insights:detect-anomalies')
+    ->dailyAt('05:30')
+    ->withoutOverlapping(30);
+Schedule::command('insights:speed-to-lead-alerts')
+    ->everyFifteenMinutes()
+    ->withoutOverlapping(10);
+Schedule::command('insights:weekly-digest')
+    ->hourlyAt(0)
+    ->withoutOverlapping(30);
+
+// Possible duplicate leads (same email or phone): record new pairs for review
+// and tell admins and supervisors, instead of waiting for someone to open
+// the Duplicates page.
+Schedule::command('crm:detect-duplicates')
+    ->hourlyAt(20)
+    ->withoutOverlapping(30);

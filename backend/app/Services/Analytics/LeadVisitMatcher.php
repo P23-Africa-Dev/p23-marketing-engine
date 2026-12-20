@@ -18,6 +18,10 @@ use Illuminate\Support\Facades\DB;
  *    the 24 hours before the form was sent (only contact and consultation
  *    forms and readiness assessments record the IP).
  *
+ * The same visitor's earliest session in the look-back window before that one
+ * is stored too, as first_touch, so campaigns can be credited by first or last
+ * touch. Without a visitor id the matched session is the first touch as well.
+ *
  * A lead that matches nothing is stored as unmatched (source "unknown") and
  * reported as such — never guessed. Matching is re-tried for recent leads
  * because page visits are pulled a few minutes after forms are pushed.
@@ -70,7 +74,7 @@ class LeadVisitMatcher
     }
 
     /**
-     * @return array{source: string, platform: ?string, landing_route: ?string, referrer_host: ?string, utm_source: ?string, utm_medium: ?string, utm_campaign: ?string, utm_content: ?string, session_key: ?string, matched_by: string}
+     * @return array{source: string, platform: ?string, landing_route: ?string, referrer_host: ?string, utm_source: ?string, utm_medium: ?string, utm_campaign: ?string, utm_content: ?string, session_key: ?string, matched_by: string, first_touch: ?array<string, ?string>}
      */
     public function match(CrmLead $lead): array
     {
@@ -116,6 +120,38 @@ class LeadVisitMatcher
             'utm_content' => $session->utm_content ?? null,
             'session_key' => $session->session_key ?? null,
             'matched_by' => $by ?? 'none',
+            'first_touch' => $session ? $this->firstTouch($session) : null,
+        ];
+    }
+
+    /**
+     * The visitor's earliest session within analytics.first_touch_days before
+     * the matched one (the matched session itself when there is none earlier).
+     *
+     * @return array<string, ?string>
+     */
+    private function firstTouch(object $session): array
+    {
+        $first = $session;
+        if (! empty($session->visitor_key) && ! empty($session->started_at)) {
+            $at = CarbonImmutable::parse($session->started_at, 'UTC');
+            $first = DB::table('web_sessions')->where('visitor_key', $session->visitor_key)
+                ->whereBetween('started_at', [
+                    $at->subDays(max(1, (int) config('analytics.first_touch_days', 90)))->format('Y-m-d H:i:s'),
+                    $at->format('Y-m-d H:i:s'),
+                ])
+                ->orderBy('started_at')->orderBy('id')->first() ?? $session;
+        }
+
+        return [
+            'source' => $first->source ?? 'unknown',
+            'platform' => $first->platform ?? null,
+            'landing_route' => $first->entry_route ?? null,
+            'utm_source' => $first->utm_source ?? null,
+            'utm_medium' => $first->utm_medium ?? null,
+            'utm_campaign' => $first->utm_campaign ?? null,
+            'session_key' => $first->session_key ?? null,
+            'started_at' => $first->started_at ?? null,
         ];
     }
 }

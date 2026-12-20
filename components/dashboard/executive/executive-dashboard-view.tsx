@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { isPathDisabled } from "@/lib/config/feature-flags";
 import { AlertCircle, Calendar, CheckCircle2, Download, Mail } from "lucide-react";
 import { downloadExecutiveReport, useExecutiveDashboard } from "@/hooks/use-executive-dashboard";
 import { MetricDefinitionsContext } from "@/lib/dashboard/metric-definitions";
@@ -20,6 +21,7 @@ import { RevenueFlowCard } from "@/components/dashboard/executive/widgets/revenu
 import { SourceSplitDonutCard } from "@/components/dashboard/executive/widgets/source-split-donut-card";
 import { RecentActivityStrip } from "@/components/dashboard/executive/widgets/recent-activity-strip";
 import { SocialSummaryCard } from "@/components/dashboard/executive/widgets/social-summary-card";
+import { WhatChangedCard } from "@/components/dashboard/executive/widgets/what-changed-card";
 import { ExecutiveRightRail } from "@/components/dashboard/executive/widgets/executive-right-rail";
 import { ExecutiveDashboardSkeleton } from "@/components/dashboard/executive/executive-dashboard-skeleton";
 import { SearchableSelect } from "@/components/ui/searchable-select";
@@ -93,15 +95,17 @@ export function ExecutiveDashboardView() {
               </div>
             </div>
 
-            {/* Pill 2: View Email Automation */}
-            <Link
-              href="/email-automation?source=dashboard"
-              data-testid="dashboard-view-email-automation-btn"
-              className="inline-flex items-center justify-center gap-2 rounded-full border border-white/15 bg-white/[0.1] backdrop-blur-sm px-3.5 py-1.5 text-[12px] font-semibold text-white hover:bg-white/[0.16] hover:border-[#2ae9c9]/50 transition-colors whitespace-nowrap"
-            >
-              <Mail size={13.5} className="text-[#2ae9c9] shrink-0" />
-              <span className="truncate">View Email Automation</span>
-            </Link>
+            {/* Pill 2: View Email Automation (hidden while the module is switched off) */}
+            {!isPathDisabled("/email-automation") && (
+              <Link
+                href="/email-automation"
+                data-testid="dashboard-view-email-automation-btn"
+                className="inline-flex items-center justify-center gap-2 rounded-full border border-white/15 bg-white/[0.1] backdrop-blur-sm px-3.5 py-1.5 text-[12px] font-semibold text-white hover:bg-white/[0.16] hover:border-[#2ae9c9]/50 transition-colors whitespace-nowrap"
+              >
+                <Mail size={13.5} className="text-[#2ae9c9] shrink-0" />
+                <span className="truncate">View Email Automation</span>
+              </Link>
+            )}
 
             {/* Pill 3: Export Report */}
             <button
@@ -207,6 +211,9 @@ export function ExecutiveDashboardView() {
                 />
               </div>
             </div>
+
+            {/* Unusual days in the last week (admins and supervisors; hidden when nothing changed) */}
+            <WhatChangedCard />
 
             {/* Social media at a glance (the parent flex column spaces it) */}
             {data.social && <SocialSummaryCard social={data.social} />}

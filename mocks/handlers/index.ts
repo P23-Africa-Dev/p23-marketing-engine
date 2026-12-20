@@ -8,7 +8,6 @@ import { smartLeadsHandlers } from "./smart-leads";
 import { socialListeningHandlers } from "./social-listening";
 import { dashboardHandlers } from "./dashboard";
 import { outreachHandlers } from "./outreach";
-import { emailAutomationHandlers } from "./email-automation";
 import { whatsappHandlers } from "./whatsapp";
 
 export const handlers = [
@@ -22,7 +21,6 @@ export const handlers = [
   ...socialListeningHandlers,
   ...dashboardHandlers,
   ...outreachHandlers,
-  ...emailAutomationHandlers,
   ...whatsappHandlers,
 ];
 

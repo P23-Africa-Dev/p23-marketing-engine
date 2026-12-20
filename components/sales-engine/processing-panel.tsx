@@ -9,16 +9,9 @@ import {
   PROCESSING_TIPS,
 } from "@/lib/sales-engine-processing-labels";
 import type { ProcessingState } from "@/hooks/use-sales-engine-chat";
+import { formatElapsed } from "@/lib/format";
 
 const ASYNC_INTENTS: ChatIntent[] = ["generate_leads", "generate_more_leads"];
-
-function formatElapsed(ms: number): string {
-  const seconds = Math.floor(ms / 1000);
-  if (seconds < 60) return `${seconds}s`;
-  const minutes = Math.floor(seconds / 60);
-  const rem = seconds % 60;
-  return `${minutes}m ${rem}s`;
-}
 
 export function ProcessingPanel({
   state,

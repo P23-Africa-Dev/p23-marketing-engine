@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
+import { isPathDisabled } from "@/lib/config/feature-flags";
 import { InfoHint } from "@/components/dashboard/executive/widgets/info-hint";
 import {
   AlertTriangle,
@@ -369,19 +370,6 @@ export function CustomersView() {
       return next;
     });
   }
-
-  // Email Automation deep links carry the current audience (filters or the selected rows).
-  const emailAutomationHref = useMemo(() => {
-    const params = new URLSearchParams({ source: "customers" });
-    if (checkedIds.size > 0) {
-      params.set("customer_ids", Array.from(checkedIds).join(","));
-    } else {
-      if (listFilters.engine) params.set("engine", listFilters.engine);
-      if (listFilters.status) params.set("segment", listFilters.status);
-      if (listFilters.country) params.set("country", listFilters.country);
-    }
-    return `/email-automation?${params.toString()}`;
-  }, [checkedIds, listFilters]);
 
   async function handleExportCsv() {
     try {
@@ -895,14 +883,16 @@ export function CustomersView() {
         {/* Top-Right Action Strip (in dark hero band, matching Dashboard & Analytics) */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-end gap-2.5">
           <div className="flex flex-wrap items-center justify-end gap-2.5 w-full sm:w-auto">
-            <Link
-              href={emailAutomationHref}
-              data-testid="customers-view-email-automation-btn"
-              className="inline-flex items-center justify-center gap-2 rounded-full border border-white/15 bg-white/[0.1] backdrop-blur-sm px-3.5 py-1.5 text-[12px] font-semibold text-white hover:bg-white/[0.16] hover:border-[#2ae9c9]/50 transition-colors whitespace-nowrap"
-            >
-              <Mail className="w-3.5 h-3.5 text-[#2ae9c9] shrink-0" />
-              <span>Email Automation</span>
-            </Link>
+            {!isPathDisabled("/email-automation") && (
+              <Link
+                href="/email-automation"
+                data-testid="customers-view-email-automation-btn"
+                className="inline-flex items-center justify-center gap-2 rounded-full border border-white/15 bg-white/[0.1] backdrop-blur-sm px-3.5 py-1.5 text-[12px] font-semibold text-white hover:bg-white/[0.16] hover:border-[#2ae9c9]/50 transition-colors whitespace-nowrap"
+              >
+                <Mail className="w-3.5 h-3.5 text-[#2ae9c9] shrink-0" />
+                <span>Email Automation</span>
+              </Link>
+            )}
 
             <button
               type="button"
@@ -1141,9 +1131,9 @@ export function CustomersView() {
 
               {/* Search + Bulk Enroll + Filters Popover */}
               <div className="flex flex-wrap items-center gap-2">
-                {checkedIds.size > 0 && (
+                {checkedIds.size > 0 && !isPathDisabled("/email-automation") && (
                   <Link
-                    href={emailAutomationHref}
+                    href="/email-automation"
                     data-testid="customers-enroll-automation-btn"
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#09232d] text-white text-xs font-semibold whitespace-nowrap hover:bg-[#133b49] transition-colors"
                   >

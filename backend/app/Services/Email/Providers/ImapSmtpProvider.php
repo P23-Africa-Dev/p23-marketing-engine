@@ -161,7 +161,7 @@ class ImapSmtpProvider implements EmailProviderInterface
             'enabled' => (bool) ($config['enabled'] ?? false),
             'mailer' => (string) ($config['mailer'] ?? 'resend'),
             'from_address' => strtolower(trim((string) ($config['from_address'] ?? ''))),
-            'brand' => trim((string) ($config['brand'] ?? 'Factory23')) ?: 'Factory23',
+            'brand' => trim((string) ($config['brand'] ?? 'P23 Africa')) ?: 'P23 Africa',
             'reply_domain' => strtolower(trim((string) ($config['reply_domain'] ?? ''))),
         ];
     }

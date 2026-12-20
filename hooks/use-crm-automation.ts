@@ -1,8 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { getAuthTokenFromDocument } from "@/lib/auth/session";
-import { hasActiveApiSession } from "@/lib/auth/support-session";
+import { getAuthTokenFromDocument, hasActiveApiSession } from "@/lib/auth/session";
 import { invalidateCrmAfterMutation, queryKeys } from "@/lib/query-keys";
 import {
   claimHotLead,

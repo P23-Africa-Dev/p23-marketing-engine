@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { isFeatureEnabled } from "@/lib/config/feature-flags";
 import { ArrowUpRight } from "lucide-react";
 import { InfoHint } from "@/components/dashboard/executive/widgets/info-hint";
 import { SettingsSectionCard } from "@/components/settings/settings-section-card";
@@ -37,6 +38,7 @@ const MODULES = [
     summary: "Workflows triggered by lead and customer events (new lead, health drop, renewal due, inactivity).",
     hint: { what: "The emails and reminders sent automatically when something happens to a lead or customer.", how: "Their triggers use the rules in Customer health & renewals above." },
     href: "/email-automation",
+    featureFlag: "campaigns" as const,
   },
 ];
 
@@ -44,7 +46,7 @@ export function ModuleLinksPanel() {
   return (
     <SettingsSectionCard title="Module setup" description="Settings kept inside their own pages, where they are used." scope="organization">
       <ul className="grid gap-3 sm:grid-cols-2">
-        {MODULES.map((m) => (
+        {MODULES.filter((m) => !("featureFlag" in m && m.featureFlag) || isFeatureEnabled(m.featureFlag)).map((m) => (
           <li key={m.id} className="flex flex-col gap-2 rounded-xl border border-gray-100 bg-gray-50/50 p-4" data-testid={`module-link-${m.id}`}>
             <div className="flex items-center gap-1.5">
               <h3 className="text-[13px] font-semibold text-gray-800">{m.title}</h3>

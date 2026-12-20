@@ -18,6 +18,10 @@ enum NotificationCategory: string
     case PROFILE = 'profile';
     case DRIVE = 'drive';
     case SYSTEM = 'system';
+    case LEAD = 'lead';
+    case CUSTOMER = 'customer';
+    case SOCIAL = 'social';
+    case WHATSAPP = 'whatsapp';
 
     public static function values(): array
     {

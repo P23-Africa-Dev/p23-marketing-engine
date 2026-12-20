@@ -370,7 +370,7 @@ function AccountCard({
 
 /**
  * Temporary option while our servers cannot reach outgoing SMTP ports: send
- * CRM email through Factory23 as "Name via Factory23", replies to the user.
+ * CRM email through P23 Africa as "Name via P23 Africa", replies to the user.
  */
 function PlatformSendToggle({
   account,
@@ -393,22 +393,22 @@ function PlatformSendToggle({
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[12px] font-bold text-dash-dark">Send through Factory23 (temporary)</p>
+          <p className="text-[12px] font-bold text-dash-dark">Send through P23 Africa (temporary)</p>
           <p className="text-[11px] text-gray-500 mt-0.5 leading-relaxed">
             {enabled
-              ? `CRM emails go out as "${senderName} via Factory23"${
+              ? `CRM emails go out as "${senderName} via P23 Africa"${
                   account.platform_sender ? ` from ${account.platform_sender}` : ""
                 }. Replies come to ${account.email}, and a copy is saved in your Sent folder.`
               : portBlocked
-                ? `Our servers can't reach outgoing mail port ${account.smtp_port}, so sending from this account will fail. Turn this on to send through Factory23 instead, or use port 2525 if your email provider offers it.`
-                : "Send CRM emails through Factory23 instead of your mail server. Replies still come to your inbox."}
+                ? `Our servers can't reach outgoing mail port ${account.smtp_port}, so sending from this account will fail. Turn this on to send through P23 Africa instead, or use port 2525 if your email provider offers it.`
+                : "Send CRM emails through P23 Africa instead of your mail server. Replies still come to your inbox."}
           </p>
         </div>
         <button
           type="button"
           role="switch"
           aria-checked={enabled}
-          aria-label="Send through Factory23"
+          aria-label="Send through P23 Africa"
           disabled={isSaving}
           onClick={() => onToggle(!enabled)}
           className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors disabled:opacity-50 ${
@@ -940,9 +940,9 @@ export function EmailAccountsPanel() {
     if (
       enabled &&
       !window.confirm(
-        `Send CRM emails from ${account.email} through Factory23?\n\nRecipients will see "${
+        `Send CRM emails from ${account.email} through P23 Africa?\n\nRecipients will see "${
           account.display_name || account.email.split("@")[0]
-        } via Factory23" as the sender. Replies still come to ${account.email}.`,
+        } via P23 Africa" as the sender. Replies still come to ${account.email}.`,
       )
     ) {
       return;
@@ -957,7 +957,7 @@ export function EmailAccountsPanel() {
         onSuccess: () =>
           toast.success(
             enabled
-              ? "Emails from this account will be sent through Factory23."
+              ? "Emails from this account will be sent through P23 Africa."
               : "Emails from this account will be sent from your mail server.",
           ),
         onError: (err: Error) => toast.error(err.message || "Failed to update sending option."),

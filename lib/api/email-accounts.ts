@@ -18,7 +18,7 @@ export type EmailAccountItem = {
   smtp_port: number | null;
   smtp_encryption: string | null;
   smtp_username: string | null;
-  /** IMAP/SMTP only: send CRM email through Factory23 ("Name via Factory23"). */
+  /** IMAP/SMTP only: send CRM email through the P23 Africa relay ("Name via P23 Africa"). */
   send_via_platform?: boolean;
   /** Address platform sends go out from when send_via_platform is on. */
   platform_sender?: string | null;

@@ -13,16 +13,9 @@ import {
   SOCIAL_SCAN_LABEL_INTERVAL_MS,
   SOCIAL_SCAN_PIPELINE_STEPS,
 } from "@/lib/social-listening-processing-labels";
+import { formatElapsed } from "@/lib/format";
 
 const LATE_LABEL_AFTER_MS = 6_000;
-
-function formatElapsed(ms: number): string {
-  const seconds = Math.floor(ms / 1000);
-  if (seconds < 60) return `${seconds}s`;
-  const minutes = Math.floor(seconds / 60);
-  const rem = seconds % 60;
-  return `${minutes}m ${rem}s`;
-}
 
 export type SocialScanPanelProps = {
   stages?: string[] | null;
