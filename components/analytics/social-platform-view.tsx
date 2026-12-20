@@ -17,7 +17,6 @@ import {
   Link2,
   MousePointerClick,
   Share2,
-  ShieldCheck,
   TrendingUp,
   Zap,
 } from "lucide-react";
@@ -139,15 +138,6 @@ export function SocialPlatformView({
       data-testid={`platform-analytics-${platform}`}
     >
       {/* Top-Right Controls Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-        <span
-          data-testid="platform-api-source"
-          className="inline-flex w-fit items-center gap-1.5 rounded-full border border-[#2ae9c9]/25 bg-white/[0.06] px-3 py-1 text-[11px] font-semibold text-[#2ae9c9]"
-        >
-          <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-          {snapshot ? <span>{snapshot.apiSource}</span> : <span className="h-3 w-32 rounded bg-white/15 motion-safe:animate-pulse" />}
-        </span>
-
         <div className="flex flex-wrap items-center justify-end gap-2.5">
           {/* Keep Website | Social media toggle accessible from individual platform views */}
           <div
@@ -209,7 +199,6 @@ export function SocialPlatformView({
             <span>{exporting ? "Exporting…" : `Export ${snapshot?.platformName ?? ""} CSV`}</span>
           </button>
         </div>
-      </div>
 
       {!snapshot ? (
         <AnalyticsStatus platform
@@ -219,11 +208,15 @@ export function SocialPlatformView({
       ) : (
         <>
 
+      {split && snapshot.account?.state === "not_connected" && (
+        <PlatformAccountCard key={platform} section={snapshot.account} />
+      )}
+
       {/* Primary 3-Column Bento Grid */}
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(300px,0.84fr)_minmax(0,1.22fr)_minmax(345px,0.98fr)] gap-5 items-start">
         {/* Column 1: Heading + Format Performance Bar Chart */}
         <div className="flex flex-col gap-5 min-w-0">
-          <div className="flex flex-col justify-center px-1 pt-1 pb-3 xl:min-h-[178px] xl:pt-2 xl:pb-6">
+          <div className="flex flex-col justify-center rounded-[22px] bg-[#09232d] p-4 sm:p-5 xl:min-h-[178px] [overflow-wrap:anywhere]">
             <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#2ae9c9] mb-1.5">
               {snapshot.eyebrow}
             </p>
@@ -411,7 +404,7 @@ export function SocialPlatformView({
             </div>
 
             {/* Split layout: the account card takes this slot (the classic layout's account figures). */}
-            {split && snapshot.account && <PlatformAccountCard section={snapshot.account} />}
+            {split && snapshot.account && snapshot.account.state !== "not_connected" && <PlatformAccountCard section={snapshot.account} />}
             {!split && (
             <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-white/10 rounded-[14px] border border-[#294f5d]/40 bg-[#09232d] shadow-[var(--exec-dark-card-shadow)] overflow-hidden">
               <div className="px-4 py-3 flex items-center justify-between gap-2">
