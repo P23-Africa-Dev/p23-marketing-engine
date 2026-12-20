@@ -1,6 +1,5 @@
 "use client";
 
-import { SocialBrandIcon } from "./social-brand-icon";
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
@@ -54,6 +53,7 @@ import { ChartSkeleton } from "./analytics-skeleton";
 import { AnalyticsStatus, DeltaPill } from "./analytics-bits";
 import { SocialPlatformView } from "./social-platform-view";
 import { WebsiteSectionHeader } from "./platform-account-section";
+import { SocialBrandIcon } from "./social-brand-icon";
 import "./analytics.css";
 
 type AnalyticsSection = "overview" | SocialPlatformSlug;

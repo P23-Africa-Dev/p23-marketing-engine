@@ -1,6 +1,5 @@
 "use client";
 
-import { SocialBrandIcon } from "./social-brand-icon";
 import Link from "next/link";
 import { AlertTriangle, ArrowDown, ArrowRight, CheckCircle2, Globe, Info, Loader2, Lock, ShieldCheck, RefreshCw, UserRound } from "lucide-react";
 import type { PlatformAccountSection as Section } from "@/lib/api/contracts/social-platform-analytics";
@@ -9,6 +8,7 @@ import { InfoHint } from "@/components/dashboard/executive/widgets/info-hint";
 import { useConnectSocialProvider, type SocialProviderKey } from "@/hooks/use-social-accounts";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { DeltaPill } from "./analytics-bits";
+import { SocialBrandIcon } from "./social-brand-icon";
 import { TrackedLinkBuilder } from "./tracked-link-builder";
 import { ContentInsightsPanel } from "./content-insights";
 
@@ -64,7 +64,10 @@ function ConnectButton({ section }: { section: Section }) {
         })
       }
       disabled={connect.isPending}
-      className="inline-flex min-h-12 w-full cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white items-center justify-center gap-2 rounded-full bg-[#2ae9c9] px-6 py-3 text-[15px] font-bold text-[#09232d] shadow-[0_6px_20px_-6px_rgba(42,233,201,0.7)] transition-colors hover:bg-[#5ff0d8] disabled:opacity-60"
+      // The connect call to action fills its column; Reconnect sits inline in the amber note beside a Settings link.
+      className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-[#2ae9c9] font-bold text-[#09232d] shadow-[0_6px_20px_-6px_rgba(42,233,201,0.7)] transition-colors hover:bg-[#5ff0d8] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white disabled:opacity-60 ${
+        reconnect ? "px-5 py-2 text-[13px]" : "min-h-12 w-full px-6 py-3 text-[15px]"
+      }`}
     >
       {connect.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : reconnect ? <RefreshCw className="h-4 w-4" /> : null}
       {reconnect ? "Reconnect" : "Connect"} {section.platformName}

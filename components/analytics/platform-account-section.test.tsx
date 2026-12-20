@@ -128,6 +128,7 @@ describe.each(Object.keys(PLATFORMS) as SocialPlatformSlug[])("PlatformAccountSe
     expect(screen.getByTestId("platform-account-details").textContent).toContain(`${p.name} posts & links`);
     expect(screen.getByTestId("tracked-link-builder")).toBeTruthy();
 
+    expect(within(root).getByTestId("account-connect").className).toContain("w-full");
     fireEvent.click(within(root).getByTestId("account-connect"));
     expect(connect).toHaveBeenCalledWith(p.provider, expect.anything());
   });
@@ -179,5 +180,7 @@ describe.each(Object.keys(PLATFORMS) as SocialPlatformSlug[])("PlatformAccountSe
     fireEvent.click(within(note).getByTestId("account-connect"));
     expect(connect).toHaveBeenCalledWith(p.provider, expect.anything());
     expect(within(note).getByTestId("account-connect").textContent).toBe(`Reconnect ${p.name}`);
+    // Inline beside "Reconnect in Settings": compact, not the full-width connect call to action.
+    expect(within(note).getByTestId("account-connect").className).not.toContain("w-full");
   });
 });
