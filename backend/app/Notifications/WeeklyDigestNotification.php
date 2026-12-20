@@ -36,6 +36,15 @@ class WeeklyDigestNotification extends Notification
         if ($d['sources'] !== []) {
             $mail->line('**Where new leads came from:** '.implode(', ', array_map(fn ($s) => "{$s['label']} {$s['leads']}", $d['sources'])));
         }
+        if (($d['hotCount'] ?? 0) > 0) {
+            $mail->line("**{$d['hotCount']} new hot ".($d['hotCount'] === 1 ? 'lead' : 'leads').':** '.implode('; ', $d['hot']).($d['hotCount'] > 3 ? '…' : ''));
+        }
+        if (($d['campaigns'] ?? []) !== []) {
+            $mail->line('**Top campaigns:** '.implode('; ', $d['campaigns']));
+        }
+        if (($d['content'] ?? []) !== []) {
+            $mail->line('**Top pages and ebooks:** '.implode('; ', $d['content']));
+        }
         if ($d['anomalies'] !== []) {
             $mail->line('**What changed**');
             foreach ($d['anomalies'] as $line) {

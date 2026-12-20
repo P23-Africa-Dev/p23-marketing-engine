@@ -33,8 +33,10 @@ class InsightAlerts
     {
         $org = OrgContext::workspace();
         $found = $this->detector->detect($org->id, $day);
+        // Forms and late answers are judged for an earlier day (AnomalyDetector).
+        $earliest = $day->subDays(max(AnomalyDetector::formLagDays(), AnomalyDetector::lateLagDays()));
         $pending = InsightAnomaly::query()->where('organization_id', $org->id)
-            ->where('day', $day->toDateString())->whereNull('notified_at')
+            ->where('day', '>=', $earliest->toDateString())->where('day', '<=', $day->toDateString())->whereNull('notified_at')
             ->get()->sortByDesc(fn (InsightAnomaly $a) => abs($a->score))->values();
 
         if ($pending->isNotEmpty()) {
@@ -44,7 +46,7 @@ class InsightAlerts
                 'type' => 'insights.anomaly',
                 'category' => NotificationCategory::SYSTEM->value,
                 'priority' => abs($top->score) >= 2 * (float) config('insights.anomaly.threshold') ? NotificationPriority::HIGH->value : NotificationPriority::NORMAL->value,
-                'title' => $pending->count() === 1 ? 'Something changed: '.$top->label : $pending->count().' things changed on '.$top->dayDate()->format('j M'),
+                'title' => $pending->count() === 1 ? 'Something changed: '.$top->label : $pending->count().' things changed'.($pending->pluck('day')->unique()->count() === 1 ? ' on '.$top->dayDate()->format('j M') : ''),
                 'message' => $top->summary().($more > 0 ? " And {$more} more." : ''),
                 'action_url' => '/insights',
                 'reference_type' => 'insight_anomaly',

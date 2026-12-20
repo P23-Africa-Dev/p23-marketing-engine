@@ -29,7 +29,7 @@ const REPORT = vi.hoisted(() => ({
     websiteChannels: [],
   },
   demand: {
-    countries: [{ country: "Nigeria", region: "West Africa", sessions: 30, sessionsPrevious: 10, growthPercent: 200, leads: 1, won: 1, revenueGbp: 9000, leadsPer1kVisits: 33.3, signal: "rising" }],
+    countries: [{ country: "Nigeria", region: "West Africa", sessions: 30, sessionsPrevious: 10, growthPercent: 200, leads: 1, guideDownloads: 4, consultations: 2, won: 1, revenueGbp: 9000, leadsPer1kVisits: 33.3, signal: "rising" }],
     regions: [],
     rising: ["Nigeria"],
   },
@@ -37,6 +37,9 @@ const REPORT = vi.hoisted(() => ({
     pages: [{ route: "Market_Entry", title: "Market entry", sessions: 30, leadRate: 6.67, leads: 2, qualified: 1, won: 1, qualifiedRate: 50, winRate: 50, revenueGbp: 9000, revenuePerLeadGbp: 4500 }],
     leadsWithLandingPage: 2,
     missedOpportunities: [{ route: "About_Us", title: "About us", sessions: 25 }],
+    guides: [{ key: "playbook_downloads", title: "Founders Playbook", downloads: 12, leads: 3, qualified: 2, won: 1, qualifiedRate: 66.7, winRate: 33.3, revenueGbp: 2500, revenuePerLeadGbp: 833.33 }],
+    events: [],
+    socialPosts: [{ key: "post-1", title: "Launching our Q4 programme", platform: "linkedin", account: "P23 Africa", url: "https://linkedin.example/p/1", publishedAt: "2026-12-01", visits: 40, leads: 2, qualified: 1, won: 0, qualifiedRate: 50, winRate: 0, revenueGbp: 0, revenuePerLeadGbp: 0 }],
   },
   definitions: { "insights.speed_to_lead": { what: "How long leads wait.", how: "First response.", note: "" } },
 }));
@@ -57,6 +60,11 @@ describe("InsightsView", () => {
     expect(within(screen.getByTestId("insights-sources")).getByText("£4,500")).toBeTruthy();
     expect(screen.getByTestId("insights-demand").textContent).toContain("Rising: Nigeria");
     expect(screen.getByTestId("insights-content").textContent).toContain("About us (25 visits)");
+    expect(screen.getByTestId("insights-guides").textContent).toContain("Founders Playbook");
+    expect(screen.getByTestId("insights-events").textContent).toContain("No seats booked in this period.");
+    expect(within(screen.getByTestId("insights-social-posts")).getByRole("link", { name: "Launching our Q4 programme" }).getAttribute("href")).toBe(
+      "https://linkedin.example/p/1",
+    );
   });
 
   it("states response times in plain units", () => {

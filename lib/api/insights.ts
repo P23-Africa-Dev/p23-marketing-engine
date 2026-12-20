@@ -68,18 +68,41 @@ export type InsightsReport = {
       sessionsPrevious: number;
       growthPercent: number | null;
       leads: number;
+      guideDownloads: number;
+      consultations: number;
       won: number;
       revenueGbp: number;
       leadsPer1kVisits: number | null;
       signal: "rising" | "falling" | "new" | null;
     }>;
-    regions: Array<{ region: string; sessions: number; leads: number; won: number; revenueGbp: number }>;
+    regions: Array<{
+      region: string;
+      sessions: number;
+      leads: number;
+      guideDownloads: number;
+      consultations: number;
+      won: number;
+      revenueGbp: number;
+    }>;
     rising: string[];
   };
   content: {
     pages: Array<Quality & { route: string; title: string; sessions: number; leadRate: number | null }>;
     leadsWithLandingPage: number;
     missedOpportunities: Array<{ route: string; title: string; sessions: number }>;
+    guides: Array<Quality & { key: string; title: string; downloads: number }>;
+    events: Array<Quality & { key: string; title: string; date: string | null; seats: number }>;
+    socialPosts: Array<
+      Quality & {
+        key: string;
+        title: string;
+        platform: string;
+        account: string | null;
+        url: string | null;
+        publishedAt: string | null;
+        visits: number;
+      }
+    >;
   };
   definitions: Record<string, MetricDefinition>;
 };

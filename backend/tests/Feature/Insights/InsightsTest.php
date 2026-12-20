@@ -8,6 +8,8 @@ use App\Models\Crm\CrmLeadActivity;
 use App\Models\Customers\Customer;
 use App\Models\Customers\CustomerEngagement;
 use App\Models\Insights\InsightAnomaly;
+use App\Models\Marketing\Campaign;
+use App\Models\Social\SocialPost;
 use App\Models\User;
 use App\Notifications\WeeklyDigestNotification;
 use App\Services\Crm\CrmLeadService;
@@ -231,5 +233,138 @@ class InsightsTest extends CustomersTestCase
             return str_contains($text, '**New leads:** 1') && str_contains($text, '**Website visits:** 12');
         });
         Notification::assertNotSentTo($staff, WeeklyDigestNotification::class);
+    }
+
+    /** A website action (download, consultation, seat) linked to the lead it became. */
+    private function legacy(string $resource, int $id, CrmLead $lead, string $at, array $columns = []): void
+    {
+        DB::table('legacy_'.$resource)->insert(array_merge(['legacy_id' => $id, 'legacy_created_at' => $at, 'created_at' => now(), 'updated_at' => now()], $columns));
+        DB::table('legacy_links')->insert(['organization_id' => OrgContext::workspace()->id, 'legacy_resource' => $resource, 'legacy_id' => $id,
+            'crm_lead_id' => $lead->id, 'outcome' => 'created', 'processed_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
+    }
+
+    public function test_the_morning_check_watches_unfinished_forms_social_engagement_and_late_answers(): void
+    {
+        // Forms: about 30% left unfinished each day, then 80% on the day judged
+        // (the abandon delay is 24 hours, so forms are judged two days back).
+        $judged = now()->subDays(2)->toDateString();
+        $id = 0;
+        for ($d = 30; $d >= 2; $d--) {
+            $day = now()->subDays($d)->toDateString();
+            $unfinished = $day === $judged ? 16 : 6;
+            for ($i = 0; $i < 20; $i++) {
+                DB::table('legacy_contact_drafts')->insert(['legacy_id' => ++$id, 'status' => $i < $unfinished ? 'in_progress' : 'submitted',
+                    'legacy_created_at' => $day.' 09:00:00', 'created_at' => now(), 'updated_at' => now()]);
+            }
+        }
+        // Social: a LinkedIn page with ~40 engagements a day drops to 3.
+        $account = DB::table('social_accounts')->insertGetId(['provider' => 'linkedin', 'platform' => 'linkedin', 'external_id' => 'p23',
+            'name' => 'P23 Africa', 'status' => 'connected', 'tracked' => true, 'created_at' => now(), 'updated_at' => now()]);
+        for ($d = 28; $d >= 1; $d--) {
+            DB::table('social_account_metrics')->insert(['social_account_id' => $account, 'date' => now()->subDays($d)->toDateString(),
+                'metric' => 'engagements', 'value' => $d === 1 ? 3 : 40 + ($d % 4), 'created_at' => now(), 'updated_at' => now()]);
+        }
+
+        $this->artisan('insights:detect-anomalies')->assertSuccessful();
+
+        $forms = InsightAnomaly::query()->where('metric', 'forms.unfinished_share')->firstOrFail();
+        $this->assertSame($judged, $forms->day);
+        $this->assertSame('up', $forms->direction);
+        $this->assertSame(80.0, $forms->value);
+        $this->assertNull($forms->toPayload()['changePercent']);
+        $this->assertStringContainsString('80% of those started', $forms->summary());
+        $this->assertStringContainsString('up 50 points', $forms->summary());
+        // Judged for an earlier day, it still reaches the bell in the same morning's alert.
+        $this->assertNotNull($forms->notified_at);
+        $this->assertSame(1, AppNotification::query()->where('user_id', $this->admin->id)->where('type', 'insights.anomaly')->count());
+
+        $social = InsightAnomaly::query()->where('metric', 'social.engagements.'.$account)->firstOrFail();
+        $this->assertSame('down', $social->direction);
+        $this->assertSame('Engagements on Linkedin (P23 Africa)', $social->label);
+    }
+
+    public function test_a_late_answer_counts_by_the_day_the_lead_arrived(): void
+    {
+        $judged = now()->subDays(2)->startOfDay();
+        for ($d = 30; $d >= 2; $d--) {
+            $day = now()->subDays($d)->startOfDay()->addHours(9);
+            $late = $d === 2 ? 14 : 1;
+            for ($i = 0; $i < 12; $i++) {
+                $lead = $this->lead(['acquired_at' => $day, 'created_at' => $day]);
+                $this->logCall($lead, $day->copy()->addHours($i < $late ? 9 : 1));
+            }
+        }
+
+        $this->artisan('insights:detect-anomalies')->assertSuccessful();
+
+        $late = InsightAnomaly::query()->where('metric', 'leads.answered_late')->firstOrFail();
+        $this->assertSame($judged->toDateString(), $late->day);
+        $this->assertSame(12.0, $late->value);
+    }
+
+    public function test_demand_and_content_count_downloads_consultations_events_and_social_posts(): void
+    {
+        $ng = $this->lead(['location' => 'Lagos, Nigeria', 'converted_at' => now()->subDay(),
+            'meta' => ['web_visit' => ['landing_route' => 'Home_Page', 'source' => 'social', 'utm_campaign' => 'Q4-Launch', 'utm_content' => 'post-1']]]);
+        $ke = $this->lead(['location' => 'Nairobi, Kenya']);
+        $this->legacy('playbook_downloads', 1, $ng, now()->subDays(3)->toDateTimeString(), ['email' => 'a@x.com']);
+        $this->legacy('playbook_downloads', 2, $ke, now()->subDays(3)->toDateTimeString(), ['email' => 'b@x.com']);
+        DB::table('legacy_playbook_downloads')->insert(['legacy_id' => 3, 'legacy_created_at' => now()->subDays(2), 'created_at' => now(), 'updated_at' => now()]);
+        $this->legacy('consultation_applications', 1, $ke, now()->subDays(4)->toDateTimeString(), ['submitted_at' => now()->subDays(4)]);
+        DB::table('legacy_events')->insert(['legacy_id' => 7, 'title' => 'Lagos Founders Breakfast', 'created_at' => now(), 'updated_at' => now()]);
+        $this->legacy('seats', 1, $ng, now()->subDays(6)->toDateTimeString(), ['event_id' => 7]);
+        DB::table('legacy_seats')->insert(['legacy_id' => 2, 'event_id' => 7, 'legacy_created_at' => now()->subDays(6), 'created_at' => now(), 'updated_at' => now()]);
+
+        $account = DB::table('social_accounts')->insertGetId(['provider' => 'linkedin', 'platform' => 'linkedin', 'external_id' => 'p23',
+            'name' => 'P23 Africa', 'status' => 'connected', 'tracked' => true, 'created_at' => now(), 'updated_at' => now()]);
+        SocialPost::query()->create(['social_account_id' => $account, 'external_id' => 'x1', 'title' => 'Launching our Q4 programme',
+            'utm_campaign' => 'q4-launch', 'utm_content' => 'post-1', 'published_at' => now()->subDays(8)]);
+        $this->sessions(now()->subDays(5)->toDateString(), 4, ['utm_campaign' => 'q4-launch', 'utm_content' => 'post-1', 'source' => 'social']);
+
+        $data = $this->as($this->admin)->getJson('/api/v1/insights?range=30d')->assertOk()->json('data');
+
+        $countries = collect($data['demand']['countries'])->keyBy('country');
+        $this->assertSame(1, $countries['Nigeria']['guideDownloads']);
+        $this->assertSame(1, $countries['Kenya']['guideDownloads']);
+        $this->assertSame(1, $countries['Kenya']['consultations']);
+        $this->assertSame(0, $countries['Nigeria']['consultations']);
+
+        $playbook = collect($data['content']['guides'])->firstWhere('key', 'playbook_downloads');
+        $this->assertSame('Founders Playbook', $playbook['title']);
+        $this->assertSame(3, $playbook['downloads']);
+        $this->assertSame(2, $playbook['leads']);
+        $this->assertSame(1, $playbook['won']);
+
+        $event = $data['content']['events'][0];
+        $this->assertSame('Lagos Founders Breakfast', $event['title']);
+        $this->assertSame(2, $event['seats']);
+        $this->assertSame(1, $event['leads']);
+
+        $post = $data['content']['socialPosts'][0];
+        $this->assertSame('Launching our Q4 programme', $post['title']);
+        $this->assertSame(4, $post['visits']);
+        $this->assertSame(1, $post['leads']);
+        $this->assertSame(1, $post['won']);
+    }
+
+    public function test_the_digest_lists_new_hot_leads_top_campaigns_and_content(): void
+    {
+        Notification::fake();
+        Campaign::query()->create(['organization_id' => OrgContext::workspace()->id, 'name' => 'Q4 launch', 'utm_campaign' => 'q4-launch']);
+        $this->lead(['is_hot' => true, 'name' => 'Ngozi', 'company_name' => 'Acme', 'acquired_at' => now()->subDays(2), 'created_at' => now()->subDays(2),
+            'meta' => ['web_visit' => ['landing_route' => 'Market_Entry', 'utm_campaign' => 'Q4-Launch']]]);
+        $this->sessions(now()->subDays(3)->toDateString(), 5, ['utm_campaign' => 'q4-launch']);
+        DB::table('legacy_playbook_downloads')->insert(['legacy_id' => 1, 'legacy_created_at' => now()->subDays(2), 'created_at' => now(), 'updated_at' => now()]);
+
+        $this->artisan('insights:weekly-digest --force')->assertSuccessful();
+
+        Notification::assertSentTo($this->admin, WeeklyDigestNotification::class, function (WeeklyDigestNotification $n) {
+            $text = implode("\n", $n->toMail($this->admin)->introLines);
+
+            return str_contains($text, '**1 new hot lead:** Ngozi (Acme) · not assigned')
+                && str_contains($text, '**Top campaigns:** Q4 launch: 1 lead from 5 visits')
+                && str_contains($text, 'Market Entry: 1 lead')
+                && str_contains($text, 'Founders Playbook: 1 download');
+        });
     }
 }

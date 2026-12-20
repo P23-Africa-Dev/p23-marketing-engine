@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Services\Email\EmailAccountDTO;
+use App\Services\Notification\OperationalAlerts;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -68,6 +69,18 @@ class EmailAccount extends Model
             'smtp_port' => 'integer',
             'imap_port' => 'integer',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        // Tell the owner once when a working mailbox breaks.
+        static::updated(function (EmailAccount $account) {
+            $broken = ['error', 'expired'];
+            if ($account->wasChanged('status') && in_array($account->status, $broken, true)
+                && ! in_array($account->getOriginal('status'), $broken, true)) {
+                app(OperationalAlerts::class)->mailboxBroken($account);
+            }
+        });
     }
 
     public function company(): BelongsTo

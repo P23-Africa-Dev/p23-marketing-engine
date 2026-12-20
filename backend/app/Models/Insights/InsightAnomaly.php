@@ -42,7 +42,8 @@ class InsightAnomaly extends Model
     /** @return array<string, mixed> */
     public function toPayload(): array
     {
-        $change = $this->baseline > 0 ? round(($this->value - $this->baseline) / $this->baseline * 100) : null;
+        // A share moves in points, so a relative change would mislead there.
+        $change = $this->baseline > 0 && ! $this->isShare() ? round(($this->value - $this->baseline) / $this->baseline * 100) : null;
 
         return [
             'id' => $this->id,
@@ -60,8 +61,21 @@ class InsightAnomaly extends Model
     }
 
     /** "Website visits were 312 on 18 Dec, against a usual 120 (up 160%)." */
+    /** The metric is a percentage (the share of forms left unfinished). */
+    public function isShare(): bool
+    {
+        return str_starts_with((string) $this->metric, 'forms.');
+    }
+
     public function summary(): string
     {
+        if ($this->isShare()) {
+            $points = (int) round(abs($this->value - $this->baseline));
+
+            return "{$this->label} were ".round($this->value).'% of those started on '.$this->dayDate()->format('j M')
+                .', against a usual '.round($this->baseline).'% ('.($this->direction === 'up' ? 'up ' : 'down ').$points.' points).';
+        }
+
         $usual = number_format($this->baseline, $this->baseline < 10 ? 1 : 0);
         $change = $this->baseline > 0 ? ' ('.($this->direction === 'up' ? 'up ' : 'down ').abs((int) round(($this->value - $this->baseline) / $this->baseline * 100)).'%)' : '';
 

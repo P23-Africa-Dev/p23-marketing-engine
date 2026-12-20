@@ -9,7 +9,7 @@ import { LoadingRows, PageHeader, Panel, Segmented, StatCard } from "@/component
 import { useInsights } from "@/hooks/use-insights";
 import type { Anomaly, InsightsRange, InsightsReport } from "@/lib/api/insights";
 import type { MetricDefinition } from "@/lib/api/campaigns";
-import { formatCompactNumber, formatGbp } from "@/lib/format";
+import { formatCompactNumber, formatDate, formatGbp } from "@/lib/format";
 
 const RANGES: ReadonlyArray<{ value: InsightsRange; label: string }> = [
   { value: "30d", label: "30 days" },
@@ -65,6 +65,7 @@ export function InsightsView() {
             <DemandSection data={data} />
             <ContentSection data={data} />
           </div>
+          <MoreContentSection data={data} />
           <p className="text-[11.5px] text-[#94a3b8]">
             {data.meta.period.label} · {formatCompactNumber(data.meta.leads)} leads arrived in this period. Change the targets and alert thresholds in{" "}
             <Link href="/settings?section=rules-insights" className="underline hover:text-[#475569]">
@@ -92,7 +93,7 @@ export function WhatChanged({ items, definition, compact = false }: { items: Ano
     <Panel title={<Title definition={definition} id="insights-anomalies">What changed</Title>} testId="insights-anomalies">
       {items.length === 0 ? (
         <p className="px-5 py-5 text-[12.5px] text-[#64748b]">
-          Nothing unusual in the last {compact ? "week" : "two weeks"}: visits and leads stayed in their normal range.
+          Nothing unusual in the last {compact ? "week" : "two weeks"}: visits, leads, forms, social engagement and response times stayed in their normal range.
         </p>
       ) : (
         <ul className="divide-y divide-slate-100">
@@ -267,7 +268,7 @@ function DemandSection({ data }: { data: InsightsReport }) {
         <p className="px-5 pt-3 text-[12.5px] text-[#0f766e] font-semibold">Rising: {m.rising.join(", ")}</p>
       ) : null}
       <Table
-        head={["Country", "Visits", "vs before", "Leads", "Won", "Revenue"]}
+        head={["Country", "Visits", "vs before", "Leads", "Downloads", "Consultations", "Won", "Revenue"]}
         rows={m.countries.map((c) => [
           <span key={c.country} className="inline-flex items-center gap-1.5" data-testid={`country-${c.country}`}>
             {c.country}
@@ -278,6 +279,8 @@ function DemandSection({ data }: { data: InsightsReport }) {
           formatCompactNumber(c.sessions),
           c.growthPercent === null ? (c.sessions > 0 ? "new" : "—") : `${c.growthPercent > 0 ? "+" : ""}${c.growthPercent}%`,
           formatCompactNumber(c.leads),
+          formatCompactNumber(c.guideDownloads),
+          formatCompactNumber(c.consultations),
           formatCompactNumber(c.won),
           formatGbp(c.revenueGbp),
         ])}
@@ -312,6 +315,70 @@ function ContentSection({ data }: { data: InsightsReport }) {
         </div>
       ) : null}
     </Panel>
+  );
+}
+
+/** Content beyond the website's pages: ebooks, events and social posts, judged by the leads and revenue they brought. */
+function MoreContentSection({ data }: { data: InsightsReport }) {
+  const c = data.content;
+  const d = data.definitions;
+  const outcome = (r: { leads: number; won: number; revenueGbp: number }) => [
+    formatCompactNumber(r.leads),
+    formatCompactNumber(r.won),
+    formatGbp(r.revenueGbp),
+  ];
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3 gap-6" data-testid="insights-more-content">
+      <Panel title={<Title definition={d["insights.guides"]} id="insights-guides">Ebooks</Title>} testId="insights-guides">
+        <Table
+          head={["Ebook", "Downloads", "Leads", "Won", "Revenue"]}
+          rows={c.guides.map((g) => [
+            <span key={g.key} className="font-medium text-[#070b16]">
+              {g.title}
+            </span>,
+            formatCompactNumber(g.downloads),
+            ...outcome(g),
+          ])}
+          empty="No ebook downloads in this period."
+        />
+      </Panel>
+      <Panel title={<Title definition={d["insights.events"]} id="insights-events">Events</Title>} testId="insights-events">
+        <Table
+          head={["Event", "Seats", "Leads", "Won", "Revenue"]}
+          rows={c.events.map((e) => [
+            <span key={e.key} className="font-medium text-[#070b16]">
+              {e.title}
+              {e.date ? <span className="block text-[10.5px] font-normal text-[#94a3b8]">{formatDate(e.date)}</span> : null}
+            </span>,
+            formatCompactNumber(e.seats),
+            ...outcome(e),
+          ])}
+          empty="No seats booked in this period."
+        />
+      </Panel>
+      <Panel title={<Title definition={d["insights.social_posts"]} id="insights-social-posts">Social posts</Title>} testId="insights-social-posts">
+        <Table
+          head={["Post", "Visits", "Leads", "Won", "Revenue"]}
+          rows={c.socialPosts.map((p) => [
+            <span key={p.key} className="font-medium text-[#070b16]">
+              {p.url ? (
+                <a href={p.url} target="_blank" rel="noopener noreferrer" className="hover:underline">
+                  {p.title}
+                </a>
+              ) : (
+                p.title
+              )}
+              <span className="block text-[10.5px] font-normal text-[#94a3b8] capitalize">
+                {[p.platform, p.account].filter(Boolean).join(" · ")}
+              </span>
+            </span>,
+            formatCompactNumber(p.visits),
+            ...outcome(p),
+          ])}
+          empty="No visits through a tracked post link in this period."
+        />
+      </Panel>
+    </div>
   );
 }
 

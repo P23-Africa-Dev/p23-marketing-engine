@@ -118,3 +118,10 @@ Schedule::command('insights:speed-to-lead-alerts')
 Schedule::command('insights:weekly-digest')
     ->hourlyAt(0)
     ->withoutOverlapping(30);
+
+// Possible duplicate leads (same email or phone): record new pairs for review
+// and tell admins and supervisors, instead of waiting for someone to open
+// the Duplicates page.
+Schedule::command('crm:detect-duplicates')
+    ->hourlyAt(20)
+    ->withoutOverlapping(30);
