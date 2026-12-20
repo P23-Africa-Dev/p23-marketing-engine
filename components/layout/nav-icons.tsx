@@ -8,7 +8,8 @@ export type NavIconName =
   | "customers"
   | "campaigns"
   | "analytics"
-  | "reports";
+  | "reports"
+  | "insights";
 
 type NavItemIconProps = {
   name: NavIconName;
@@ -275,6 +276,20 @@ export function NavItemIcon({
             strokeWidth={strokeWidth}
             strokeLinecap="round"
           />
+        </svg>
+      );
+
+    case "insights":
+      return (
+        <svg {...shared}>
+          <path
+            d="M9 18H15M10 21H14M12 3C8.68629 3 6 5.68629 6 9C6 11.2208 7.2066 13.1599 9 14.1973V15.5C9 16.0523 9.44772 16.5 10 16.5H14C14.5523 16.5 15 16.0523 15 15.5V14.1973C16.7934 13.1599 18 11.2208 18 9C18 5.68629 15.3137 3 12 3Z"
+            stroke="currentColor"
+            strokeWidth={strokeWidth}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <path d="M12 7V10.5M12 10.5L10.5 9M12 10.5L13.5 9" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       );
   }

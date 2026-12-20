@@ -53,6 +53,7 @@ const primaryNavItems: NavItem[] = [
   { name: "CRM", href: "/crm", icon: "crm", featureFlag: "crm" },
   { name: "Customers", href: "/customers", icon: "customers", featureFlag: "customers" },
   { name: "Campaigns", href: "/campaigns", icon: "campaigns", hasChevron: true, featureFlag: "campaigns" },
+  { name: "Insights", href: "/insights", icon: "insights", adminOnly: true, featureFlag: "insights" },
   { name: "Reports", href: "/reports", icon: "reports", featureFlag: "reports" },
 ];
 

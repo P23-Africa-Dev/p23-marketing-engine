@@ -2,11 +2,11 @@
 
 namespace App\Services\Campaigns;
 
-use App\Models\Customers\CustomerEngagement;
 use App\Models\Marketing\Campaign;
 use App\Models\User;
 use App\Services\Analytics\AnalyticsData;
 use App\Services\Crm\CrmLeadService;
+use App\Services\Reporting\LeadRevenue;
 use App\Support\CustomerEngines;
 use App\Support\Reporting\CampaignMetricDefinitions;
 use App\Support\Reporting\Format;
@@ -26,6 +26,7 @@ class CampaignReportService
     public function __construct(
         private readonly AnalyticsData $data,
         private readonly CrmLeadService $crm,
+        private readonly LeadRevenue $leadRevenue,
     ) {}
 
     /** @return array<string, mixed> */
@@ -37,7 +38,7 @@ class CampaignReportService
 
         $sessions = $this->sessionsByCampaign($period->start, $period->end);
         $leads = $this->creditedLeads($user, $period->start, $period->end, $attribution);
-        $revenue = $this->revenueByLead($leads->pluck('id')->all());
+        $revenue = $this->leadRevenue->byLead($leads->pluck('id')->all());
         $byTag = $leads->groupBy('utm');
 
         $rows = $campaigns->map(function (Campaign $c) use ($sessions, $byTag, $revenue) {
@@ -161,23 +162,5 @@ class CampaignReportService
                     'won' => $l->converted_at !== null,
                 ];
             });
-    }
-
-    /**
-     * @param  list<int>  $leadIds
-     * @return array<int, float> revenue in GBP by lead id
-     */
-    private function revenueByLead(array $leadIds): array
-    {
-        $out = [];
-        foreach (array_chunk($leadIds, 500) as $chunk) {
-            CustomerEngagement::query()->notCancelled()->whereIn('crm_lead_id', $chunk)
-                ->get(['id', 'crm_lead_id', 'value', 'currency', 'value_usd'])
-                ->each(function (CustomerEngagement $e) use (&$out) {
-                    $out[$e->crm_lead_id] = ($out[$e->crm_lead_id] ?? 0.0) + $e->gbp();
-                });
-        }
-
-        return $out;
     }
 }

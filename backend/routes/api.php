@@ -38,6 +38,7 @@ use App\Http\Controllers\Api\V1\EmailSequenceController;
 use App\Http\Controllers\Api\V1\EmailUnsubscribeController;
 use App\Http\Controllers\Api\V1\GeoController;
 use App\Http\Controllers\Api\V1\IcpProfileController;
+use App\Http\Controllers\Api\V1\InsightsController;
 use App\Http\Controllers\Api\V1\LeadFeedbackController;
 use App\Http\Controllers\Api\V1\MetricsController;
 use App\Http\Controllers\Api\V1\OpportunityController;
@@ -466,6 +467,12 @@ Route::middleware(['auth:sanctum', 'active', 'role:admin|supervisor|staff', 'org
         Route::post('/', 'store')->middleware('throttle:api')->name('store');
         Route::patch('/{campaign}', 'update')->whereNumber('campaign')->middleware('throttle:api')->name('update');
         Route::delete('/{campaign}', 'destroy')->whereNumber('campaign')->middleware('throttle:api')->name('destroy');
+    });
+
+    // Insights (/insights): what changed, speed to lead, pipeline velocity, source quality, demand, content; admins and supervisors.
+    Route::prefix('insights')->name('insights.')->middleware('role:admin|supervisor')->controller(InsightsController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/anomalies', 'anomalies')->name('anomalies');
     });
 
     // Analytics page (/analytics): website, social media and each platform; admins and supervisors.

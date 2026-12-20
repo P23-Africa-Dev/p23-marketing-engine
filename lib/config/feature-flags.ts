@@ -13,6 +13,8 @@ export const FEATURE_FLAGS = {
   /** Profile menu → Analytics (admin/owner surface, not in primary top nav). */
   analytics: true,
   reports: true,
+  /** Insights: what changed, speed to lead, velocity, source quality, demand (admins and supervisors). */
+  insights: true,
   outreachWorkspace: false,
   /** Profile menu → Legacy: P23 Africa website data (Content + Applications). */
   legacy: true,
@@ -38,6 +40,7 @@ const FLAGGED_ROUTES: ReadonlyArray<readonly [prefix: string, flag: FeatureFlagK
   ["/campaigns", "campaigns"],
   ["/email-automation", "campaigns"],
   ["/reports", "reports"],
+  ["/insights", "insights"],
   ["/analytics", "analytics"],
   ["/legacy", "legacy"],
 ];

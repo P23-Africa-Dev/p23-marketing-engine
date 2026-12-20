@@ -27,7 +27,7 @@ class ScheduledReportNotification extends Notification
             ->greeting($this->run->name)
             ->line('Your scheduled report is attached ('.$this->periodLabel.').')
             ->line('It opens in Excel or Google Sheets. Every figure is defined at the end of the file.')
-            ->action('Open Reports', rtrim((string) config('app.frontend_url', config('app.url')), '/').'/reports')
+            ->action('Open Reports', rtrim((string) config('marketing.frontend_url'), '/').'/reports')
             ->line('You get this because someone added you to the report\'s recipients in the P23 Marketing Engine.')
             ->attachData($this->csv, (string) $this->run->filename, ['mime' => 'text/csv']);
     }

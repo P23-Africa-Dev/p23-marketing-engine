@@ -101,3 +101,20 @@ Schedule::command('reports:send-scheduled')
 Schedule::command('reports:send-scheduled --prune')
     ->dailyAt('02:40')
     ->withoutOverlapping(30);
+
+/*
+| Insights — each morning, find the metrics that moved outside their normal
+| range the day before and alert admins and supervisors; every 15 minutes,
+| alert the owner of a lead still waiting past the response-time target;
+| hourly, send the weekly digest when it is the day and hour set in
+| Settings → Insights.
+*/
+Schedule::command('insights:detect-anomalies')
+    ->dailyAt('05:30')
+    ->withoutOverlapping(30);
+Schedule::command('insights:speed-to-lead-alerts')
+    ->everyFifteenMinutes()
+    ->withoutOverlapping(10);
+Schedule::command('insights:weekly-digest')
+    ->hourlyAt(0)
+    ->withoutOverlapping(30);
