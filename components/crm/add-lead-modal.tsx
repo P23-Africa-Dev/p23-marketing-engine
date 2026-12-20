@@ -177,7 +177,7 @@ export function AddLeadModal({
 
   const [errors, setErrors] = useState<FormErrors>({});
 
-  // Custom lead fields (Factory23): values keyed by field key.
+  // Custom lead fields: values keyed by field key.
   const [customFields, setCustomFields] = useState<LeadCustomFields>({});
   const [customFieldErrors, setCustomFieldErrors] = useState<Record<string, string>>({});
   const [showFieldDialog, setShowFieldDialog] = useState(false);

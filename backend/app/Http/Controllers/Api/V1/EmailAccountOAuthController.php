@@ -246,7 +246,7 @@ HTML;
 
     private function frontendRedirectUrl(bool $success, string $provider, string $message): string
     {
-        $frontendBase = rtrim((string) config('app.frontend_url', 'https://thefactory23.com'), '/');
+        $frontendBase = rtrim((string) config('marketing.frontend_url'), '/');
 
         return $frontendBase.'/settings/email-accounts?'.http_build_query([
             'email_oauth' => $success ? 'success' : 'error',
