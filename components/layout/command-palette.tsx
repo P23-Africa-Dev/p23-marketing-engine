@@ -133,8 +133,8 @@ const QUICK_ROUTES: QuickRouteItem[] = [
   },
   {
     id: "nav-analytics",
-    title: "Email Automation Analytics & Reports",
-    subtitle: "Dedicated email automation deliverability, open/click/reply rates & sequence funnel",
+    title: "Analytics",
+    subtitle: "Website and social media analytics",
     href: "/analytics",
     category: "Navigation",
     icon: <BarChart3 size={16} />,

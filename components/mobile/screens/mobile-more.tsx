@@ -89,7 +89,7 @@ export function MobileMore() {
     {
       title: "Marketing",
       items: [
-        { label: "Email Automation", hint: "Sequences and email performance", icon: Mail, href: "/email-automation" },
+        { label: "Email Automation", hint: "Sequences and email performance", icon: Mail, href: "/email-automation", show: isFeatureEnabled("campaigns") },
         { label: "Back Office", hint: "P23 Africa website data", icon: History, href: "/legacy", show: isFeatureEnabled("legacy") },
       ],
     },

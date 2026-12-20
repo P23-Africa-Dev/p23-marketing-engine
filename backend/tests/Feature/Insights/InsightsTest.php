@@ -35,6 +35,7 @@ class InsightsTest extends CustomersTestCase
         OrgContext::set(OrgContext::workspace());
         app(CrmLeadService::class)->ensureDefaults();
         $this->admin = $this->user();
+        config(['insights.enabled' => true]);
     }
 
     protected function tearDown(): void
@@ -366,5 +367,29 @@ class InsightsTest extends CustomersTestCase
                 && str_contains($text, 'Market Entry: 1 lead')
                 && str_contains($text, 'Founders Playbook: 1 download');
         });
+    }
+
+    public function test_while_insights_is_hidden_nobody_is_alerted_or_emailed_but_history_is_kept(): void
+    {
+        config(['insights.enabled' => false]);
+        Notification::fake();
+        $owner = $this->user(Roles::STAFF, 'Bayo');
+        $this->lead(['is_hot' => true, 'assigned_to_user_id' => $owner->id, 'acquired_at' => now()->subHours(6), 'created_at' => now()->subHours(6)]);
+        for ($d = 28; $d >= 2; $d--) {
+            $this->sessions(now()->subDays($d)->toDateString(), 20 + ($d % 3));
+        }
+        $this->sessions(now()->subDay()->toDateString(), 90);
+
+        $this->artisan('insights:detect-anomalies')->assertSuccessful();
+        $this->artisan('insights:speed-to-lead-alerts')->assertSuccessful();
+        // It is the digest's day and hour, so only the switch holds it back.
+        $local = CarbonImmutable::now((string) config('reporting.schedule_timezone', 'UTC'));
+        config(['insights.digest.day' => (string) $local->dayOfWeekIso, 'insights.digest.hour' => $local->hour]);
+        $this->artisan('insights:weekly-digest')->assertSuccessful();
+
+        $this->assertSame(1, InsightAnomaly::query()->where('metric', 'sessions')->count());
+        $this->assertSame(0, AppNotification::query()->where('type', 'like', 'insights.%')->count());
+        $this->assertSame(0, DB::table('insight_sla_alerts')->count());
+        Notification::assertNothingSent();
     }
 }

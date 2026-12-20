@@ -20,7 +20,7 @@ class InsightsWeeklyDigestCommand extends Command
     {
         if (! $this->option('force')) {
             $now = CarbonImmutable::now((string) config('reporting.schedule_timezone', 'UTC'));
-            if (! config('insights.digest.enabled') || $now->dayOfWeekIso !== (int) config('insights.digest.day') || $now->hour !== (int) config('insights.digest.hour')) {
+            if (! config('insights.enabled') || ! config('insights.digest.enabled') || $now->dayOfWeekIso !== (int) config('insights.digest.day') || $now->hour !== (int) config('insights.digest.hour')) {
                 return self::SUCCESS;
             }
         }

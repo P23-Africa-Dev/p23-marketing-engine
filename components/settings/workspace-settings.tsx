@@ -41,6 +41,7 @@ import { ProfilePanel } from "@/components/settings/personal/profile-panel";
 import { useSettingsAccess } from "@/hooks/use-settings-access";
 import { SettingsButton, SettingsDialog, UnsavedChangesContext } from "@/components/settings/settings-ui";
 import { cn } from "@/lib/utils/sample";
+import { isFeatureEnabled } from "@/lib/config/feature-flags";
 
 /**
  * Business-rule groups and their nav entries: one per group id in the backend
@@ -57,9 +58,9 @@ export const RULE_SECTIONS = [
   { id: "rules-website-analytics", group: "website_analytics", label: "Website analytics", icon: Globe },
   { id: "rules-traffic-sources", group: "traffic_sources", label: "Traffic sources", icon: Share2 },
   { id: "rules-social-analytics", group: "social_analytics", label: "Social account analytics", icon: BarChart3 },
-  { id: "rules-insights", group: "insights", label: "Insights", icon: Lightbulb },
-  { id: "rules-email-automation", group: "email_automation", label: "Email automation", icon: Mail },
-  { id: "rules-reports", group: "reports", label: "Reports", icon: FileText },
+  { id: "rules-insights", group: "insights", label: "Insights", icon: Lightbulb, flag: "insights" },
+  { id: "rules-email-automation", group: "email_automation", label: "Email automation", icon: Mail, flag: "campaigns" },
+  { id: "rules-reports", group: "reports", label: "Reports", icon: FileText, flag: "reports" },
   { id: "rules-outreach-limits", group: "outreach_limits", label: "Outreach limits", icon: Send },
 ] as const;
 
@@ -111,7 +112,8 @@ const GROUPS: GroupDef[] = [
       "How P23 scores, routes and counts leads, customers and traffic. These drive points, scores and the figures on every dashboard, so they open locked: only owners can unlock and change them.",
     sensitive: true,
     sections: [
-      ...RULE_SECTIONS.map(({ id, group, label, icon }) => {
+      // A module hidden by its feature flag also hides its rules screen.
+      ...RULE_SECTIONS.filter((s) => !("flag" in s) || isFeatureEnabled(s.flag)).map(({ id, group, label, icon }) => {
         const Panel = () => <RuleSettingsPanel groupId={group} />;
         Panel.displayName = `RuleSettings(${group})`;
         return { id, label, icon, Panel } as SectionDef;

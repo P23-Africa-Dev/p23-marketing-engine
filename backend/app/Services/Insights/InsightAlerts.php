@@ -39,7 +39,7 @@ class InsightAlerts
             ->where('day', '>=', $earliest->toDateString())->where('day', '<=', $day->toDateString())->whereNull('notified_at')
             ->get()->sortByDesc(fn (InsightAnomaly $a) => abs($a->score))->values();
 
-        if ($pending->isNotEmpty()) {
+        if ($pending->isNotEmpty() && config('insights.enabled')) {
             $top = $pending->first();
             $more = $pending->count() - 1;
             $this->notifications->notifyCompanyRoles($org->id, [Roles::ADMIN, Roles::SUPERVISOR], [
@@ -61,6 +61,9 @@ class InsightAlerts
     /** @return int leads alerted */
     public function speedToLead(?CarbonImmutable $now = null): int
     {
+        if (! config('insights.enabled')) {
+            return 0;
+        }
         $org = OrgContext::workspace();
         $already = DB::table('insight_sla_alerts')->pluck('crm_lead_id')->flip();
         $overdue = $this->speed->overdue($org->id, $now, (bool) config('insights.speed_to_lead.alert_hot_only'), lookbackDays: 7)

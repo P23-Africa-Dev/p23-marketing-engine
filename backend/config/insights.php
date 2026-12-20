@@ -5,6 +5,12 @@
 | Every value here is editable in Settings → Insights.
 */
 return [
+    // Whether Insights reaches people: the "What changed" and speed-to-lead
+    // bell alerts, and the weekly digest email. Off while the Insights page is
+    // hidden (FEATURE_FLAGS.insights in lib/config/feature-flags.ts); unusual
+    // days are still recorded, so the page has history when it is switched on.
+    'enabled' => (bool) env('INSIGHTS_ENABLED', false),
+
     // Anomaly alerts: yesterday against the trailing baseline, by robust z-score.
     'anomaly' => [
         'baseline_days' => (int) env('INSIGHTS_ANOMALY_BASELINE_DAYS', 28),

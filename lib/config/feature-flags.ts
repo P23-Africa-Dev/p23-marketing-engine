@@ -8,13 +8,23 @@ export const FEATURE_FLAGS = {
   socialListening: true,
   crm: true,
   customers: true,
-  /** Campaigns and Email Automation. */
-  campaigns: true,
+  /**
+   * Campaigns and Email Automation. Built and working, hidden for now: set to
+   * true (with reports and insights) to show them. While off, their pages
+   * redirect to the dashboard and every link to them is hidden.
+   */
+  campaigns: false,
   /** Profile menu → Analytics (admin/owner surface, not in primary top nav). */
   analytics: true,
-  reports: true,
-  /** Insights: what changed, speed to lead, velocity, source quality, demand (admins and supervisors). */
-  insights: true,
+  /** Reports. Built and working, hidden for now (see campaigns). */
+  reports: false,
+  /**
+   * Insights: what changed, speed to lead, velocity, source quality, demand
+   * (admins and supervisors). Built and working, hidden for now (see
+   * campaigns). Its alerts and weekly digest also stay off until
+   * INSIGHTS_ENABLED=true on the API (backend/config/insights.php).
+   */
+  insights: false,
   outreachWorkspace: false,
   /** Profile menu → Legacy: P23 Africa website data (Content + Applications). */
   legacy: true,
