@@ -9,6 +9,10 @@ import type {
   FollowUpReminder,
 } from "@/lib/api/contracts/crm-automation";
 import type { CrmAnalyticsResponse } from "@/lib/api/contracts/crm-analytics";
+import type { CrmLead } from "@/lib/api/contracts/crm-lead";
+
+/** Seed leads may carry demo-only fields the contract does not declare. */
+type LooseLead = CrmLead & Record<string, unknown>;
 
 const nowMs = () => Date.now();
 const hoursAgo = (h: number) => new Date(nowMs() - h * 3600_000).toISOString();
@@ -203,7 +207,7 @@ export const crmMvpHandlers = [
         const member = members.find((m) => m.id === body.assigned_to_user_id);
         patch.assignee = member ? { id: member.id, name: member.name, email: member.email } : null;
       }
-      if (updateLead(id, patch as any)) {
+      if (updateLead(id, patch as Partial<CrmLead>)) {
         updated += 1;
       }
     }
@@ -248,7 +252,7 @@ export const crmMvpHandlers = [
       updated_at: now,
       last_activity_at: now,
       is_inactive: false,
-    } as any);
+    } as Partial<CrmLead>);
 
     // If follow-up scheduled, also add to reminders queue
     if (body.type === "follow_up" && body.due_at) {
@@ -280,7 +284,7 @@ export const crmMvpHandlers = [
       .map((r) => ({ ...r, bucket: computeBucket(r.due_at) }));
 
     const hotLeads = leads
-      .filter((l, idx) => Boolean((l as any).is_hot) || (l.score ?? 0) >= 75 || idx < 3)
+      .filter((l, idx) => Boolean((l as LooseLead).is_hot) || (l.score ?? 0) >= 75 || idx < 3)
       .slice(0, 5)
       .map((l, idx) => ({
         lead_id: l.id,
@@ -291,7 +295,7 @@ export const crmMvpHandlers = [
         owner_id: l.assigned_to_user_id,
         owner_name: l.assignee?.name ?? null,
         hot_trigger_reason:
-          (l as any).hot_trigger_reason ||
+          (l as LooseLead).hot_trigger_reason ||
           (idx % 3 === 0 ? "Quote Requested" : idx % 3 === 1 ? "2nd Enquiry in 24h" : "Meeting Requested"),
         triggered_at: hoursAgo(idx + 1),
       }));
@@ -300,8 +304,8 @@ export const crmMvpHandlers = [
       .filter((l, idx) => {
         const stage = normalizeLeadStage(l.status);
         if (stage === "converted" || stage === "lost") return false;
-        if ((l as any).is_inactive === false) return false;
-        return Boolean((l as any).is_inactive) || idx % 4 === 1;
+        if ((l as LooseLead).is_inactive === false) return false;
+        return Boolean((l as LooseLead).is_inactive) || idx % 4 === 1;
       })
       .slice(0, 6)
       .map((l, idx) => ({
@@ -326,7 +330,7 @@ export const crmMvpHandlers = [
         owner_name: l.assignee?.name ?? "Unassigned",
         lost_at: daysAgo(34 + idx * 5),
         days_since_lost: 34 + idx * 5,
-        recovery_status: recoveryStatusOverrides.get(l.id) ?? ((l as any).recovery_status || "eligible"),
+        recovery_status: recoveryStatusOverrides.get(l.id) ?? ((l as LooseLead).recovery_status || "eligible"),
       }));
 
     const payload: AutomationDashboardData = {
@@ -379,7 +383,7 @@ export const crmMvpHandlers = [
     updateLead(leadId, {
       assigned_to_user_id: owner.id,
       assignee: { id: owner.id, name: owner.name, email: owner.email },
-    } as any);
+    } as Partial<CrmLead>);
     return HttpResponse.json({ success: true, data: { lead_id: leadId, owner_id: owner.id } });
   }),
 

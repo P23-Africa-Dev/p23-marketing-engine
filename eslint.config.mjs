@@ -10,6 +10,13 @@ const eslintConfig = defineConfig([
       "react-hooks/set-state-in-effect": "warn",
     },
   },
+  {
+    // MSW demo fixtures (NEXT_PUBLIC_API_MOCKING=enabled) read free-form JSON request bodies.
+    files: ["mocks/**"],
+    rules: {
+      "@typescript-eslint/no-explicit-any": "off",
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:
