@@ -19,6 +19,9 @@ return [
     // A lead is tied to a session from the same IP that started at most this long before the form was sent.
     'ip_match_hours' => 24,
 
+    // First touch: how far back before the matched visit the visitor's earliest session is looked for.
+    'first_touch_days' => (int) env('ANALYTICS_FIRST_TOUCH_DAYS', 90),
+
     // A session is "engaged" with at least this many pages, or this much measured time.
     'engaged_min_pages' => 2,
     'engaged_min_seconds' => 30,

@@ -2,6 +2,7 @@
 
 namespace App\Services\Analytics;
 
+use App\Support\Reporting\Csv;
 use App\Support\Reporting\Format;
 use Carbon\CarbonImmutable;
 
@@ -29,10 +30,10 @@ class AnalyticsExport
         $rows[] = ['KEY FIGURES'];
         $rows[] = ['Metric', 'Value', 'Detail', 'Change vs previous period'];
         $h = $data['hero'];
-        $rows[] = [$h['label'], $h['primaryFormatted'], $this->text($h['secondaryBadge'].' · '.$h['subtext']), $this->delta($h['deltaPct'])];
+        $rows[] = [$h['label'], $h['primaryFormatted'], Csv::text($h['secondaryBadge'].' · '.$h['subtext']), $this->delta($h['deltaPct'])];
         foreach (['bar1' => 'subtext', 'bar2Left' => 'subValue', 'bar2Right' => 'subValue'] as $key => $detail) {
             $c = $data[$key];
-            $rows[] = [$c['label'], $c['valueFormatted'], $this->text($c[$detail]), $this->delta($c['deltaPct'] ?? null)];
+            $rows[] = [$c['label'], $c['valueFormatted'], Csv::text($c[$detail]), $this->delta($c['deltaPct'] ?? null)];
         }
         $rows[] = [];
 
@@ -41,7 +42,7 @@ class AnalyticsExport
         $rows[] = ['Item', $chart['primaryMetricLabel'], $chart['secondaryMetricLabel'], 'Detail'];
         foreach ($chart['items'] as $b) {
             $detail = $b['detailText'] ?? ($b['conversions'].' leads · '.$b['revenueFormatted'].' stated budget');
-            $rows[] = [$this->text($b['label']), (string) $b['primaryValue'], $this->pct($b['secondaryRate']), $this->text($detail)];
+            $rows[] = [Csv::text($b['label']), (string) $b['primaryValue'], $this->pct($b['secondaryRate']), Csv::text($detail)];
         }
         $rows[] = [];
 
@@ -49,7 +50,7 @@ class AnalyticsExport
         $rows[] = [strtoupper($donut['title'])];
         $rows[] = ['Segment', 'Count', 'Share', 'Detail'];
         foreach ($donut['segments'] as $s) {
-            $rows[] = [$this->text($s['name']), (string) $s['count'], $this->pct($s['percentage']), $this->text($s['highlightMetric'] ?? '')];
+            $rows[] = [Csv::text($s['name']), (string) $s['count'], $this->pct($s['percentage']), Csv::text($s['highlightMetric'] ?? '')];
         }
         $rows[] = ['Total', $donut['totalFormatted'], '', ''];
         $rows[] = [];
@@ -57,7 +58,7 @@ class AnalyticsExport
         $rows[] = [strtoupper($data['funnel']['title'])];
         $rows[] = ['Stage', 'Count', '% of first stage', 'Note'];
         foreach ($data['funnel']['stages'] as $st) {
-            $rows[] = [$st['stage'], (string) $st['count'], $this->pct($st['percentage']), $this->text($st['note'])];
+            $rows[] = [$st['stage'], (string) $st['count'], $this->pct($st['percentage']), Csv::text($st['note'])];
         }
         $rows[] = [];
 
@@ -65,7 +66,7 @@ class AnalyticsExport
             $rows[] = [strtoupper($data['trackedAssets']['title'])];
             $rows[] = ['Item', 'Target', 'Tag', 'Count', 'Secondary', 'Rate'];
             foreach ($data['trackedAssets']['items'] as $a) {
-                $rows[] = [$this->text($a['label']), $this->text($a['target']), $this->text($a['tag']), (string) $a['clicks'],
+                $rows[] = [Csv::text($a['label']), Csv::text($a['target']), Csv::text($a['tag']), (string) $a['clicks'],
                     $a['secondaryCount'].' '.$a['secondaryLabel'], $a['ctrPct'] === null ? '—' : $this->pct($a['ctrPct']).' '.($a['rateLabel'] ?? '')];
             }
             $rows[] = [];
@@ -74,7 +75,7 @@ class AnalyticsExport
             $rows[] = [strtoupper($data['topPosts']['title'])];
             $rows[] = ['Link', 'Detail', 'Visits', 'Leads'];
             foreach ($data['topPosts']['items'] as $p) {
-                $rows[] = [$this->text($p['title']), $this->text($p['meta']), $p['primaryMetric'], $p['secondaryMetric']];
+                $rows[] = [Csv::text($p['title']), Csv::text($p['meta']), $p['primaryMetric'], $p['secondaryMetric']];
             }
             $rows[] = [];
         }
@@ -84,8 +85,8 @@ class AnalyticsExport
         $rows[] = $table['columns'];
         foreach ($table['rows'] as $r) {
             $rows[] = isset($r['col3'])
-                ? [$this->text($r['title']), $this->text($r['type']), $r['col3'], $r['col4'], $r['col5'], $r['col6'], $r['col7'], $r['col8'], $r['col9']]
-                : [$this->text($r['name']), $this->text($r['group']), $this->text($r['tag']), (string) $r['volume'], $r['metricA'], $r['metricB'],
+                ? [Csv::text($r['title']), Csv::text($r['type']), $r['col3'], $r['col4'], $r['col5'], $r['col6'], $r['col7'], $r['col8'], $r['col9']]
+                : [Csv::text($r['name']), Csv::text($r['group']), Csv::text($r['tag']), (string) $r['volume'], $r['metricA'], $r['metricB'],
                     ($data['meta']['ctaTracking'] ?? true) === false ? '—' : (string) $r['clicks'], (string) $r['leads'], $this->pct($r['ratePct']), $r['revenueFormatted']];
         }
         if ($table['rows'] === []) {
@@ -99,21 +100,7 @@ class AnalyticsExport
             $rows[] = [$key, $d['what'], $d['how'], $d['note']];
         }
 
-        return "\u{FEFF}".implode('', array_map(fn ($r) => $this->line($r), $rows));
-    }
-
-    /** @param list<string|int|float|null> $cells */
-    private function line(array $cells): string
-    {
-        return implode(',', array_map(fn ($c) => '"'.str_replace('"', '""', (string) $c).'"', $cells))."\n";
-    }
-
-    /** A leading = + - @ (or tab / CR) would run as a formula in Excel. */
-    private function text(?string $value): string
-    {
-        $value = (string) $value;
-
-        return $value !== '' && in_array($value[0], ['=', '+', '-', '@', "\t", "\r"], true) ? "'".$value : $value;
+        return Csv::document($rows);
     }
 
     private function pct(float|int|null $value): string
