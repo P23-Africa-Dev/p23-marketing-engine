@@ -53,7 +53,7 @@ return new class extends Migration
             $t->string('exit_reason', 30)->nullable();
             $t->unsignedSmallInteger('next_position')->default(1);
             $t->timestamp('next_send_at')->nullable();
-            $t->timestamp('enrolled_at');
+            $t->timestamp('enrolled_at')->useCurrent();
             $t->timestamp('last_sent_at')->nullable();
             $t->timestamp('finished_at')->nullable();
             $t->timestamps();
@@ -71,7 +71,7 @@ return new class extends Migration
             // sent | failed
             $t->string('status', 10);
             $t->string('error', 300)->nullable();
-            $t->timestamp('sent_at');
+            $t->timestamp('sent_at')->useCurrent();
             $t->timestamps();
             $t->index(['email', 'sent_at']);
         });
