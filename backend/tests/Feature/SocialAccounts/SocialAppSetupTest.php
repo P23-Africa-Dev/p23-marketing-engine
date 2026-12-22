@@ -38,9 +38,29 @@ class SocialAppSetupTest extends CustomersTestCase
             'graph.facebook.com/*' => Http::response(['access_token' => 'app|token', 'token_type' => 'bearer']),
             'open.tiktokapis.com/*' => Http::response(['access_token' => 'clt.x', 'expires_in' => 7200]),
             'oauth2.googleapis.com/*' => Http::response(['error' => 'invalid_grant', 'error_description' => 'Malformed auth code.'], 400),
-            'www.linkedin.com/*' => Http::response(['error' => 'invalid_request', 'error_description' => 'Unable to retrieve access token'], 400),
+            // A real app LinkedIn won't give an app token to: it knows the keys.
+            'www.linkedin.com/*' => Http::response(['error' => 'access_denied', 'error_description' => 'This application is not allowed to create application tokens'], 401),
             'api.x.com/*' => Http::response(['error' => 'invalid_request', 'error_description' => 'Value passed for the authorization code was invalid.'], 400),
         ]);
+    }
+
+    public function test_linkedin_keys_are_checked_with_an_app_token_request(): void
+    {
+        Http::fake(['www.linkedin.com/*' => Http::sequence()
+            ->push(['error' => 'invalid_client_id', 'error_description' => 'The passed in client_id is invalid'], 400)
+            ->push(['error' => 'invalid_client', 'error_description' => 'Client authentication failed'], 401)
+            ->push(['error' => 'access_denied', 'error_description' => 'This application is not allowed to create application tokens'], 401)]);
+
+        // Unknown app.
+        $this->putJson('/api/v1/social-accounts/apps/linkedin', ['client_id' => '86unknown', 'client_secret' => 'WPL_AP1.secret'])
+            ->assertStatus(422)->assertJsonValidationErrors(['client_id']);
+        // Known app, wrong secret.
+        $this->putJson('/api/v1/social-accounts/apps/linkedin', ['client_id' => '86known', 'client_secret' => 'WPL_AP1.wrong'])
+            ->assertStatus(422)->assertJsonValidationErrors(['client_id']);
+        // Right keys: LinkedIn refuses an app token but recognised the app.
+        $this->putJson('/api/v1/social-accounts/apps/linkedin', ['client_id' => '86known', 'client_secret' => 'WPL_AP1.right'])
+            ->assertOk()->assertJsonPath('data.check.status', 'ok');
+        Http::assertSent(fn ($r) => $r['grant_type'] === 'client_credentials');
     }
 
     public function test_saved_keys_set_the_provider_up_and_are_used_to_connect(): void

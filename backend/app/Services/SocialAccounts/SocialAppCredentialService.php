@@ -38,6 +38,12 @@ class SocialAppCredentialService
                 'tiktok' => Http::asForm()->acceptJson()->timeout(15)->post((string) $cfg['token_url'], [
                     'client_key' => $clientId, 'client_secret' => $clientSecret, 'grant_type' => 'client_credentials',
                 ]),
+                // LinkedIn checks a dummy code before the client (401 for any keys), so ask
+                // for an app token instead: unknown app → invalid_client_id, wrong secret →
+                // invalid_client, known keys → a token or a refusal (most apps may not have one).
+                'linkedin' => Http::asForm()->acceptJson()->timeout(15)->post((string) $cfg['token_url'], [
+                    'grant_type' => 'client_credentials', 'client_id' => $clientId, 'client_secret' => $clientSecret,
+                ]),
                 'x' => Http::asForm()->acceptJson()->timeout(15)->withBasicAuth($clientId, $clientSecret)->post((string) $cfg['token_url'], [
                     'code' => 'p23-key-check', 'grant_type' => 'authorization_code', 'client_id' => $clientId,
                     'redirect_uri' => $cfg['redirect_uri'], 'code_verifier' => str_repeat('a', 43),
@@ -65,7 +71,15 @@ class SocialAppCredentialService
         $wrong = ['status' => 'invalid', 'message' => "{$label} did not recognise these keys. Check the client ID and secret were copied in full, from the same app."];
         $ok = ['status' => 'ok', 'message' => "{$label} accepted the keys."];
 
-        if ($provider === 'meta' || $provider === 'tiktok') {
+        if ($provider === 'linkedin') {
+            if (in_array($error, ['invalid_client_id', 'invalid_client'], true) || str_contains($description, 'client authentication failed')) {
+                return $wrong;
+            }
+            if (($response->successful() && ! empty($body['access_token']))
+                || in_array($error, ['access_denied', 'unauthorized_client'], true) || str_contains($description, 'not allowed')) {
+                return $ok;
+            }
+        } elseif ($provider === 'meta' || $provider === 'tiktok') {
             if ($response->successful() && ! empty($body['access_token'])) {
                 return $ok;
             }
